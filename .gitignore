@@ -1,0 +1,11 @@
+node_modules/
+*.log
+.DS_Store
+.build-deps/
+.out/
+android/
+target/
+*.apk
+*.aab
+hghub-hongguo-0.1.*.zip
+hghub-hongguo-0.2.*.zip

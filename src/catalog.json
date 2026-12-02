@@ -1,0 +1,354 @@
+{
+  "version": "0.3.0",
+  "plugins": [
+    {
+      "id": "zhenguojian.hongguo",
+      "name": "真果鑑·紅果",
+      "source": "hongguo",
+      "file": "src/hongguo.js",
+      "dist": "hongguo.js",
+      "special": "hongguo"
+    },
+    {
+      "id": "zhenguojian.qingkong",
+      "name": "真果鑑·青空",
+      "source": "hongguo",
+      "file": "src/qingkong.js",
+      "dist": "qingkong.js"
+    },
+    {
+      "id": "zhenguojian.agedm",
+      "name": "真果鑑·AGE動漫",
+      "source": "agedm",
+      "file": "src/agedm.js",
+      "dist": "agedm.js"
+    },
+    {
+      "id": "zhenguojian.cg51",
+      "name": "真果鑑·51吃瓜",
+      "source": "cg51",
+      "file": "src/cg51.js",
+      "dist": "cg51.js"
+    },
+    {
+      "id": "zhenguojian.4kav",
+      "name": "真果鑑·4kav",
+      "source": "coder98",
+      "file": "src/coder98/4kav.js",
+      "dist": "4kav.js"
+    },
+    {
+      "id": "zhenguojian.anfuns",
+      "name": "真果鑑·動漫",
+      "source": "coder98",
+      "file": "src/coder98/anfuns.js",
+      "dist": "anfuns.js"
+    },
+    {
+      "id": "zhenguojian.aowu",
+      "name": "真果鑑·aowu",
+      "source": "coder98",
+      "file": "src/coder98/aowu.js",
+      "dist": "aowu.js"
+    },
+    {
+      "id": "zhenguojian.apple",
+      "name": "真果鑑·小蘋果",
+      "source": "coder98",
+      "file": "src/coder98/apple.js",
+      "dist": "apple.js"
+    },
+    {
+      "id": "zhenguojian.avtoday",
+      "name": "真果鑑·AVToday",
+      "source": "coder98",
+      "file": "src/coder98/avtoday.js",
+      "dist": "avtoday.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.duanjutt",
+      "name": "真果鑑·短劇TT",
+      "source": "coder98",
+      "file": "src/coder98/duanjutt.js",
+      "dist": "duanjutt.js"
+    },
+    {
+      "id": "zhenguojian.hanime",
+      "name": "真果鑑·Hanime1",
+      "source": "coder98",
+      "file": "src/coder98/hanime.js",
+      "dist": "hanime.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.hdmoli",
+      "name": "真果鑑·hdmoli",
+      "source": "coder98",
+      "file": "src/coder98/hdmoli.js",
+      "dist": "hdmoli.js"
+    },
+    {
+      "id": "zhenguojian.hjkk",
+      "name": "真果鑑·韓劇看看",
+      "source": "coder98",
+      "file": "src/coder98/hjkk.js",
+      "dist": "hjkk.js"
+    },
+    {
+      "id": "zhenguojian.hkdoll",
+      "name": "真果鑑·HKDoll",
+      "source": "coder98",
+      "file": "src/coder98/hkdoll.js",
+      "dist": "hkdoll.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.huangguo",
+      "name": "真果鑑·黃果AI",
+      "source": "coder98",
+      "file": "src/coder98/huangguo.js",
+      "dist": "huangguo.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.jdys",
+      "name": "真果鑑·jdys",
+      "source": "coder98",
+      "file": "src/coder98/jdys.js",
+      "dist": "jdys.js"
+    },
+    {
+      "id": "zhenguojian.jpyy",
+      "name": "真果鑑·金牌影視",
+      "source": "coder98",
+      "file": "src/coder98/jpyy.js",
+      "dist": "jpyy.js"
+    },
+    {
+      "id": "zhenguojian.madou",
+      "name": "真果鑑·麻豆",
+      "source": "coder98",
+      "file": "src/coder98/madou.js",
+      "dist": "madou.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.pornhub",
+      "name": "真果鑑·Pornhub",
+      "source": "coder98",
+      "file": "src/coder98/pornhub.js",
+      "dist": "pornhub.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.saohuo",
+      "name": "真果鑑·燒火電影",
+      "source": "coder98",
+      "file": "src/coder98/saohuo.js",
+      "dist": "saohuo.js"
+    },
+    {
+      "id": "zhenguojian.tiantian",
+      "name": "真果鑑·天天影視",
+      "source": "coder98",
+      "file": "src/coder98/tiantian.js",
+      "dist": "tiantian.js"
+    },
+    {
+      "id": "zhenguojian.wwgz",
+      "name": "真果鑑·農民影視",
+      "source": "coder98",
+      "file": "src/coder98/wwgz.js",
+      "dist": "wwgz.js"
+    },
+    {
+      "id": "zhenguojian.xhamster",
+      "name": "真果鑑·xHamster",
+      "source": "coder98",
+      "file": "src/coder98/xhamster.js",
+      "dist": "xhamster.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.xiaohys",
+      "name": "真果鑑·xiaohys",
+      "source": "coder98",
+      "file": "src/coder98/xiaohys.js",
+      "dist": "xiaohys.js"
+    },
+    {
+      "id": "zhenguojian.xingya",
+      "name": "真果鑑·芽果",
+      "source": "coder98",
+      "file": "src/coder98/xingya.js",
+      "dist": "xingya.js"
+    },
+    {
+      "id": "zhenguojian.beabox",
+      "name": "真果鑑·笔盒",
+      "source": "guoapp",
+      "file": "src/guoapp/beabox.js",
+      "dist": "beabox.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.chaoliu",
+      "name": "真果鑑·潮流AV",
+      "source": "guoapp",
+      "file": "src/guoapp/chaoliu.js",
+      "dist": "chaoliu.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.heitao",
+      "name": "真果鑑·黑桃影视",
+      "source": "guoapp",
+      "file": "src/guoapp/heitao.js",
+      "dist": "heitao.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.ikanbot",
+      "name": "真果鑑·ikanbot",
+      "source": "guoapp",
+      "file": "src/guoapp/ikanbot.js",
+      "dist": "ikanbot.js"
+    },
+    {
+      "id": "zhenguojian.jinguoduanju",
+      "name": "真果鑑·禁果短剧",
+      "source": "guoapp",
+      "file": "src/guoapp/jinguoduanju.js",
+      "dist": "jinguoduanju.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.missav",
+      "name": "真果鑑·MissAV",
+      "source": "guoapp",
+      "file": "src/guoapp/missav.js",
+      "dist": "missav.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.huangdou",
+      "name": "真果鑑·黃豆",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/huangdou.js",
+      "dist": "huangdou.js"
+    },
+    {
+      "id": "zhenguojian.huangju",
+      "name": "真果鑑·劇果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/huangju.js",
+      "dist": "huangju.js"
+    },
+    {
+      "id": "zhenguojian.yeguo",
+      "name": "真果鑑·野果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/yeguo.js",
+      "dist": "yeguo.js"
+    },
+    {
+      "id": "zhenguojian.dsd",
+      "name": "真果鑑·帝果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/dsd.js",
+      "dist": "dsd.js"
+    },
+    {
+      "id": "zhenguojian.guipian",
+      "name": "真果鑑·鬼片",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/guipian.js",
+      "dist": "guipian.js"
+    },
+    {
+      "id": "zhenguojian.hanxiaoquan",
+      "name": "真果鑑·韓小圈",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/hanxiaoquan.js",
+      "dist": "hanxiaoquan.js"
+    },
+    {
+      "id": "zhenguojian.maoguo",
+      "name": "真果鑑·貓果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/maoguo.js",
+      "dist": "maoguo.js"
+    },
+    {
+      "id": "zhenguojian.fanguo",
+      "name": "真果鑑·飯果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/fanguo.js",
+      "dist": "fanguo.js"
+    },
+    {
+      "id": "zhenguojian.guanguo",
+      "name": "真果鑑·觀果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/guanguo.js",
+      "dist": "guanguo.js"
+    },
+    {
+      "id": "zhenguojian.heguo",
+      "name": "真果鑑·河果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/heguo.js",
+      "dist": "heguo.js"
+    },
+    {
+      "id": "zhenguojian.xingguo",
+      "name": "真果鑑·星果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/xingguo.js",
+      "dist": "xingguo.js"
+    },
+    {
+      "id": "zhenguojian.huaguo",
+      "name": "真果鑑·花果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/huaguo.js",
+      "dist": "huaguo.js"
+    },
+    {
+      "id": "zhenguojian.niuguo",
+      "name": "真果鑑·牛果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/niuguo.js",
+      "dist": "niuguo.js"
+    },
+    {
+      "id": "zhenguojian.wangguo",
+      "name": "真果鑑·網果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/wangguo.js",
+      "dist": "wangguo.js"
+    },
+    {
+      "id": "zhenguojian.faguo",
+      "name": "真果鑑·發果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/faguo.js",
+      "dist": "faguo.js"
+    },
+    {
+      "id": "zhenguojian.piguo",
+      "name": "真果鑑·皮果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/piguo.js",
+      "dist": "piguo.js"
+    },
+    {
+      "id": "zhenguojian.wuguo",
+      "name": "真果鑑·伍果",
+      "source": "zhenguojian",
+      "file": "src/zhenguojian/wuguo.js",
+      "dist": "wuguo.js"
+    }
+  ]
+}

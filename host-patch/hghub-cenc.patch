@@ -1,0 +1,731 @@
+diff --git a/docs/developers/status.md b/docs/developers/status.md
+index a9922d8..d41b681 100644
+--- a/docs/developers/status.md
++++ b/docs/developers/status.md
+@@ -23,6 +23,7 @@
+ | 自检/日志导出/占用与清理 | 尚缺 | 日志读取可用，文件导出待接入 |
+ | Android 相对列表 | 已接入目录授权，设备待验收 | 系统目录选择后按名称解析子路径；路径单测及 Rust 选装、身份、取消回归；单文件授权不扩大到兄弟文件 |
+ | WebView 登录 | Windows、受支持的 Android 已接入 | 用户已在两端验证真实站点登录。Windows 可在登录后点窗口顶部的“关闭”返回插件，Android 模拟器保留数据重装后仍可显示账号昵称。两端另有原生同源隔离测试，认证表单、取消和预算暂停有离线回归覆盖 |
++| ClearKey CENC MP4 | 扩展支持 | 固定 8/16 字节 IV、无 subsample；真实 HEVC/AAC fixture 已解密并由 FFmpeg 解码，Android 实机待验收 |
+ | DASH/ASS | 可选未支持 | 不声明这些特性 |
+ | 跨端/后台 | 未完成 | Windows 浏览器、Android 导入及单部真实 MP4 播放有证据 |
+ 
+diff --git a/docs/plugin-protocol/05-content-model.md b/docs/plugin-protocol/05-content-model.md
+index de45a77..1a6fa2e 100644
+--- a/docs/plugin-protocol/05-content-model.md
++++ b/docs/plugin-protocol/05-content-model.md
+@@ -75,6 +75,10 @@ interface Author {
+ }
+ ```
+ 
++## 3.1 首頁推薦分區排版
++
++`home.getSections` 返回的 Section 若 `layout: "row"`，宿主在推薦分區（`hpp-home-source`）固定以每行最多 2 張卡片呈現，避免窄畫面一次擠太多項目；此規則只作用於推薦分區，不影響分類、搜尋等其他 row 版面。
++
+ ## 4. 详情（`MediaDetail`）
+ 
+ 在 `MediaItem` 的基础上增加：
+diff --git a/docs/plugin-protocol/09-media-transport.md b/docs/plugin-protocol/09-media-transport.md
+index 5594aec..30cdfb0 100644
+--- a/docs/plugin-protocol/09-media-transport.md
++++ b/docs/plugin-protocol/09-media-transport.md
+@@ -83,6 +83,12 @@ DASH 为可选特性 `format.dash`：只有播放器、MPD 子资源寻址和宿
+ 本地地址必须区分这些区间，并移除或重写清单中的原始 BYTERANGE，使播放器不会在解密输出上再套一次密文偏移。
+ 无法做到时返回 UNSUPPORTED。
+ 
++## 4.1 ClearKey CENC 普通 MP4（扩展）
++
++直接流可声明 `decryption: { scheme: "cenc", key: "<32 字符十六进制 AES-128 key>" }`。宿主在提供完整普通影片前解析 MP4 sample table，使用每 sample 的 8/16 字节 IV 做 AES-128-CTR，并把 encryption signalling box 改为 free 后再交给播放器。
++
++目前支持固定 IV 长度、无 subsample 的 cenc scheme；不支持 cbcs/cens、可变 IV 表与跨 range 密码状态。CENC 资源使用独立 128 MiB 缓冲预算，并绕过未解密媒体缓存。插件应在 `meta.requires` 声明 `{ type: "feature", name: "cenc" }`。
++
+ ## 5. 有效期与播放恢复
+ 
+ - 对活跃播放/下载会话，在最早 expiresAt 到期前按宿主策略刷新；没有声明有效期时，401/403、
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index c3dc23b..f7f7f19 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -25,10 +25,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0"
+ dependencies = [
+  "cfg-if",
+- "cipher",
++ "cipher 0.4.4",
+  "cpufeatures 0.2.17",
+ ]
+ 
++[[package]]
++name = "aes"
++version = "0.9.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc0fc36d7440d015b45468ba08a21e80e056ebbd014c611c6298bb7503e04bd1"
++dependencies = [
++ "cipher 0.5.2",
++ "cpubits",
++ "cpufeatures 0.3.1",
++]
++
+ [[package]]
+ name = "aes-gcm"
+ version = "0.10.3"
+@@ -36,8 +47,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1"
+ dependencies = [
+  "aead",
+- "aes",
+- "cipher",
++ "aes 0.8.4",
++ "cipher 0.4.4",
+  "ctr",
+  "ghash",
+  "subtle",
+@@ -582,7 +593,7 @@ version = "0.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "26b52a9543ae338f279b96b0b9fed9c8093744685043739079ce85cd58f289a6"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -673,7 +684,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
+ dependencies = [
+  "crypto-common 0.1.7",
+- "inout",
++ "inout 0.1.4",
++]
++
++[[package]]
++name = "cipher"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
++dependencies = [
++ "crypto-common 0.2.2",
++ "inout 0.2.6",
+ ]
+ 
+ [[package]]
+@@ -941,7 +962,7 @@ version = "0.9.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0369ee1ad671834580515889b80f2ea915f23b8be8d0daa4bbaf2ac5c7590835"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -1851,7 +1872,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+ name = "hghub-hpp"
+ version = "0.0.1"
+ dependencies = [
+- "aes",
++ "aes 0.8.4",
+  "aes-gcm",
+  "axum",
+  "base64 0.22.1",
+@@ -1862,6 +1883,7 @@ dependencies = [
+  "encoding_rs",
+  "futures-util",
+  "hmac 0.12.1",
++ "iso-cenc",
+  "jni",
+  "md-5",
+  "ndk-context",
+@@ -2238,6 +2260,15 @@ dependencies = [
+  "generic-array",
+ ]
+ 
++[[package]]
++name = "inout"
++version = "0.2.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3a580c13f0ffc335ef42dd3f6b1a41b726051c5e1656d9a3aa6fddb3c5dfbbf9"
++dependencies = [
++ "hybrid-array",
++]
++
+ [[package]]
+ name = "ipnet"
+ version = "2.12.2"
+@@ -2263,6 +2294,16 @@ dependencies = [
+  "once_cell",
+ ]
+ 
++[[package]]
++name = "iso-cenc"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "210805ac4a49e1443d9d2373256f2c84d32e146a7e6ee00f741d4a478cf3e33f"
++dependencies = [
++ "aes 0.9.4",
++ "thiserror 2.0.21",
++]
++
+ [[package]]
+ name = "itertools"
+ version = "0.13.0"
+diff --git a/src-tauri/crates/hpp/Cargo.lock b/src-tauri/crates/hpp/Cargo.lock
+index c26b688..5456195 100644
+--- a/src-tauri/crates/hpp/Cargo.lock
++++ b/src-tauri/crates/hpp/Cargo.lock
+@@ -25,10 +25,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0"
+ dependencies = [
+  "cfg-if",
+- "cipher",
++ "cipher 0.4.4",
+  "cpufeatures 0.2.17",
+ ]
+ 
++[[package]]
++name = "aes"
++version = "0.9.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc0fc36d7440d015b45468ba08a21e80e056ebbd014c611c6298bb7503e04bd1"
++dependencies = [
++ "cipher 0.5.2",
++ "cpubits",
++ "cpufeatures 0.3.1",
++]
++
+ [[package]]
+ name = "aes-gcm"
+ version = "0.10.3"
+@@ -36,8 +47,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1"
+ dependencies = [
+  "aead",
+- "aes",
+- "cipher",
++ "aes 0.8.4",
++ "cipher 0.4.4",
+  "ctr",
+  "ghash",
+  "subtle",
+@@ -295,7 +306,7 @@ version = "0.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "26b52a9543ae338f279b96b0b9fed9c8093744685043739079ce85cd58f289a6"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -353,7 +364,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
+ dependencies = [
+  "crypto-common 0.1.7",
+- "inout",
++ "inout 0.1.4",
++]
++
++[[package]]
++name = "cipher"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
++dependencies = [
++ "crypto-common 0.2.2",
++ "inout 0.2.6",
+ ]
+ 
+ [[package]]
+@@ -557,7 +578,7 @@ version = "0.9.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0369ee1ad671834580515889b80f2ea915f23b8be8d0daa4bbaf2ac5c7590835"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -880,7 +901,7 @@ dependencies = [
+ name = "hghub-hpp"
+ version = "0.0.1"
+ dependencies = [
+- "aes",
++ "aes 0.8.4",
+  "aes-gcm",
+  "axum",
+  "base64 0.22.1",
+@@ -891,6 +912,7 @@ dependencies = [
+  "encoding_rs",
+  "futures-util",
+  "hmac 0.12.1",
++ "iso-cenc",
+  "jni",
+  "md-5",
+  "ndk-context",
+@@ -1186,12 +1208,31 @@ dependencies = [
+  "generic-array",
+ ]
+ 
++[[package]]
++name = "inout"
++version = "0.2.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3a580c13f0ffc335ef42dd3f6b1a41b726051c5e1656d9a3aa6fddb3c5dfbbf9"
++dependencies = [
++ "hybrid-array",
++]
++
+ [[package]]
+ name = "ipnet"
+ version = "2.12.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
+ 
++[[package]]
++name = "iso-cenc"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "210805ac4a49e1443d9d2373256f2c84d32e146a7e6ee00f741d4a478cf3e33f"
++dependencies = [
++ "aes 0.9.4",
++ "thiserror 2.0.21",
++]
++
+ [[package]]
+ name = "itertools"
+ version = "0.13.0"
+diff --git a/src-tauri/crates/hpp/Cargo.toml b/src-tauri/crates/hpp/Cargo.toml
+index a115dcf..51d8870 100644
+--- a/src-tauri/crates/hpp/Cargo.toml
++++ b/src-tauri/crates/hpp/Cargo.toml
+@@ -24,6 +24,7 @@ hmac = "0.12"
+ aes = "0.8"
+ cbc = { version = "0.1", features = ["alloc"] }
+ ctr = "0.9"
++iso-cenc = "0.1.1"
+ aes-gcm = "0.10"
+ rand = "0.8"
+ rsa = { version = "0.10", features = ["pkcs1v15"] }
+diff --git a/src-tauri/crates/hpp/src/manager.rs b/src-tauri/crates/hpp/src/manager.rs
+index 92a42c6..1a1a157 100644
+--- a/src-tauri/crates/hpp/src/manager.rs
++++ b/src-tauri/crates/hpp/src/manager.rs
+@@ -247,7 +247,7 @@ impl PluginManager {
+             let supported = match r.r#type.as_str() {
+                 "feature" if r.name == "webview" => self.web_login.is_some(),
+                 "api" if r.name == "webview.open" => self.web_login.is_some(),
+-                "feature" => r.name == "charset.legacy",
++                "feature" => r.name == "charset.legacy" || r.name == "cenc",
+                 "api" => [
+                     "http.fetch",
+                     "storage.get",
+diff --git a/src-tauri/crates/hpp/src/media.rs b/src-tauri/crates/hpp/src/media.rs
+index da5847a..d8e57cb 100644
+--- a/src-tauri/crates/hpp/src/media.rs
++++ b/src-tauri/crates/hpp/src/media.rs
+@@ -27,10 +27,12 @@ use std::{
+ use tokio_util::sync::CancellationToken;
+ 
+ const MAX_RESOURCE: usize = 8 * 1024 * 1024;
++const MAX_CENC_RESOURCE: usize = 128 * 1024 * 1024;
+ static MEDIA_TRANSFERS: once_cell::sync::Lazy<Arc<tokio::sync::Semaphore>> =
+     once_cell::sync::Lazy::new(|| Arc::new(tokio::sync::Semaphore::new(6)));
+ static IMAGE_TRANSFERS: once_cell::sync::Lazy<Arc<tokio::sync::Semaphore>> =
+     once_cell::sync::Lazy::new(|| Arc::new(tokio::sync::Semaphore::new(2)));
++mod cenc;
+ mod preload;
+ mod refresh;
+ mod subtitles;
+@@ -69,6 +71,7 @@ struct Resource {
+     kind: String,
+     subtitle_format: Option<String>,
+     transforms: Value,
++    decryption: Value,
+     credential_origin: String,
+ }
+ #[derive(Clone, Serialize)]
+@@ -261,6 +264,7 @@ fn resource(provider: &str, stream: &Value, headers: Value, kind: &str) -> Resul
+         kind: kind.into(),
+         subtitle_format: (kind == "subtitle").then(|| stream["format"].as_str().unwrap().into()),
+         transforms: stream["transforms"].clone(),
++        decryption: stream["decryption"].clone(),
+     })
+ }
+ fn matches(pattern: &str, value: &str) -> bool {
+@@ -841,10 +845,13 @@ async fn proxy(
+     method: Method,
+     incoming: HeaderMap,
+ ) -> Result<Response<Body>> {
+-    if let Some(response) = preload::cached(manager, session, id, &r, &method, &incoming).await? {
+-        return Ok(response);
++    let cenc = r.kind == "media" && r.decryption["scheme"] == "cenc";
++    if !cenc {
++        if let Some(response) = preload::cached(manager, session, id, &r, &method, &incoming).await? {
++            return Ok(response);
++        }
+     }
+-    proxy_upstream(manager, session, id, r, method, incoming, MAX_RESOURCE).await
++    proxy_upstream(manager, session, id, r, method, incoming, if cenc { MAX_CENC_RESOURCE } else { MAX_RESOURCE }).await
+ }
+ async fn proxy_upstream(
+     manager: &Arc<PluginManager>,
+@@ -857,8 +864,9 @@ async fn proxy_upstream(
+ ) -> Result<Response<Body>> {
+     let network = &session.providers[&r.provider].0;
+     let transform = r.transforms.get(&r.kind).filter(|v| !v.is_null());
++    let cenc = r.kind == "media" && r.decryption["scheme"] == "cenc";
+     let buffered =
+-        r.kind == "playlist" || r.subtitle_format.as_deref() == Some("srt") || transform.is_some();
++        r.kind == "playlist" || r.subtitle_format.as_deref() == Some("srt") || transform.is_some() || cenc;
+     let mut headers = network::headers(&r.headers)?;
+     if origin(&r.url)? != r.credential_origin {
+         headers.remove("authorization");
+@@ -939,6 +947,11 @@ async fn proxy_upstream(
+         .and_then(|v| v.to_str().ok())
+         .unwrap_or("application/octet-stream")
+         .to_string();
++    if cenc {
++        let key = r.decryption["key"].as_str().ok_or_else(|| PluginError::invalid("CENC 資源缺少 key"))?;
++        cenc::decrypt_mp4(&mut data, key)?;
++        content_type = "video/mp4".into();
++    }
+     if let Some(t) = transform {
+         match t["type"].as_str() {
+             Some("aes-cbc") => {
+diff --git a/src-tauri/crates/hpp/src/media/cenc.rs b/src-tauri/crates/hpp/src/media/cenc.rs
+new file mode 100644
+index 0000000..1c0533f
+--- /dev/null
++++ b/src-tauri/crates/hpp/src/media/cenc.rs
+@@ -0,0 +1,202 @@
++//! Minimal ClearKey CENC MP4 decryption for progressive resources.
++//! Supports per-sample 8/16-byte IVs without subsamples. Signalling boxes are
++//! changed to free in place so chunk offsets remain valid.
++
++use crate::PluginError;
++use iso_cenc::{decrypt_cenc, iv_from_8, Pattern};
++
++const MAX_TRACKS: usize = 16;
++const MAX_SAMPLES: usize = 2_000_000;
++
++#[derive(Clone, Copy, Debug)]
++struct Box { start: usize, size: usize, kind: [u8; 4] }
++impl Box { fn payload_start(self) -> usize { self.start + 8 } fn end(self) -> usize { self.start + self.size } }
++
++#[derive(Debug, Default)]
++pub struct DecryptStats { pub tracks: usize, pub samples: usize }
++
++fn invalid(message: impl Into<String>) -> PluginError { PluginError::new("UNSUPPORTED", message) }
++fn u32be(data: &[u8], at: usize) -> Result<u32, PluginError> {
++    let b = data.get(at..at + 4).ok_or_else(|| invalid("CENC MP4 field truncated"))?;
++    Ok(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
++}
++fn u64be(data: &[u8], at: usize) -> Result<u64, PluginError> {
++    let b = data.get(at..at + 8).ok_or_else(|| invalid("CENC MP4 field truncated"))?;
++    let mut out = [0u8; 8]; out.copy_from_slice(b); Ok(u64::from_be_bytes(out))
++}
++fn boxes(data: &[u8], start: usize, end: usize) -> Result<Vec<Box>, PluginError> {
++    let mut out = Vec::new(); let mut at = start;
++    while at + 8 <= end {
++        let raw = u32be(data, at)? as usize;
++        let kind: [u8; 4] = data.get(at + 4..at + 8).ok_or_else(|| invalid("CENC box header truncated"))?.try_into().unwrap();
++        let size = match raw { 0 => end - at, 1 => u64be(data, at + 8)?.try_into().map_err(|_| invalid("CENC box too large"))?, value => value };
++        if size < 8 || at.checked_add(size).is_none_or(|v| v > end) { return Err(invalid("CENC box boundary invalid")); }
++        out.push(Box { start: at, size, kind }); at += size;
++    }
++    Ok(out)
++}
++fn child(data: &[u8], parent: Box, kind: &[u8; 4]) -> Result<Option<Box>, PluginError> {
++    Ok(boxes(data, parent.payload_start(), parent.end())?.into_iter().find(|v| &v.kind == kind))
++}
++fn find_nested(data: &[u8], parent: Box, kind: &[u8; 4]) -> Result<Option<Box>, PluginError> {
++    let mut at = parent.payload_start();
++    while at + 8 <= parent.end() {
++        if data.get(at + 4..at + 8) == Some(kind) {
++            let size = u32be(data, at)? as usize;
++            if size >= 8 && at + size <= parent.end() { return Ok(Some(Box { start: at, size, kind: *kind })); }
++        }
++        at += 1;
++    }
++    Ok(None)
++}
++fn set_kind(data: &mut [u8], item: Box, kind: &[u8; 4]) { data[item.start + 4..item.start + 8].copy_from_slice(kind); }
++fn sanitize_sample_entries(data: &mut [u8], stsd: Box) -> Result<usize, PluginError> {
++    let mut at = stsd.payload_start() + 8; let count = u32be(data, stsd.payload_start() + 4)? as usize; let mut changed = 0;
++    for _ in 0..count {
++        let entry = boxes(data, at, stsd.end())?.into_iter().next().ok_or_else(|| invalid("CENC stsd missing entry"))?;
++        if let Some(sinf) = find_nested(data, entry, b"sinf")? {
++            let frma = child(data, sinf, b"frma")?.ok_or_else(|| invalid("CENC sinf missing frma"))?;
++            let original: [u8; 4] = data.get(frma.payload_start()..frma.payload_start() + 4).ok_or_else(|| invalid("CENC frma truncated"))?.try_into().unwrap();
++            set_kind(data, entry, &original); set_kind(data, sinf, b"free"); changed += 1;
++        }
++        at = entry.end();
++    }
++    Ok(changed)
++}
++fn sample_sizes(data: &[u8], stsz: Box) -> Result<Vec<u32>, PluginError> {
++    let fixed = u32be(data, stsz.payload_start() + 4)?; let count = u32be(data, stsz.payload_start() + 8)? as usize;
++    if count > MAX_SAMPLES { return Err(invalid("CENC sample count too large")); }
++    if fixed != 0 { return Ok(vec![fixed; count]); }
++    let start = stsz.payload_start() + 12;
++    let end = start.checked_add(count.checked_mul(4).ok_or_else(|| invalid("CENC stsz too large"))?).ok_or_else(|| invalid("CENC stsz too large"))?;
++    if end > stsz.end() { return Err(invalid("CENC stsz truncated")); }
++    Ok((start..end).step_by(4).map(|at| u32be(data, at)).collect::<Result<_, _>>()?)
++}
++#[derive(Clone, Copy)] struct StscEntry { first_chunk: u32, samples_per_chunk: u32 }
++fn stsc_entries(data: &[u8], stsc: Box) -> Result<Vec<StscEntry>, PluginError> {
++    let count = u32be(data, stsc.payload_start() + 4)? as usize; let start = stsc.payload_start() + 8;
++    let end = start.checked_add(count.checked_mul(12).ok_or_else(|| invalid("CENC stsc too large"))?).ok_or_else(|| invalid("CENC stsc too large"))?;
++    if end > stsc.end() { return Err(invalid("CENC stsc truncated")); }
++    let mut out = Vec::with_capacity(count);
++    for at in (start..end).step_by(12) { out.push(StscEntry { first_chunk: u32be(data, at)?, samples_per_chunk: u32be(data, at + 4)? }); }
++    if out.is_empty() { return Err(invalid("CENC stsc empty")); } Ok(out)
++}
++fn chunk_offsets(data: &[u8], stco: Box) -> Result<Vec<u64>, PluginError> {
++    let count = u32be(data, stco.payload_start() + 4)? as usize; let start = stco.payload_start() + 8; let width = if stco.kind == *b"co64" { 8 } else { 4 };
++    let end = start.checked_add(count.checked_mul(width).ok_or_else(|| invalid("CENC stco too large"))?).ok_or_else(|| invalid("CENC stco too large"))?;
++    if end > stco.end() { return Err(invalid("CENC stco truncated")); }
++    let mut out = Vec::with_capacity(count);
++    for i in 0..count { let at = start + i * width; out.push(if width == 8 { u64be(data, at)? } else { u64::from(u32be(data, at)?) }); } Ok(out)
++}
++fn iv_size(data: &[u8], saiz: Box) -> Result<usize, PluginError> {
++    let size = *data.get(saiz.payload_start() + 4).ok_or_else(|| invalid("CENC saiz truncated"))? as usize;
++    if size == 8 || size == 16 { Ok(size) } else { Err(invalid("CENC only supports fixed 8/16-byte IV")) }
++}
++fn sample_ivs(data: &[u8], senc: Box, size: usize) -> Result<Vec<[u8; 16]>, PluginError> {
++    let flags = u32be(data, senc.payload_start())?; if flags & 2 != 0 { return Err(invalid("CENC subsamples not supported")); }
++    let count = u32be(data, senc.payload_start() + 4)? as usize; if count > MAX_SAMPLES { return Err(invalid("CENC sample count too large")); }
++    let start = senc.payload_start() + 8; let end = start.checked_add(count.checked_mul(size).ok_or_else(|| invalid("CENC IV table too large"))?).ok_or_else(|| invalid("CENC IV table too large"))?;
++    if end > senc.end() { return Err(invalid("CENC senc truncated")); }
++    let mut out = Vec::with_capacity(count);
++    for i in 0..count {
++        let at = start + i * size; let raw = data.get(at..at + size).ok_or_else(|| invalid("CENC IV truncated"))?;
++        out.push(if size == 8 { let mut v = [0u8; 8]; v.copy_from_slice(raw); iv_from_8(&v) } else { let mut v = [0u8; 16]; v.copy_from_slice(raw); v });
++    } Ok(out)
++}
++fn free_encryption_boxes(data: &mut [u8], stbl: Box) -> Result<(), PluginError> {
++    for item in boxes(data, stbl.payload_start(), stbl.end())? {
++        match &item.kind {
++            b"senc" | b"saiz" | b"saio" => set_kind(data, item, b"free"),
++            b"sgpd" | b"sbgp" if data.get(item.payload_start() + 4..item.payload_start() + 8) == Some(b"seig") => set_kind(data, item, b"free"),
++            _ => {}
++        }
++    } Ok(())
++}
++fn decrypt_track(data: &mut [u8], trak: Box, key: &[u8; 16]) -> Result<usize, PluginError> {
++    let mdia = child(data, trak, b"mdia")?.ok_or_else(|| invalid("CENC trak missing mdia"))?;
++    let minf = child(data, mdia, b"minf")?.ok_or_else(|| invalid("CENC mdia missing minf"))?;
++    let stbl = child(data, minf, b"stbl")?.ok_or_else(|| invalid("CENC minf missing stbl"))?;
++    let senc = match child(data, stbl, b"senc")? { Some(v) => v, None => return Ok(0) };
++    let saiz = child(data, stbl, b"saiz")?.ok_or_else(|| invalid("CENC missing saiz"))?;
++    let stsd = child(data, stbl, b"stsd")?.ok_or_else(|| invalid("CENC missing stsd"))?;
++    let stsz = child(data, stbl, b"stsz")?.ok_or_else(|| invalid("CENC missing stsz"))?;
++    let stsc = child(data, stbl, b"stsc")?.ok_or_else(|| invalid("CENC missing stsc"))?;
++    let stco = child(data, stbl, b"stco")?.or(child(data, stbl, b"co64")?).ok_or_else(|| invalid("CENC missing stco/co64"))?;
++    let ivs = sample_ivs(data, senc, iv_size(data, saiz)?)?; let sizes = sample_sizes(data, stsz)?;
++    if ivs.len() != sizes.len() { return Err(invalid("CENC IV and sample counts differ")); }
++    let mapping = stsc_entries(data, stsc)?; let offsets = chunk_offsets(data, stco)?; let mut sample_index = 0; let mut map_index = 0;
++    for (chunk_index, chunk_offset) in offsets.into_iter().enumerate() {
++        let chunk_number = chunk_index as u32 + 1;
++        while map_index + 1 < mapping.len() && mapping[map_index + 1].first_chunk <= chunk_number { map_index += 1; }
++        let mut within = chunk_offset;
++        for _ in 0..mapping[map_index].samples_per_chunk {
++            if sample_index >= sizes.len() { return Err(invalid("CENC chunk samples exceed stsz")); }
++            let size = sizes[sample_index] as usize; let start = usize::try_from(within).map_err(|_| invalid("CENC sample address out of range"))?;
++            let end = start.checked_add(size).ok_or_else(|| invalid("CENC sample address overflow"))?;
++            let target = data.get_mut(start..end).ok_or_else(|| invalid("CENC sample outside file"))?;
++            decrypt_cenc(key, &ivs[sample_index], Pattern::NONE, target, &[]).map_err(|_| invalid("CENC AES-CTR decryption failed"))?;
++            within += size as u64; sample_index += 1;
++        }
++    }
++    if sample_index != sizes.len() { return Err(invalid("CENC chunks do not cover all samples")); }
++    sanitize_sample_entries(data, stsd)?; free_encryption_boxes(data, stbl)?; Ok(sample_index)
++}
++pub fn decrypt_mp4(data: &mut [u8], key_hex: &str) -> Result<DecryptStats, PluginError> {
++    if key_hex.len() != 32 || !key_hex.bytes().all(|v| v.is_ascii_hexdigit()) { return Err(invalid("CENC key must be 32 hex characters")); }
++    let mut key = [0u8; 16]; for i in 0..16 { key[i] = u8::from_str_radix(&key_hex[i * 2..i * 2 + 2], 16).map_err(|_| invalid("CENC key invalid"))?; }
++    let moov = boxes(data, 0, data.len())?.into_iter().find(|v| v.kind == *b"moov").ok_or_else(|| invalid("CENC MP4 missing moov"))?;
++    let tracks = boxes(data, moov.payload_start(), moov.end())?.into_iter().filter(|v| v.kind == *b"trak").collect::<Vec<_>>();
++    if tracks.is_empty() || tracks.len() > MAX_TRACKS { return Err(invalid("CENC track count invalid")); }
++    let mut stats = DecryptStats::default();
++    for trak in tracks { let count = decrypt_track(data, trak, &key)?; if count > 0 { stats.tracks += 1; stats.samples += count; } }
++    if stats.tracks == 0 { return Err(invalid("CENC MP4 has no decryptable track")); } Ok(stats)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    fn make_box(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
++        let mut out = ((payload.len() + 8) as u32).to_be_bytes().to_vec();
++        out.extend_from_slice(kind); out.extend_from_slice(payload); out
++    }
++    fn full_box(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
++        let mut body = 0u32.to_be_bytes().to_vec(); body.extend_from_slice(payload); make_box(kind, &body)
++    }
++    #[test]
++    fn synthetic_cenc_sample_decrypts() {
++        use iso_cenc::encrypt_cenc;
++        let key = [0x11u8; 16]; let iv8 = [0x22u8; 8]; let iv = iv_from_8(&iv8);
++        let plain = vec![0x5au8; 37]; let mut encrypted = plain.clone();
++        encrypt_cenc(&key, &iv, Pattern::NONE, &mut encrypted, &[]).unwrap();
++        let sinf = make_box(b"sinf", &make_box(b"frma", b"avc1"));
++        let mut entry = vec![0u8; 86]; entry[4..8].copy_from_slice(b"encv"); entry.extend_from_slice(&sinf);
++        let stsd_payload = [0,0,0,1].iter().chain(entry.iter()).copied().collect::<Vec<_>>();
++        let stsd = full_box(b"stsd", &stsd_payload);
++        let stts = full_box(b"stts", &[0,0,0,0]);
++        let stsc = full_box(b"stsc", &[0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1]);
++        let mut stsz_payload = 0u32.to_be_bytes().to_vec(); stsz_payload.extend_from_slice(&1u32.to_be_bytes()); stsz_payload.extend_from_slice(&(plain.len() as u32).to_be_bytes());
++        let stsz = full_box(b"stsz", &stsz_payload);
++        let stco = full_box(b"stco", &[0,0,0,1,0,0,0,0]);
++        let mut senc_payload = 1u32.to_be_bytes().to_vec(); senc_payload.extend_from_slice(&iv8); let senc = full_box(b"senc", &senc_payload);
++        let saiz = full_box(b"saiz", &[8,0,0,0,1]); let saio = full_box(b"saio", &[0,0,0,1,0,0,0,0]);
++        let mut stbl = Vec::new(); for item in [stsd,stts,stsc,stsz,stco,senc,saiz,saio] { stbl.extend_from_slice(&item); }
++        let trak = make_box(b"trak", &make_box(b"mdia", &make_box(b"minf", &make_box(b"stbl", &stbl))));
++        let mut moov = make_box(b"moov", &trak);
++        let stco_value = moov.windows(4).position(|v| v == b"stco").unwrap() + 12;
++        let mdat_payload = moov.len() + 8; moov[stco_value..stco_value+4].copy_from_slice(&(mdat_payload as u32).to_be_bytes());
++        let mut data = moov; data.extend_from_slice(&make_box(b"mdat", &encrypted));
++        let stats = decrypt_mp4(&mut data, "11111111111111111111111111111111").unwrap();
++        assert_eq!((stats.tracks, stats.samples), (1,1));
++        assert_eq!(&data[mdat_payload..], &plain);
++        assert!(data.windows(4).any(|v| v == b"avc1"));
++    }
++    #[test]
++    fn real_fixture_when_provided() {
++        let Ok(path) = std::env::var("HGHUB_CENC_FIXTURE") else { return; };
++        let key = std::env::var("HGHUB_CENC_KEY").expect("HGHUB_CENC_KEY");
++        let mut data = std::fs::read(path).unwrap();
++        let stats = decrypt_mp4(&mut data, &key).unwrap();
++        assert!(stats.tracks >= 2);
++        std::fs::write(std::env::var("HGHUB_CENC_OUTPUT").unwrap(), &data).unwrap();
++    }
++}
+diff --git a/src-tauri/crates/hpp/src/model.rs b/src-tauri/crates/hpp/src/model.rs
+index b46398a..fb46bf6 100644
+--- a/src-tauri/crates/hpp/src/model.rs
++++ b/src-tauri/crates/hpp/src/model.rs
+@@ -484,6 +484,18 @@ pub fn playback(v: Value, http: bool, resolver: bool) -> Result<Value> {
+         {
+             return Err(PluginError::internal("无效视频编码"));
+         }
++        if let Some(value) = s.remove("decryption") {
++            let mut decryption = object(value)?;
++            if decryption.get("scheme").and_then(Value::as_str) != Some("cenc") {
++                return Err(PluginError::internal("不支持的媒体解密方案"));
++            }
++            let key = required(&decryption, "key")?;
++            if key.len() != 32 || !key.bytes().all(|b| b.is_ascii_hexdigit()) {
++                return Err(PluginError::internal("CENC key 必须为 32 字元十六進位"));
++            }
++            keep(&mut decryption, &["scheme", "key"]);
++            s.insert("decryption".into(), Value::Object(decryption));
++        }
+         keep(
+             &mut s,
+             &[
+@@ -499,6 +511,7 @@ pub fn playback(v: Value, http: bool, resolver: bool) -> Result<Value> {
+                 "headers",
+                 "resolverId",
+                 "transforms",
++                "decryption",
+                 "external",
+             ],
+         );
+diff --git a/src-tauri/crates/hpp/src/prelude.js b/src-tauri/crates/hpp/src/prelude.js
+index 2197bee..1f8cbcd 100644
+--- a/src-tauri/crates/hpp/src/prelude.js
++++ b/src-tauri/crates/hpp/src/prelude.js
+@@ -201,7 +201,7 @@
+     dispose(){for(const id of [...scopes.keys()])clean(id);current=null;if(typeof plugin?.dispose==="function")plugin.dispose();},
+     pack,unpack
+   };
+-  function configEnv(meta,media,webLogin){return {protocol:"1.0.0-dev",app:{name:"HGhub",version:"0.0.1"},plugin:{id:meta.id,version:meta.version},platform:sync("env",{}).platform,locale:"zh-CN",features:webLogin?["charset.legacy","webview"]:["charset.legacy"],media};}
++  function configEnv(meta,media,webLogin){return {protocol:"1.0.0-dev",app:{name:"HGhub",version:"0.0.1"},plugin:{id:meta.id,version:meta.version},platform:sync("env",{}).platform,locale:"zh-CN",features:webLogin?["charset.legacy","webview","cenc"]:["charset.legacy","cenc"],media};}
+   function structuredClone(v){return unpack(pack(v));}
+   Object.assign(globalThis,{AbortSignal,AbortController,TextEncoder,TextDecoder,URL,URLSearchParams,setTimeout,clearTimeout,structuredClone,
+     queueMicrotask:fn=>Promise.resolve().then(fn),
+diff --git a/src-tauri/crates/hpp/src/runtime.rs b/src-tauri/crates/hpp/src/runtime.rs
+index c705c1b..b7392fd 100644
+--- a/src-tauri/crates/hpp/src/runtime.rs
++++ b/src-tauri/crates/hpp/src/runtime.rs
+@@ -493,8 +493,12 @@ impl Worker {
+                                                         let unix = now() + call.deadline.saturating_duration_since(Instant::now()).as_millis() as u64;
+                                                         let _ = engine.invoke("setDeadline", (owner, unix));
+                                                     }
+-                                                    result.and_then(|result| request.commit(result, &network))
+-                                                        .map(|url| Transfer::from_json(json!({"finalUrl":url})))
++                                                    result
++                                                        .and_then(|result| {
++                                                            let storage = result.local_storage.clone();
++                                                            request.commit(result, &network).map(|url| (url, storage))
++                                                        })
++                                                        .map(|(url, storage)| Transfer::from_json(json!({"finalUrl":url,"localStorage":storage})))
+                                                 }
+                                             };
+                                             let _ = engine.invoke("deliver", (id, response(result)));
+diff --git a/src-tauri/crates/hpp/src/web_login.rs b/src-tauri/crates/hpp/src/web_login.rs
+index 535f931..3ff919d 100644
+--- a/src-tauri/crates/hpp/src/web_login.rs
++++ b/src-tauri/crates/hpp/src/web_login.rs
+@@ -12,6 +12,9 @@ pub struct LoginConditions {
+     pub url_prefix: Option<String>,
+     #[serde(default)]
+     pub cookie_names: Vec<String>,
++    /// Complete when a localStorage key exists on the start origin.
++    #[serde(default)]
++    pub local_storage_key: Option<String>,
+ }
+ #[derive(Deserialize, Serialize)]
+ #[serde(rename_all = "camelCase")]
+@@ -32,6 +35,9 @@ pub struct LoginCompletion {
+     pub final_url: String,
+     /// First-party session granted to the application. Only the network layer consumes it.
+     pub cookies: Vec<Value>,
++    /// Optional localStorage snapshot from a site whose session lives in web storage.
++    #[serde(default)]
++    pub local_storage: std::collections::BTreeMap<String, String>,
+ }
+ 
+ /// Register only after platform capability checks. Implementations close their window on
+@@ -62,7 +68,7 @@ impl LoginRequest {
+                 .cookie_names
+                 .iter()
+                 .any(|s| s.is_empty() || s.chars().any(|c| c.is_control() || ";= ".contains(c)))
+-            || (request.done_when.url_prefix.is_none() && request.done_when.cookie_names.is_empty())
++            || (request.done_when.url_prefix.is_none() && request.done_when.cookie_names.is_empty() && request.done_when.local_storage_key.is_none())
+         {
+             return Err(PluginError::invalid(
+                 "网页登录需要有效的 HTTPS 地址、完成条件和超时",
+diff --git a/src-tauri/src/windows_login.rs b/src-tauri/src/windows_login.rs
+index 2fbbe03..fa1c074 100644
+--- a/src-tauri/src/windows_login.rs
++++ b/src-tauri/src/windows_login.rs
+@@ -447,6 +447,7 @@ fn show(request: Arc<LoginRequest>, cancel: CancellationToken) -> Result<LoginCo
+                     return Ok(LoginCompletion {
+                         final_url: raw,
+                         cookies,
++                        local_storage: std::collections::BTreeMap::new(),
+                     });
+                 }
+                 if closing {
+diff --git a/src/plugins/plugins.css b/src/plugins/plugins.css
+index 9cb32dd..c33476b 100644
+--- a/src/plugins/plugins.css
++++ b/src/plugins/plugins.css
+@@ -1,6 +1,6 @@
+ .hpp-page{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-on);font-size:13px}
+ .hpp-playback-options{display:grid;gap:10px;margin:15px 0}.hpp-playback-options>div{display:flex;gap:15px;flex-wrap:wrap}.hpp-playback-options label{display:flex;align-items:center;gap:8px;color:var(--p-on)}.hpp-playback-options select{max-width:280px}
+-.hpp-header-tools,.hpp-source-tabs,.hpp-scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hpp-header-tools{margin-left:auto}.hpp-source-tabs,.hpp-scope{margin:18px 0}.hpp-scope label{display:flex;gap:7px;align-items:center}.hpp-page select{padding:7px;border:1px solid #8883;border-radius:8px;background:var(--p-s2);color:inherit}.hpp-arrange,.hpp-account,.hpp-settings-list{padding:22px;border:1px solid #8882;border-radius:14px;margin:20px 0}.hpp-arrange>div{display:flex;gap:10px;margin:10px 0}.hpp-arrange>div>span{flex:1}.hpp-filters{display:grid;gap:12px;margin:20px 0}.hpp-filters fieldset{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hpp-filters legend{float:left;margin-right:12px;opacity:.6}.hpp-filters label{display:flex;gap:5px;align-items:center}.hpp-skeleton{height:180px;border-radius:16px;background:linear-gradient(110deg,#8881,#8882,#8881);animation:pulse 2s infinite}.hpp-home-source{margin-bottom:26px}.hpp-section h2 small{margin-left:10px;font-size:11px;opacity:.5}.hpp-layout-row .hpp-cards,.hpp-layout-banner .hpp-cards{display:flex;overflow:auto}.hpp-layout-row .hpp-media-card{min-width:155px;max-width:180px}.hpp-layout-banner .hpp-media-card{min-width:75%;max-width:80%}.hpp-landscape .hpp-poster{aspect-ratio:16/9}.hpp-layout-list .hpp-cards{display:flex;flex-direction:column}.hpp-layout-list .hpp-media-card{display:grid;grid-template-columns:100px 1fr;gap:16px;text-align:left}.hpp-layout-list .hpp-poster{grid-row:span 2}.hpp-merged{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.hpp-merged button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:120px;border:1px solid #8882}.hpp-merged span{color:var(--p-primary);font-size:11px}.hpp-source-choice{display:flex;flex-direction:column;gap:12px}.hpp-local-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.hpp-local-entry{padding:20px;border:1px solid #8882;border-radius:14px}.hpp-local-entry p{margin:10px 0}.hpp-local-entry button{margin-right:6px}.hpp-settings-list{display:grid;gap:22px;max-width:720px}.hpp-settings-list label{display:flex;align-items:center;justify-content:space-between}.hpp-global-auth{position:absolute;bottom:25px;left:25px;right:25px;z-index:65;background:var(--p-s3);padding:18px;border-radius:12px;display:flex;gap:12px;align-items:center}.hpp-global-auth span{flex:1}.hpp-global-auth button{cursor:pointer;padding:7px;border-radius:7px;background:var(--p-s2)}.hpp-mobile-nav{display:flex;justify-content:space-around;padding:14px;background:var(--p-s2)}
++.hpp-header-tools,.hpp-source-tabs,.hpp-scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hpp-header-tools{margin-left:auto}.hpp-source-tabs,.hpp-scope{margin:18px 0}.hpp-scope label{display:flex;gap:7px;align-items:center}.hpp-page select{padding:7px;border:1px solid #8883;border-radius:8px;background:var(--p-s2);color:inherit}.hpp-arrange,.hpp-account,.hpp-settings-list{padding:22px;border:1px solid #8882;border-radius:14px;margin:20px 0}.hpp-arrange>div{display:flex;gap:10px;margin:10px 0}.hpp-arrange>div>span{flex:1}.hpp-filters{display:grid;gap:12px;margin:20px 0}.hpp-filters fieldset{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hpp-filters legend{float:left;margin-right:12px;opacity:.6}.hpp-filters label{display:flex;gap:5px;align-items:center}.hpp-skeleton{height:180px;border-radius:16px;background:linear-gradient(110deg,#8881,#8882,#8881);animation:pulse 2s infinite}.hpp-home-source{margin-bottom:26px}.hpp-section h2 small{margin-left:10px;font-size:11px;opacity:.5}.hpp-layout-row .hpp-cards,.hpp-layout-banner .hpp-cards{display:flex;overflow:auto}.hpp-layout-row .hpp-media-card{min-width:155px;max-width:180px}.hpp-home-source .hpp-layout-row .hpp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow:visible}.hpp-home-source .hpp-layout-row .hpp-media-card{min-width:0;max-width:none;width:100%}.hpp-layout-banner .hpp-media-card{min-width:75%;max-width:80%}.hpp-landscape .hpp-poster{aspect-ratio:16/9}.hpp-layout-list .hpp-cards{display:flex;flex-direction:column}.hpp-layout-list .hpp-media-card{display:grid;grid-template-columns:100px 1fr;gap:16px;text-align:left}.hpp-layout-list .hpp-poster{grid-row:span 2}.hpp-merged{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.hpp-merged button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:120px;border:1px solid #8882}.hpp-merged span{color:var(--p-primary);font-size:11px}.hpp-source-choice{display:flex;flex-direction:column;gap:12px}.hpp-local-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.hpp-local-entry{padding:20px;border:1px solid #8882;border-radius:14px}.hpp-local-entry p{margin:10px 0}.hpp-local-entry button{margin-right:6px}.hpp-settings-list{display:grid;gap:22px;max-width:720px}.hpp-settings-list label{display:flex;align-items:center;justify-content:space-between}.hpp-global-auth{position:absolute;bottom:25px;left:25px;right:25px;z-index:65;background:var(--p-s3);padding:18px;border-radius:12px;display:flex;gap:12px;align-items:center}.hpp-global-auth span{flex:1}.hpp-global-auth button{cursor:pointer;padding:7px;border-radius:7px;background:var(--p-s2)}.hpp-mobile-nav{display:flex;justify-content:space-around;padding:14px;background:var(--p-s2)}
+ .hpp-page button,.hpp-page input,.hpp-page select,.hpp-page textarea{font:inherit}
+ .hpp-page button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border-radius:9px;background:var(--p-s2);cursor:pointer;transition:background .15s}
+ .hpp-page button:hover{background:var(--p-s3)}
+diff --git a/src/plugins/protocol.ts b/src/plugins/protocol.ts
+index 4f402f8..0bbd6cd 100644
+--- a/src/plugins/protocol.ts
++++ b/src/plugins/protocol.ts
+@@ -42,6 +42,7 @@ export interface Page<T> { items: T[]; next?: string | null; total?: number }
+ interface StreamBase {
+   url: string; codec?: Codec; label?: string; height?: number; bitrate?: number; serverId?: string; live?: boolean;
+   headers?: Record<string, string>; transforms?: Partial<Record<"playlist" | "segment" | "key", ResourceTransform>>;
++  decryption?: { scheme: "cenc"; key: string };
+ }
+ export type Stream = StreamBase & (
+   | { kind?: "media"; format: MediaFormat }

@@ -1,0 +1,183 @@
+# HGhub 真果鑑插件集：問題與修復記錄
+
+更新日期：2026-12-02  
+適用版本：四源插件集 v0.2.2  
+裝置：MI 8（62e1d64c）、Android 10、arm64-v8a、`com.hghub.player`
+
+本文件整理移植、建置、登入、播放與實機驗收期間遇到的問題。只記錄已有程式碼、測試或實機證據的結論；未定位的機制明確標為未定位。
+
+## 1. 建置與 Android 安裝
+
+### 1.1 缺少 libclang shared library
+
+- 現象：HGhub Android cross-check 在 `rquickjs-sys` 階段停止。
+- 原因：本機沒有 libclang shared library。
+- 處置：安裝 portable `libclang==18.1.1` 到 `.build-deps/python`，建置時設定 `LIBCLANG_PATH`。
+- 結果：Rust target、NDK 與 Gradle 組裝通過。
+- 詳細步驟：`ANDROID-BUILD.md`。
+
+### 1.2 Windows 無 Developer Mode，Tauri 建立 jniLibs symlink 失敗
+
+- 現象：Rust library 已編譯，Tauri 在建立 `jniLibs/arm64-v8a` symlink 時失敗。
+- 處置：把 `libhuangguo_client_lib.so` 直接複製到 `src-tauri/gen/android/app/src/main/jniLibs/arm64-v8a/`，再執行 Gradle 並排除 `:app:rustBuildArm64Debug`。
+- 結果：ARM64 debug APK 建置成功。
+
+### 1.3 MIUI 拒絕 USB 安裝
+
+- 現象：`INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`。
+- 處置：保持螢幕喚醒，確認 MIUI 安裝對話框。
+- 結果：APK 安裝成功。
+
+### 1.4 插件目錄權限不足
+
+- 現象：插件放在 `/sdcard/Download/` 時，app 回 `Permission denied (os error 13)`。
+- 正確位置：`/sdcard/Android/data/com.hghub.player/files/hghub-hongguo/`。
+- 結果：app 可讀取插件檔。
+
+## 2. Host 與插件合約
+
+### 2.1 紅果 CENC 影片在 stock HGhub 無法播放
+
+- 現象：紅果上游回傳 AES-128-CENC MP4，HGhub 原本沒有等價的媒体解密協定。
+- 處置：新增 `host-patch/hghub-cenc.patch`，在 host proxy 解密 MP4 sample、neutralize encryption box，並宣告 `cenc` feature。
+- 結果：真實 CENC fixture 解密後為 HEVC 1080×1920、AAC、158.104671 秒；MI 8 實機播放、切集、拖動、背景恢復與連播通過。
+- 證據：`ANDROID-ACCEPTANCE.md`。
+
+### 2.2 51cg 詳情回傳型別不符合 host 合約
+
+- 現象：實機點詳情報「返回值应为数组」。
+- 原因：`src/cg51.js` 最初回傳 `stream` 物件；HGhub host 要求 `playlists` 為陣列，且每個 playlist 的 `episodes` 也必須為陣列。
+- 處置：`detail()` 改回 `playlists:[{id:'main',episodes:[...]}]`；播放解析拆到 `resolveStream()`。
+- 結果：實機顯示「选集 1 集」，播放成功。
+- 回歸測試：`tests/cg51.test.mjs` 斷言 `playlists[0].episodes[0].id === 'cg51:285657:1'`。
+
+### 2.3 插件更新後仍顯示舊版
+
+- 現象：外部插件目錄已更新，app 仍使用舊版；manifest 預覽導入不可靠。
+- 原因：HGhub 導入時會把 JS 複製到內部 `hpp/<plugin-id>/plugin.js`，只覆蓋外部目錄不會生效。
+- 可靠處置：
+  1. 用「插件中心 → 導入與訂閱 → 選擇插件文件」直接导入單一 JS；或
+  2. 用 `adb shell run-as com.hghub.player cp ...` 覆蓋內部 `plugin.js`，然後重啟 app。
+- 驗證：讀取內部檔案前 8 行確認 `meta.version`，不要只看外部檔案。
+
+## 3. 青空（sorani）
+
+### 3.1 詳情標籤出現 `[object Object]`
+
+- 原因：上游 `tags` 可能是逗號字串，`actors` 可能是物件陣列。
+- 處置：`src/qingkong.js` 增加 `tagText()`，統一處理字串與物件；逗號字串依 `[,，]` 拆分。
+- 回歸測試：`detail normalizes comma tags and object actors without object placeholders`。
+
+### 3.2 guoapp 沒有可移植的青空登入設計
+
+- 調查基準：guoapp commit `afd6cfdbe2284a23dbaaf31f57807807f7616292`。
+- 結果：只有匿名 JSON API；播放端在未登入時回 `canPlay=false, message=请先登录`。
+- 處置：依使用者指示，改用 HGhub WebView 開啟青空登入頁，讓使用者自行完成帳密與驗證碼。
+
+### 3.3 網頁登入後秒跳回 app
+
+- 原因：WebView 完成條件 `urlPrefix` 太寬。
+- 處置：改為監聽 localStorage key `sorani_auth_token`。
+
+### 3.4 登入成功但 app 仍顯示未登入
+
+- 原因：青空 token 存在 localStorage，HGhub WebView 原本只回傳 cookie。
+- 處置：host 的 `LoginCompletion` 增加 `localStorage`；Android `LoginWebViewActivity.kt` 用 `evaluateJavascript` 讀取指定 key；插件完成條件使用 camelCase `localStorageKey`。
+
+### 3.5 取得 token 後呼叫 profile 仍回 403
+
+- 現象：`/api/user/profile` 回 `{"code":403,"message":"接口权限未配置，请联系管理员"}`。
+- 原因：上游前端不呼叫此端點；登入回應的 user 直接存 Svelte store。
+- 處置：插件直接解 JWT payload 的 `sub`／`username` 構造 `UserProfile`，不再依賴未配置的 profile API。
+
+### 3.6 token 已存在但播放仍要求登入
+
+- 原因：HGhub storage 會包裝 value；插件拿到 `{t:"string",v:"JWT"}`，`firstText()` 把物件轉成空字串。
+- 處置：`src/qingkong.js` 增加 `unwrap()`，遞迴解開 `value`／`{t,v}`；每次 API 呼叫前重新還原 token 並帶 `Authorization: Bearer`。
+- 結果：MI 8 播放青空影片成功，畫面有浮水印與進度條。
+- 詳細記錄：`LOGIN-FIX.md`、`PLAYBACK-FIX.md`。
+
+## 4. AGE 動漫
+
+### 4.1 沒有分類欄位
+
+- 現象：`getCategories()` 回空陣列，分類頁只有推薦入口。
+- 處置：用 `search?query=<type>` 作為分類來源，提供 TV番劇、OVA、劇場版、全部。
+
+### 4.2 播放器 URL 雙重編碼
+
+- 原因：舊實作對 already-encoded ID 再呼叫 `encodeURIComponent`，例如 `+` 變成 `%252B`，後端無法解析。
+- 處置：使用上游已編碼的 `encodedId`，不再重複編碼。
+
+### 4.3 第三方播放器頁需要解析真正 HLS
+
+- 現象：播放器 `m3u8.wuzhoupai.com:8443/?url=...` 回 HTML，內含 `var Vurl`。
+- 處置：逐線解析 `Vurl`；若為明文 m3u8 即回 `format=hls`，全部失敗才降級為外部 iframe。
+- 結果：dev_host 真實上游回 `format=hls`；使用者於 2026-12-02 確認 AGE 問題已解決。
+- 詳細記錄：`AGEDM-HLS.md`。
+
+### 4.4 Android 檔案選擇器曾崩潰
+
+- 現象：導入時「文件不斷停止運作」。
+- 狀態：後續導入流程已完成，使用者確認 AGE 可正常使用；本次沒有保留足夠證據判定系統檔案選擇器崩潰的確切根因，因此不寫推測性結論。
+
+## 5. 51吃瓜（51cg）
+
+### 5.1 封面內容是加密位元組
+
+- 現象：封面 URL 回 `Content-Type: binary/octet-stream`，app 無法直接顯示。
+- 原因：封面 bytes 是 AES-128-CBC（PKCS7）密文。
+- 處置：`cover` 使用宿主原生 `transform:{type:'aes-cbc',key,iv,padding:'pkcs7'}`。
+- 結果：dev_host 解密後回 JPEG magic；實機分類封面正常顯示。
+
+### 5.2 只有第一張縮圖正確，後續抓到廣告圖
+
+- 現象：分類列表第一篇文章封面正確，之後文章顯示廣告 GIF。
+- 根因：
+  1. 舊正則 `/<article[\s\S]*?<h2 class="post-card-title".../` 從第一篇真實 article 開始，跨過中間 `article.ad-item` 廣告，直到下一篇真實文章標題；因此後續卡片把範圍內的廣告封面當成自己的封面。
+  2. 上游封面屬性除了 `x-bg-loader-url`，實際還有 `z-bg-loader-url`；舊程式只認前者。
+- 修復：
+  - 列表匹配錨定每个 `article[itemtype="http://schema.org/BlogPosting"]`，不再跨 article 取欄位。
+  - 明確跳過 `ad-item`／`ad-card-*`。
+  - 封面解析同時接受 `x-bg-loader-url` 與 `z-bg-loader-url`。
+- 回歸測試：真實 article、廣告 article、x/z 屬性交錯，斷言三篇文章各自取得正確封面。
+- 真實上游驗證：分類頁 25 篇文章全部有封面，0 條廣告圖；dev_host 列表 25 條，封面經宿主解密後 magic 為 `ffd8ffdb0084`。
+- 實機結果：使用者於 2026-12-02 測試確認問題成功解決。
+- 詳細記錄：`CG51.md`。
+
+## 6. 最終驗證命令
+
+```powershell
+npm test
+npm run build
+npm run check
+$env:HGHUB_DEV_HOST = '<patched dev_host.exe>'
+node scripts/test-cg51-live.mjs
+node scripts/test-cg51-cover-host.mjs
+```
+
+v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真實上游列表與封面 host 變換通過。
+
+## 7. v0.3.0 新增 44 源的合約與上游問題
+
+### 7.1 星果（xingguo）資源被宿主丟棄
+
+- 現象：分類可達但每頁條目為 0，宿主回 `INVALID_ARGUMENT: 资源地址协议或认证信息不合法`。
+- 根因：上游 API 與封面／m3u8 皆為 `http://`；宿主 `model::url` 對非 external 資源只接受 https，`model::list` 又以 `filter_map` 靜默丟棄不合格條目。
+- 修復：`src/zhenguojian/xingguo.js` 的 API base、Referer、封面與播放 URL 全面升級 https；實測 `img.novel.wsljf.xyz` 的 jpg 與 m3u8 均回 200。
+- 驗證：dev_host 真實上游分類回 2 條（1288），unit tests 58/58。
+
+### 7.2 筆盒（beabox）沒有分類
+
+- 現象：`catalog.getCategories` 回空；宿主過濾掉 id 為空字串的「全部」分類。
+- 根因：分類標籤只在 `home.getSections` 時由 `/api/configs` 載入，`getCategories` 回的是尚未初始化的快取。
+- 修復：`getCategories` 改為非同步並主動抓 `/api/configs`；「全部」用有效 id `all`，`catalog.list` 將其映射回空標籤。
+- 驗證：dev_host 回 25 個分類、20 條節目。
+
+### 7.3 上游不可用（非插件缺陷）
+
+- DNS／連線：huangdou（tideember.cc 無法解析）、aowu、hjkk、tiantian。
+- HTTP 403／404／496／522：hanime、missav、yeguo、guanguo、piguo、saohuo。
+- 302 非 JSON：xiaohys。
+- 上游回空或占位頁：chaoliu（mjv011.com 回 1814 bytes 占位頁）、maoguo（验签失败）、anfuns、duanjutt、jdys。
+- 處置：保留插件並在 `SOURCES.md` 標記真實抽測結果；待上游恢復或改版後再調整解析器。

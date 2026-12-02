@@ -1,0 +1,77 @@
+# HGhub 真果鑑插件集
+
+48 條站源（v0.3.0）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 21 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+
+## 需求
+
+- 已套用 `host-patch/hghub-cenc.patch` 的 HGhub。
+- 宿主須宣告 `cenc` feature；未套用 host patch 時，紅果外掛會保持停用。
+- 青空登入須宿主支援 `webview`。
+
+## 安裝
+
+1. 建置：`npm run build`
+2. 將 `dist` 目錄整體傳到 Android 裝置。
+3. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
+4. 確認所需來源（例如 `真果鑑·紅果`、`真果鑑·青空`、`真果鑑·AGE`、`真果鑑·51吃瓜`）狀態為已就緒；其餘 44 源按需逐檔導入。
+5. 青空第一次播放前，從插件頁完成 WebView 登入。
+
+manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
+
+Android app-specific 路徑：`/sdcard/Android/data/com.hghub.player/files/hghub-hongguo/`。
+
+## 驗證
+
+```powershell
+npm test
+npm run build
+npm run check
+npm run test:quickjs
+```
+
+CENC host 整合測試需額外提供真實 fixture：
+
+```powershell
+$env:HGHUB_DEV_HOST = '<patched dev_host.exe>'
+$env:HGHUB_CENC_FIXTURE = '<encrypted.mp4>'
+$env:HGHUB_CENC_EXPECTED = '<decrypted.mp4>'
+$env:HGHUB_CENC_KEY = '<32 hex key>'
+npm run test:cenc-host
+```
+
+## 已驗證
+
+- 真實上游：紅果 24 部目錄、78 集詳情、2 個 HEVC CENC variant。
+- QuickJS：工廠、catalog/search/detail/playback 與 host fetch bridge。
+- Rust host：真實 CENC MP4 解密、Range 206、全檔 SHA256。
+- FFprobe／FFmpeg：HEVC 1080x1920、AAC、158.104671 秒，前 2 秒解碼無錯誤。
+- Android ARM64 建置：NDK 28.2、Rust target、workspace portable libclang 與 Gradle 組裝通過。
+- Android 實機播放：MI 8 / Android 10 / arm64-v8a 通過，含播放、切集、拖動、背景恢復與自動連播，詳見 `ANDROID-ACCEPTANCE.md`。
+- 青空：WebView 登入、localStorage token 保存與播放已於 MI 8 實機驗證，詳見 `LOGIN-FIX.md`、`PLAYBACK-FIX.md`。
+- AGE：第三方播放器頁的明文 `Vurl` 解析為原生 HLS，使用者於 2026-12-02 確認問題已解決，詳見 `AGEDM-HLS.md`。
+- 51吃瓜：v0.2.2 修復分類縮圖誤抓廣告封面，並實機確認成功，詳見 `CG51.md`。
+- v0.2.2 回歸：32 個 unit tests、四源合約檢查、51cg 真實上游列表與封面 host 變換全過。
+- v0.3.0：58 個 unit tests、48 源合約檢查全過；真實上游 QuickJS 抽測見 `SOURCES.md` 與 `.out/smoke-*.txt`。多數新增來源可達，部分受限於上游 DNS／403／522／302 或站點改版，插件端無法修復。
+
+## 文件
+
+- `SOURCES.md`：48 源清單、移植規則、來源分配與驗證層級。
+- `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
+- `QINGKONG-TEST.md`：青空站源測試。
+- `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
+- `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。
+- `AGEDM-HLS.md`：AGE 原生 HLS 解析。
+- `CG51.md`：51吃瓜站源與封面修復。
+- `ANDROID-BUILD.md`：Android 建置。
+- `ANDROID-ACCEPTANCE.md`：實機驗收。
+- `HOST-PATCH.md`：HGhub host patch 說明。
+
+## 公開倉庫
+
+https://github.com/davncl-star/hghub-hongguo-plugins
+
+可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若 7 個限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；48 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+
+## 分發
+
+`dist` 包含 48 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.3.0.zip` 是對應版本的交付包。本專案不自動上傳。

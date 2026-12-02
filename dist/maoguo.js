@@ -1,0 +1,251 @@
+globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));
+export const meta = {
+  id: 'zhenguojian.maoguo',
+  name: '真果鑑·貓果',
+  version: '0.3.0',
+  protocol: 1,
+  kind: 'source',
+  description: '貓果短劇（七猫）：目錄、搜尋、分集與播放',
+  homepage: 'https://api-store.qmplaylet.com/',
+  defaultHeaders: { Referer: 'https://api-store.qmplaylet.com/' },
+  timeouts: { read: 20, detail: 20, playback: 20 }
+};
+
+const SOURCE = 'maoguo';
+const BASE = 'https://api-store.qmplaylet.com';
+const READ = 'https://api-read.qmplaylet.com';
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const CATEGORIES = [{ id: '0', label: '推荐' }];
+// 以下 device / channel / track / key 常數取自上游 App 內建公開參數，不是使用者憑據。
+const MAOGUO_KEY = 'd3dGiJc651gSQ8w1';
+const TRACK_ID = 'ec1280db127955061754851657967';
+const CHAR_MAP = {
+  '+': 'P', '/': 'X', '0': 'M', '1': 'U', '2': 'l', '3': 'E', '4': 'r', '5': 'Y', '6': 'W', '7': 'b', '8': 'd', '9': 'J',
+  A: '9', B: 's', C: 'a', D: 'I', E: '0', F: 'o', G: 'y', H: '_', I: 'H', J: 'G', K: 'i', L: 't',
+  M: 'g', N: 'N', O: 'A', P: '8', Q: 'F', R: 'k', S: '3', T: 'h', U: 'f', V: 'R', W: 'q', X: 'C',
+  Y: '4', Z: 'p', a: 'm', b: 'B', c: 'O', d: 'u', e: 'c', f: '6', g: 'K', h: 'x', i: '5', j: 'T',
+  k: '-', l: '2', m: 'z', n: 'S', o: 'Z', p: '1', q: 'V', r: 'v', s: 'j', t: 'Q', u: '7', v: 'D',
+  w: 'w', x: 'n', y: 'L', z: 'e'
+};
+
+function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
+function list(value) { return Array.isArray(value) ? value : []; }
+function text(value) { return value == null ? '' : String(value).trim(); }
+function firstText(...values) { for (const value of values) { const out = text(value); if (out) return out; } return ''; }
+function integer(value) { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0; }
+function truncate(value, limit) { const chars = [...text(value)]; return chars.length > limit ? chars.slice(0, limit).join('') : chars.join(''); }
+function query(values) {
+  return Object.keys(values).sort().map(key => encodeURIComponent(key) + '=' + encodeURIComponent(String(values[key])).replace(/%20/g, '+')).join('&');
+}
+function pluginError(hg, code, message, options) { throw new hg.PluginError(code, message, options); }
+function cancelled(hg, ctx) { if (!ctx || !ctx.signal || ctx.signal.aborted) pluginError(hg, 'CANCELLED', '操作已取消'); }
+function decodeEntities(value) {
+  return text(value).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))).replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16))).replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'");
+}
+function stripTags(value) { return decodeEntities(text(value).replace(/<[^>]{1,80}>/g, ' ').replace(/\s+/g, ' ')); }
+function validSeries(value) { const raw = text(value); return /^[0-9]{1,32}$/.test(raw) && integer(raw) > 0; }
+function parseId(value) {
+  const parts = text(value).split(':');
+  const raw = parts.length > 1 ? (parts[0] === SOURCE ? parts[1] : '') : parts[0];
+  return validSeries(raw) ? raw : '';
+}
+function parseEpisode(value) {
+  const parts = text(value).split(':');
+  if (parts.length !== 3 || parts[0] !== SOURCE || !validSeries(parts[1]) || !integer(parts[2])) return null;
+  return { seriesID: parts[1], number: integer(parts[2]) };
+}
+function absoluteURL(value, base) {
+  const raw = text(value);
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith('//')) return 'https:' + raw;
+  if (raw.startsWith('/')) return base + raw;
+  return base + '/' + raw;
+}
+function coverURL(value, base) {
+  if (typeof value === 'string') return absoluteURL(value, base);
+  if (Array.isArray(value)) { for (const entry of value) { const url = coverURL(entry, base); if (url) return url; } return ''; }
+  const row = object(value);
+  for (const key of ['url', 'contentUrl', 'thumbnailUrl']) { const url = coverURL(row[key], base); if (url) return url; }
+  return '';
+}
+function tagText(value) {
+  if (typeof value === 'string') return text(value);
+  const row = object(value);
+  return firstText(row.name, row.title, row.class_name);
+}
+function tagsOf(...values) {
+  const tags = [], seen = new Set();
+  const add = value => { const tag = truncate(tagText(value), 48); if (tag && !seen.has(tag) && tags.length < 16) { seen.add(tag); tags.push(tag); } };
+  for (const value of values) {
+    if (Array.isArray(value)) for (const entry of value) add(entry);
+    else if (typeof value === 'string') for (const entry of value.split(/[,，]/)) add(entry);
+  }
+  return tags;
+}
+function md5(hg, value) { return hg.codec.hexEncode(hg.crypto.digest('md5', hg.codec.utf8Encode(value))); }
+function authHeaders(hg) {
+  const payload = {
+    static_score: '0.8', uuid: '00000000-7fc7-08dc-0000-000000000000',
+    'device-id': '20250220125449b9b8cac84c2dd3d035c9052a2572f7dd0122edde3cc42a70',
+    mac: '', sourceuid: 'aa7de295aad621a6', 'refresh-type': '0', model: '22021211RC',
+    'wlb-imei': '', 'client-id': 'aa7de295aad621a6', brand: 'Redmi', oaid: '',
+    'oaid-no-cache': '', 'sys-ver': '12', 'trusted-id': '', 'phone-level': 'H',
+    imei: '', 'wlb-uid': 'aa7de295aad621a6', 'session-id': String(Date.now())
+  };
+  const json = '{' + Object.keys(payload).sort().map(key => JSON.stringify(key) + ':' + JSON.stringify(payload[key])).join(',') + '}';
+  const encoded = hg.codec.base64Encode(hg.codec.utf8Encode(json));
+  let qmParams = '';
+  for (const char of encoded) qmParams += Object.prototype.hasOwnProperty.call(CHAR_MAP, char) ? CHAR_MAP[char] : char;
+  const sign = md5(hg, 'AUTHORIZATION=app-version=10001application-id=com.duoduo.readchannel=unknownis-white=net-env=5platform=androidqm-params=' + qmParams + 'reg=' + MAOGUO_KEY);
+  return {
+    'net-env': '5', reg: '', channel: 'unknown', 'is-white': '', platform: 'android',
+    'application-id': 'com.duoduo.read', 'app-version': '10001', 'User-Agent': 'webviewversion/0',
+    'qm-params': qmParams, sign, Accept: 'application/json', 'X-Requested-With': 'com.duoduo.read'
+  };
+}
+
+function mapDrama(row, base) {
+  const data = object(row);
+  const seriesID = firstText(data.playlet_id, data.playletId, data.id);
+  if (!validSeries(seriesID)) return null;
+  const title = stripTags(firstText(data.title, data.playlet_name, data.name));
+  if (!title) return null;
+  const tags = tagsOf(data.tags, data.tag_list);
+  const item = {
+    id: SOURCE + ':' + seriesID, title: truncate(title, 256), type: 'series',
+    description: truncate(stripTags(firstText(data.intro, data.description, data.desc)), 12000),
+    category: tags.join(', ') || '短劇', tags
+  };
+  const count = integer(firstText(data.total_episode_num, data.totalEpisodeNum, data.total));
+  if (count) item.episodeCount = count;
+  const cover = coverURL(firstText(data.image_link, data.imageLink, data.cover, data.cover_url), base);
+  if (cover) item.cover = { url: cover, headers: { Referer: BASE + '/' } };
+  return item;
+}
+
+export default function createPlugin(hg) {
+  async function fetchJSON(url, ctx, options = {}) {
+    cancelled(hg, ctx);
+    const response = await hg.http.fetch({
+      url, method: options.method || 'GET', body: options.body,
+      headers: { Accept: 'application/json', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: BASE + '/', 'User-Agent': UA, ...object(options.headers) },
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+    });
+    if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '貓果介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
+    let data;
+    try { data = JSON.parse(text(response.data)); } catch { pluginError(hg, 'UPSTREAM_CHANGED', '貓果介面沒有回傳合法 JSON'); }
+    if (!object(data)) pluginError(hg, 'UPSTREAM_CHANGED', '貓果介面回傳格式無效');
+    return data;
+  }
+
+  async function catalog(page, categoryID, ctx) {
+    const tag = /^[0-9]{1,18}$/.test(categoryID) ? categoryID : '0';
+    const values = { tag_id: tag, playlet_privacy: '1', operation: '1' };
+    if (page > 1) values.next_id = String(page);
+    values.sign = md5(hg, (page > 1 ? 'next_id=' + page : '') + 'operation=1playlet_privacy=1tag_id=' + tag + MAOGUO_KEY);
+    const url = BASE + '/api/v1/playlet/index?' + query(values);
+    const data = await fetchJSON(url, ctx, { headers: authHeaders(hg) });
+    const rows = list(object(data.data).list);
+    const items = [], seen = new Set();
+    for (const row of rows) {
+      const item = mapDrama(row, BASE);
+      if (item && !seen.has(item.id)) { seen.add(item.id); items.push(item); }
+    }
+    return { items, hasMore: items.length > 0 && page < 50 };
+  }
+
+  async function detail(seriesID, ctx) {
+    const sign = md5(hg, 'playlet_id=' + seriesID + MAOGUO_KEY);
+    const url = READ + '/player/api/v1/playlet/info?' + query({ playlet_id: seriesID, sign });
+    const data = await fetchJSON(url, ctx, { headers: authHeaders(hg) });
+    const row = object(data.data);
+    const item = mapDrama(row, BASE) || {
+      id: SOURCE + ':' + seriesID, title: '第 ' + seriesID + ' 部短劇', type: 'series', category: '短劇', tags: []
+    };
+    const episodes = [], seen = new Set();
+    for (const [index, entry] of list(row.play_list).entries()) {
+      const node = object(entry);
+      const videoURL = firstText(node.video_url, node.videoUrl, node.url);
+      if (!videoURL || seen.has(videoURL)) continue;
+      const number = integer(firstText(node.sort, node.episode, node.index)) || index + 1;
+      seen.add(videoURL);
+      episodes.push({ id: SOURCE + ':' + seriesID + ':' + number, index: number, title: truncate(firstText(node.title, node.name) || '第' + number + '集', 256), label: '第' + number + '集', url: videoURL });
+    }
+    episodes.sort((a, b) => a.index - b.index);
+    if (!episodes.length) pluginError(hg, 'UPSTREAM_CHANGED', '貓果詳情沒有可播放分集');
+    return { item, episodes };
+  }
+
+  const plugin = {
+    matchUrl(params) { return plugin.media.matchUrl(params); },
+    home: {
+      async getSections(params, ctx) {
+        const items = [];
+        for (const category of CATEGORIES) {
+          const result = await catalog(1, category.id, ctx);
+          items.push({ id: category.id, title: category.label, layout: 'row', imageAspect: 'landscape', items: result.items });
+        }
+        return { items, next: null };
+      }
+    },
+    catalog: {
+      getCategories() { return CATEGORIES.map(category => ({ ...category })); },
+      async list({ categoryId, cursor }, ctx) {
+        let state = {};
+        if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
+        if (!object(state)) pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效');
+        const page = integer(state.page) || 1;
+        const result = await catalog(page, text(categoryId), ctx);
+        return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: text(categoryId) }) : null, total: result.items.length };
+      }
+    },
+    search: {
+      async search({ query: keyword }, ctx) {
+        const term = truncate(keyword, 80);
+        if (!term) return { items: [], next: null, total: 0 };
+        const sign = md5(hg, 'extend=page=1read_preference=0track_id=' + TRACK_ID + 'wd=' + term + MAOGUO_KEY);
+        const values = { extend: '', page: '1', wd: term, read_preference: '0', track_id: TRACK_ID, sign };
+        const url = BASE + '/api/v1/playlet/search?' + query(values);
+        const data = await fetchJSON(url, ctx, { headers: authHeaders(hg) });
+        const items = [], seen = new Set();
+        for (const row of list(object(data.data).list)) {
+          const item = mapDrama(row, BASE);
+          if (item && !seen.has(item.id)) { seen.add(item.id); items.push(item); }
+        }
+        return { items, next: null, total: items.length };
+      }
+    },
+    media: {
+      async getDetail({ id }, ctx) {
+        const seriesID = parseId(id);
+        if (!seriesID) pluginError(hg, 'INVALID_ARGUMENT', '貓果 ID 無效');
+        const result = await detail(seriesID, ctx);
+        return {
+          ...result.item,
+          playlists: [{ id: 'main', episodes: result.episodes.map(({ id: episodeID, index, title, label }) => ({ id: episodeID, index, title, label })) }]
+        };
+      },
+      async resolvePlayback({ episodeId }, ctx) {
+        const parsed = parseEpisode(episodeId);
+        if (!parsed) pluginError(hg, 'INVALID_ARGUMENT', '貓果分集 ID 無效');
+        const result = await detail(parsed.seriesID, ctx);
+        const episode = result.episodes.find(entry => entry.index === parsed.number);
+        if (!episode) pluginError(hg, 'UPSTREAM_CHANGED', '貓果找不到該分集');
+        return {
+          streams: [{ url: episode.url, format: /\.m3u8(?:[?#]|$)/i.test(episode.url) ? 'hls' : 'progressive', headers: { Referer: BASE + '/', 'User-Agent': UA } }],
+          servers: [{ id: 'main', label: '主線路' }]
+        };
+      },
+      matchUrl({ url }) {
+        try {
+          const parsed = new URL(url);
+          if (parsed.hostname !== 'api-store.qmplaylet.com' && parsed.hostname !== 'api-read.qmplaylet.com') return null;
+          const id = parsed.searchParams.get('playlet_id') || '';
+          return validSeries(id) ? { mediaId: SOURCE + ':' + id } : null;
+        } catch { return null; }
+      }
+    }
+  };
+  return plugin;
+}

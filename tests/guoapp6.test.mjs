@@ -1,0 +1,216 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCipheriv, createDecipheriv } from 'node:crypto';
+import { createHost, context } from './helpers.mjs';
+import beabox, { meta as beaboxMeta } from '../src/guoapp/beabox.js';
+import chaoliu, { meta as chaoliuMeta } from '../src/guoapp/chaoliu.js';
+import heitao, { meta as heitaoMeta } from '../src/guoapp/heitao.js';
+import ikanbot, { meta as ikanbotMeta } from '../src/guoapp/ikanbot.js';
+import jinguoduanju, { meta as jinguoduanjuMeta } from '../src/guoapp/jinguoduanju.js';
+import missav, { meta as missavMeta } from '../src/guoapp/missav.js';
+
+const PLUGINS = { beabox, chaoliu, heitao, ikanbot, jinguoduanju, missav };
+const METAS = { beabox: beaboxMeta, chaoliu: chaoliuMeta, heitao: heitaoMeta, ikanbot: ikanbotMeta, jinguoduanju: jinguoduanjuMeta, missav: missavMeta };
+const IDS = Object.keys(PLUGINS);
+
+function withAES(handler) {
+  const built = createHost(handler);
+  built.host.crypto.aesDecrypt = function (options, data) {
+    const algorithm = 'aes-' + (options.key.length * 8) + '-' + options.mode;
+    const decipher = createDecipheriv(algorithm, options.key, options.iv);
+    decipher.setAutoPadding(false);
+    const plain = Buffer.concat([decipher.update(data), decipher.final()]);
+    const use = options.padding === 'none' ? plain : plain.subarray(0, plain.length - plain[plain.length - 1]);
+    return new Uint8Array(use);
+  };
+  return built;
+}
+
+function encryptedBeabox(payload) {
+  const iv = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
+  const key = Buffer.from('f6322fa1c064370ea40c8cdc20649f8e', 'hex');
+  const cipher = createCipheriv('aes-128-cbc', key, iv);
+  return iv.toString('hex') + Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final()]).toString('hex');
+}
+
+function encryptedChaoliu(playId) {
+  const key = Buffer.from('0123456789abcdef', 'utf8');
+  const cipher = createCipheriv('aes-128-cbc', key, key);
+  const b64 = Buffer.concat([cipher.update(playId, 'utf8'), cipher.final()]).toString('base64');
+  return [...b64].map(ch => ((ch.charCodeAt(0) ^ 18).toString(11))).join('l');
+}
+
+test('六個名稱空間都能 import 且 meta 符合合約', () => {
+  for (const id of IDS) {
+    const plugin = PLUGINS[id];
+    assert.equal(typeof plugin, 'function', id);
+    const meta = METAS[id];
+    assert.equal(meta.id, 'zhenguojian.' + id);
+    assert.equal(meta.protocol, 1);
+    assert.equal(meta.version, '0.3.0');
+    assert.equal(meta.kind, 'source');
+  }
+});
+
+test('beabox：catalog / detail / playback 映射與 AES payload', async () => {
+  const detail = {
+    vodId: 'bb1', vodName: '筆盒範例', vodPic: '/cover.jpg', vodClass: '動作,科幻',
+    vodPlaySource: { 'beabox-app': [{ url: 'https://cdn.example.com/bb.m3u8', from: 'beabox-app', flag: '第1集' }] }
+  };
+  const { host, requests } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') return { data: { code: 200, data: { home_tags: '動作,科幻' } } };
+    if (url.pathname === '/api/vod/latest') return { data: { code: 200, data: { list: [detail], totalPages: 1 } } };
+    if (url.pathname === '/api/vod/detail/bb1') return { data: { code: 200, data: encryptedBeabox(detail) } };
+    return { status: 404, data: {} };
+  });
+  const plugin = beabox(host);
+  const list = await plugin.catalog.list({ categoryId: '' }, context());
+  assert.equal(list.items.length, 1);
+  assert.equal(list.items[0].id, 'beabox:bb1');
+  assert.equal(list.items[0].title, '筆盒範例');
+  assert.equal(list.next, null);
+  const item = await plugin.media.getDetail({ id: 'beabox:bb1' }, context());
+  assert.equal(item.playlists[0].id, 'main');
+  assert.deepEqual(item.playlists[0].episodes.map(episode => episode.id), ['beabox:bb1:1']);
+  const playback = await plugin.media.resolvePlayback({ episodeId: 'beabox:bb1:1' }, context());
+  assert.equal(playback.streams[0].url, 'https://cdn.example.com/bb.m3u8');
+  assert.equal(playback.streams[0].format, 'hls');
+  assert.equal(playback.servers[0].id, 'beabox-app');
+  assert.ok(requests.some(request => request.url.includes('/api/vod/latest')));
+  assert.deepEqual(plugin.media.matchUrl({ url: 'https://bh4066.top/detail/bb1' }), { mediaId: 'beabox:bb1' });
+});
+
+test('chaoliu：HTML 卡片、mvarr 解密與播放線路', async () => {
+  const playId = 'abcdefghijklmnopqrstuvwxyz12';
+  const enc = encryptedChaoliu(playId);
+  const detailHTML = '<html><head><script type="application/ld+json">{"name":"潮流範例","description":"d"}</script>' +
+    '<script>var argdeqweqweqwe="0123456789abcdef";var hdddedg252="0123456789abcdef";var hcdeedg252=11;var hadeedg252=18;' +
+    'var mvarr=new Array();mvarr["1080"]=["' + enc + '"];</script></head><body></body></html>';
+  const { host, requests } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/zh/chinese_list/all/1.html') return { data: '<div class="post"><a href="/zh/chinese_content/123/abc.html"><img src="/i.jpg"><h3>潮流範例</h3></a></div>' };
+    if (url.pathname === '/zh/chinese_content/123/abc.html') return { data: detailHTML };
+    if (url.pathname === '/js/player/play.php') {
+      assert.equal(url.searchParams.get('id'), playId);
+      return { data: '<script>var player={src:"https://cdn.example.com/cl.m3u8",size:100};</script>' };
+    }
+    return { status: 404, data: '' };
+  });
+  const plugin = chaoliu(host);
+  const list = await plugin.catalog.list({ categoryId: 'chinese' }, context());
+  assert.equal(list.items[0].id, 'chaoliu:chinese_content%2F123%2Fabc');
+  const item = await plugin.media.getDetail({ id: list.items[0].id }, context());
+  assert.equal(item.title, '潮流範例');
+  assert.deepEqual(item.playlists[0].episodes.map(episode => episode.id), ['chaoliu:chinese_content%2F123%2Fabc:1']);
+  const playback = await plugin.media.resolvePlayback({ episodeId: item.playlists[0].episodes[0].id }, context());
+  assert.equal(playback.streams[0].url, 'https://cdn.example.com/cl.m3u8');
+  assert.equal(playback.streams[0].format, 'hls');
+  assert.ok(requests.some(request => request.url.startsWith('https://mjv011.com/js/player/play.php')));
+  assert.deepEqual(plugin.media.matchUrl({ url: 'https://mjv011.com/zh/chinese_content/123/abc.html' }), { mediaId: list.items[0].id });
+});
+
+test('heitao：分類、卡片、分集分組與 player_aaaa', async () => {
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/') return { data: '<a href="/index.php/vod/type/id/1.html">電影</a>' };
+    if (url.pathname === '/index.php/vod/show/id/1/page/1.html') return { data: '<a class="thumb" href="/index.php/vod/detail/id/123.html"><img src="/i.jpg" alt="黑桃範例"><h3>黑桃範例</h3><span class="note">2集</span></a>' };
+    if (url.pathname === '/index.php/vod/detail/id/123.html') return { data: '<script type="application/ld+json">{"name":"黑桃範例","image":"/i.jpg","description":"desc"}</script><a href="/index.php/vod/play/id/123/sid/1/nid/1.html">第1集</a><a href="/index.php/vod/play/id/123/sid/1/nid/2.html">第2集</a>' };
+    if (url.pathname === '/index.php/vod/player/id/123/nid/1/sid/1.html') return { data: 'var player_aaaa={"url":"https://cdn.example.com/ht.m3u8","encrypt":0};' };
+    return { status: 404, data: '' };
+  });
+  const plugin = heitao(host);
+  const cats = await plugin.catalog.getCategories(context());
+  assert.equal(cats[0].id, '1');
+  const list = await plugin.catalog.list({ categoryId: '1' }, context());
+  assert.equal(list.items[0].id, 'heitao:123');
+  const item = await plugin.media.getDetail({ id: 'heitao:123' }, context());
+  assert.deepEqual(item.playlists[0].episodes.map(episode => episode.id), ['heitao:123:1', 'heitao:123:2']);
+  const playback = await plugin.media.resolvePlayback({ episodeId: 'heitao:123:1' }, context());
+  assert.equal(playback.streams[0].url, 'https://cdn.example.com/ht.m3u8');
+  assert.equal(playback.streams[0].format, 'hls');
+});
+
+test('ikanbot：簽名線路 API、詳情與兩集播放', async () => {
+  const token = '0123456789abcdef0123456789abcdef';
+  const resData = JSON.stringify({ name: '線路1', url: '1$https://cdn.example.com/ik.m3u8#2$https://cdn.example.com/ik2.mp4' });
+  const pageHTML = '<h1 id="video_title">ikan 範例</h1><img class="cover" data-src="/cover.jpg">' +
+    '<input type="hidden" id="current_id" value="123456"><input type="hidden" id="e_token" value="' + token + '">' +
+    '<input type="hidden" id="mtype" value="1"><h3 class="meta">動作</h3>';
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    const pathname = decodeURIComponent(url.pathname);
+    if (pathname === '/hot/index-movie-热门.html') return { data: '<div class="item"><a href="/play/555.html"><img src="/i.jpg"><h3>ikan 範例</h3></a></div>' };
+    if (url.pathname === '/play/555.html') return { data: pageHTML };
+    if (url.pathname === '/api/getResN') {
+      assert.equal(url.searchParams.get('videoId'), '123456');
+      assert.equal(url.searchParams.get('token').length, 32);
+      return { data: { state: 1, payload: { data: { list: [{ resData }] } } } };
+    }
+    return { status: 404, data: '' };
+  });
+  const plugin = ikanbot(host);
+  const cats = plugin.catalog.getCategories();
+  assert.equal(cats.length, 11);
+  const list = await plugin.catalog.list({ categoryId: 'movie-热门' }, context());
+  assert.equal(list.items[0].id, 'ikanbot:555');
+  const item = await plugin.media.getDetail({ id: 'ikanbot:555' }, context());
+  assert.deepEqual(item.playlists[0].episodes.map(episode => episode.id), ['ikanbot:555:1', 'ikanbot:555:2']);
+  const playback = await plugin.media.resolvePlayback({ episodeId: 'ikanbot:555:1' }, context());
+  assert.equal(playback.streams[0].url, 'https://cdn.example.com/ik.m3u8');
+  assert.equal(playback.streams[0].format, 'hls');
+});
+
+test('jinguoduanju：裝置授權、劇集列表與播放映射', async () => {
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/v1/auth/device') {
+      assert.equal(request.method, 'POST');
+      return { data: { token: 'test-token' } };
+    }
+    if (url.pathname === '/api/v1/dramas') return { data: { dramas: [{ id: '123', title: '禁果範例', coverUrl: '/c.jpg', episodeCount: 2, tags: ['逆襲'] }] } };
+    if (url.pathname === '/api/v1/top-navigation') return { data: [{ id: '10', frontendName: '甜寵', active: true, valid: true }] };
+    if (url.pathname === '/api/v1/filter-config') return { data: [{ active: true, frontendVisible: true, tags: [{ id: '20', name: '逆襲', active: true, frontendVisible: true }] }] };
+    if (url.pathname === '/api/v1/dramas/123') return { data: { drama: { id: '123', title: '禁果範例', coverUrl: '/c.jpg', episodeCount: 2 }, episodes: [{ id: 'ep1', number: 1, title: '第1集' }, { id: 'ep2', number: 2 }] } };
+    if (url.pathname === '/api/v1/episodes/ep1/play') return { data: { episodeId: 'ep1', videoUrl: 'https://cdn.example.com/jgd.m3u8' } };
+    return { status: 404, data: {} };
+  });
+  const plugin = jinguoduanju(host);
+  const cats = await plugin.catalog.getCategories(context());
+  assert.ok(cats.some(category => category.id === 'nav:10'));
+  assert.ok(cats.some(category => category.id === 'tag:20'));
+  const list = await plugin.catalog.list({ categoryId: 'home' }, context());
+  assert.equal(list.items[0].id, 'jinguoduanju:123');
+  const item = await plugin.media.getDetail({ id: 'jinguoduanju:123' }, context());
+  assert.deepEqual(item.playlists[0].episodes.map(episode => episode.id), ['jinguoduanju:123:ep1', 'jinguoduanju:123:ep2']);
+  const playback = await plugin.media.resolvePlayback({ episodeId: 'jinguoduanju:123:ep1' }, context());
+  assert.equal(playback.streams[0].url, 'https://cdn.example.com/jgd.m3u8');
+  assert.equal(playback.streams[0].format, 'hls');
+});
+
+test('missav：卡片、詳情與 surrit m3u8 映射', async () => {
+  const card = '<div class="thumbnail group"><a href="/cn/abc-123"><img data-src="/i.jpg"><h6 class="my-2">Miss 範例</h6></a><span class="absolute">字幕</span></div>';
+  const video = 'https://surrit.com/123e4567-e89b-12d3-a456-426614174000/playlist.m3u8';
+  const detailHTML = '<meta property="og:title" content="Miss 範例"><meta property="og:image" content="/p.jpg">' +
+    '<meta property="og:description" content="描述"><video data-poster="/p.jpg"></video><script>' + video + '</script>';
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/cn/new') return { data: card };
+    if (url.pathname === '/cn/genres') return { data: '<a href="/cn/genres/action">動作</a>' };
+    if (url.pathname === '/cn/genres/action') return { data: card };
+    if (url.pathname === '/cn/abc-123') return { data: detailHTML };
+    return { status: 404, data: '' };
+  });
+  const plugin = missav(host);
+  const cats = await plugin.catalog.getCategories(context());
+  assert.equal(cats[0].id, 'action');
+  const list = await plugin.catalog.list({}, context());
+  assert.equal(list.items[0].id, 'missav:abc-123');
+  const item = await plugin.media.getDetail({ id: 'missav:abc-123' }, context());
+  assert.equal(item.title, 'Miss 範例');
+  assert.deepEqual(item.playlists[0].episodes.map(episode => episode.id), ['missav:abc-123:1']);
+  const playback = await plugin.media.resolvePlayback({ episodeId: 'missav:abc-123:1' }, context());
+  assert.equal(playback.streams[0].url, video);
+  assert.equal(playback.streams[0].format, 'hls');
+  assert.deepEqual(plugin.media.matchUrl({ url: 'https://missav.live/cn/abc-123' }), { mediaId: 'missav:abc-123' });
+});

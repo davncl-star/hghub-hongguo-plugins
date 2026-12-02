@@ -1,0 +1,85 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import plugin, { meta } from '../src/agedm.js';
+import { createHost, context } from './helpers.mjs';
+
+const row = { id: 20260305, name: '殺手旅店 第2期', cover: 'https://img.example/c.jpg', tags_arr: ['日常'], tags: '日常 動作', intro: '簡介', status: '連載', type: 'TV' };
+const searchRow = { ...row, tagsArr: ['日常'] };
+const detailRow = {
+  ...row, cover: 'https://img.example/c.jpg',
+  playlists: { xigua: [['第01集', 'age_first'], ['第02集', 'age_second']], ffm3u8: [['第01集', 'age_ff']] }
+};
+const detailPayload = {
+  code: 200, video: detailRow, player_label_arr: { xigua: '西瓜', ffm3u8: '非凡' },
+  player_vip: 'qq,iqiyi', player_jx: { zj: 'https://m3u8.example/?url=', vip: 'https://vip.example/?url=' }
+};
+function hostFor(routes) {
+  return createHost(request => {
+    const url = new URL(request.url);
+    for (const [pattern, handler] of routes) if (pattern.test(url.pathname + url.search)) return handler(url);
+    throw new Error('Unexpected upstream: ' + request.url);
+  });
+}
+const wrap = data => ({ data: { code: 200, ...data } });
+
+test('meta and categories match contract', () => {
+  assert.equal(meta.id, 'zhenguojian.agedm');
+  const { host } = hostFor([]);
+  assert.deepEqual(plugin(host).catalog.getCategories().map(c => c.id), ['tv', 'ova', 'theater', 'all']);
+});
+
+test('catalog maps real-shaped records and advances cursor', async () => {
+  const { host, requests } = hostFor([[/\/catalog/, () => wrap({ total: 50, videos: [row] })]]);
+  const result = await plugin(host).catalog.list({}, context());
+  assert.equal(result.items[0].id, 'agedm:20260305');
+  assert.ok(result.items[0].tags.includes('動作'));
+  assert.equal(JSON.parse(result.next).page, 2);
+  assert.match(requests[0].url, /page=1/);
+});
+
+test('home renders recommend entries with AID ids', async () => {
+  const { host } = hostFor([[/\/recommend/, () => wrap({ total: 100, videos: [{ AID: 20120014, Title: '中二病', PicSmall: 'https://img.example/r.jpg', NewTitle: '第13集' }] })]]);
+  const result = await plugin(host).home.getSections({}, context());
+  assert.equal(result.items[0].items[0].id, 'agedm:20120014');
+});
+
+test('search maps data.videos response', async () => {
+  const { host } = hostFor([[/\/search/, () => wrap({ data: { videos: [searchRow], total: 1 } })]]);
+  const result = await plugin(host).search.search({ query: '殺手' }, context());
+  assert.equal(result.items[0].id, 'agedm:20260305');
+});
+
+test('detail expands every line and episode', async () => {
+  const { host } = hostFor([[/\/detail\/20260305/, () => wrap(detailPayload)]]);
+  const result = await plugin(host).media.getDetail({ id: 'agedm:20260305' }, context());
+  assert.deepEqual(result.playlists[0].episodes.map(e => e.id), ['agedm:20260305:xigua:1', 'agedm:20260305:ffm3u8:1', 'agedm:20260305:xigua:2']);
+  assert.equal(result.year, undefined);
+  assert.equal(result.playlists[0].episodes[0].label, '西瓜');
+});
+
+test('playback resolves native HLS from player page', async () => {
+  const html = "var Vurl = 'https://cdn.example/stream/index.m3u8';";
+  const { host, requests } = hostFor([
+    [/\/detail\/20260305/, () => wrap(detailPayload)],
+    [/^\/\?url=/, () => ({ data: html, ok: true, status: 200, headers: {} })]
+  ]);
+  const result = await plugin(host).media.resolvePlayback({ episodeId: 'agedm:20260305:xigua:1' }, context());
+  assert.equal(result.streams[0].url, 'https://cdn.example/stream/index.m3u8');
+  assert.equal(result.streams[0].format, 'hls');
+  assert.equal(result.streams[0].serverId, 'xigua');
+  assert.ok(requests.some(r => r.url.includes('url=age_first')));
+});
+
+test('cancelled calls never reach upstream', async () => {
+  const { host, requests } = hostFor([]);
+  const controller = new AbortController(); controller.abort();
+  await assert.rejects(() => plugin(host).catalog.list({}, context(controller.signal)), error => error.code === 'CANCELLED');
+  assert.equal(requests.length, 0);
+});
+
+test('matchUrl accepts agedm detail pages', () => {
+  const { host } = hostFor([]);
+  const source = plugin(host);
+  assert.deepEqual(source.media.matchUrl({ url: 'https://m.agedm.io/detail/20260305' }), { mediaId: 'agedm:20260305' });
+  assert.equal(source.media.matchUrl({ url: 'https://example.com/detail/20260305' }), null);
+});

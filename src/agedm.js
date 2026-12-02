@@ -1,0 +1,236 @@
+export const meta = {
+  id: 'zhenguojian.agedm',
+  name: '真果鑑·AGE動漫',
+  version: '0.3.0',
+  protocol: 1,
+  kind: 'source',
+  description: 'AGE 動漫番劇來源（測試站源）',
+  homepage: 'https://m.agedm.io/',
+  defaultHeaders: { Referer: 'https://m.agedm.io/' },
+  timeouts: { read: 20, playback: 20 }
+};
+
+const SITE = 'https://m.agedm.io';
+const API = 'https://api.agedm.io/v2/';
+const UA = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+const CATEGORIES = [
+  { id: 'tv', label: 'TV番劇', query: 'TV' },
+  { id: 'ova', label: 'OVA', query: 'OVA' },
+  { id: 'theater', label: '劇場版', query: '剧场版' },
+  { id: 'all', label: '全部', query: '' }
+];
+
+function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
+function list(value) { return Array.isArray(value) ? value : []; }
+function text(value) { return value == null ? '' : String(value).trim(); }
+function firstText(...values) { for (const value of values) { const out = text(value); if (out) return out; } return ''; }
+function integer(value) { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0; }
+function numericID(value) { const raw = text(value); return /^[0-9]{1,32}$/.test(raw) && integer(raw) > 0; }
+function pluginError(hg, code, message, options) { throw new hg.PluginError(code, message, options); }
+function cancelled(hg, ctx) { if (ctx.signal.aborted) pluginError(hg, 'CANCELLED', '操作已取消'); }
+function truncate(value, limit) { const chars = [...text(value)]; return chars.length > limit ? chars.slice(0, limit).join('') : chars.join(''); }
+
+function coverURL(value) {
+  const raw = text(value);
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return SITE + (raw.startsWith('/') ? '' : '/') + raw;
+}
+function mapDrama(row) {
+  const data = object(row);
+  const id = firstText(data.id, data.AID);
+  const title = firstText(data.name, data.Title);
+  if (!numericID(id) || !title) return null;
+  const tags = [];
+  for (const tag of [...list(data.tags_arr), ...list(data.tags)]) {
+    const name = truncate(tag, 48);
+    if (name && !tags.includes(name)) tags.push(name);
+  }
+  if (typeof data.tags === 'string') for (const tag of data.tags.split(/[\s,，]+/)) {
+    const name = truncate(tag, 48);
+    if (name && !tags.includes(name)) tags.push(name);
+  }
+  const item = {
+    id: 'agedm:' + id,
+    title: truncate(title, 256),
+    type: 'anime',
+    description: truncate(firstText(data.intro, data.intro_clean, data.plot), 12000),
+    tags,
+    category: firstText(data.type, data.plot) || '動漫'
+  };
+  const cover = coverURL(firstText(data.cover, data.PicSmall));
+  if (cover) item.cover = { url: cover, headers: { Referer: SITE + '/' } };
+  if (data.status) item.status = /完结/.test(text(data.status)) ? 'finished' : 'ongoing';
+  const year = integer(firstText(data.year));
+  if (year >= 1900 && year <= 2200) item.year = year;
+  if (firstText(data.type)) item.badge = truncate(firstText(data.type), 8);
+  const episodeCount = integer(firstText(data.episode_cnt, data.totalEpisodeNum));
+  if (episodeCount) item.episodeCount = episodeCount;
+  return item;
+}
+
+export default function createPlugin(hg) {
+  async function api(route, ctx) {
+    cancelled(hg, ctx);
+    const response = await hg.http.fetch({
+      url: API + route,
+      headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/', Origin: SITE },
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+    });
+    if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'AGE 介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
+    let data;
+    try { data = JSON.parse(text(response.data)); }
+    catch { pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 介面沒有回傳合法 JSON'); }
+    const code = firstText(data?.code);
+    if (code && code !== '200') pluginError(hg, 'UPSTREAM_ERROR', 'AGE 介面拒絕了請求', { details: { code, message: firstText(data?.message) } });
+    return data;
+  }
+
+  async function categoryPage(entry, page, ctx) {
+    const route = entry.query ? 'search?query=' + encodeURIComponent(entry.query) + '&page=' + page : 'catalog?page=' + page;
+    const data = await api(route, ctx);
+    const rows = entry.query ? list(object(data.data).videos) : list(data.videos);
+    if (!rows.length) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分類為空');
+    const items = [], seen = new Set();
+    for (const row of rows) {
+      const item = mapDrama(row);
+      if (!item) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分類包含無效劇集');
+      if (seen.has(item.id)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分類包含重複劇集');
+      seen.add(item.id); items.push(item);
+    }
+    const total = integer(entry.query ? object(data.data).total : data.total);
+    return { items, hasMore: total > 0 ? page * 24 < total : rows.length >= 24 };
+  }
+
+  async function catalogPage(page, ctx) {
+    const data = await api('catalog?page=' + page, ctx);
+    const rows = list(data.videos);
+    if (!rows.length) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 目錄為空');
+    const items = [], seen = new Set();
+    for (const row of rows) {
+      const item = mapDrama(row);
+      if (!item) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 目錄包含無效劇集');
+      if (seen.has(item.id)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 目錄包含重複劇集');
+      seen.add(item.id); items.push(item);
+    }
+    const total = integer(data.total);
+    return { items, hasMore: total > 0 ? page * 10 < total : rows.length >= 10 };
+  }
+
+  async function detail(seriesID, ctx) {
+    const data = await api('detail/' + encodeURIComponent(seriesID), ctx);
+    const row = object(data.video);
+    const item = mapDrama(row);
+    if (!item || item.id !== 'agedm:' + seriesID) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 詳情與請求劇集不符');
+    const labels = object(data.player_label_arr), vip = text(data.player_vip).split(',').filter(Boolean);
+    const episodes = [], seen = new Set();
+    for (const [line, pairs] of Object.entries(object(row.playlists))) {
+      for (let index = 0; index < list(pairs).length; index++) {
+        const pair = list(pairs)[index];
+        const episodeID = 'agedm:' + seriesID + ':' + line + ':' + (index + 1);
+        if (seen.has(episodeID)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分集 ID 重複');
+        seen.add(episodeID);
+        episodes.push({ id: episodeID, index: index + 1, title: firstText(list(pair)[0]) || '第 ' + (index + 1) + ' 集', serverId: line, label: firstText(labels[line], line), vip: vip.includes(line) });
+      }
+    }
+    episodes.sort((a, b) => a.index - b.index);
+    if (!episodes.length) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 詳情沒有分集');
+    return { ...item, playlists: [{ id: 'main', episodes }] };
+  }
+
+  function parseEpisode(id) {
+    const parts = text(id).split(':');
+    return parts.length === 4 && parts[0] === 'agedm' && numericID(parts[1]) ? { seriesID: parts[1], line: parts[2], index: integer(parts[3]) } : null;
+  }
+
+  async function playerVurl(encoded, ctx) {
+    const response = await hg.http.fetch({
+      url: 'https://m3u8.wuzhoupai.com:8443/?url=' + encoded,
+      headers: { 'User-Agent': UA, Referer: SITE + '/' },
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 2 * 1024 * 1024, retry: 1
+    });
+    if (!response.ok) return '';
+    const match = /var Vurl\s*=\s*'([^']*)'/.exec(text(response.data));
+    return match ? firstText(match[1]) : '';
+  }
+
+  async function playback(parsed, ctx) {
+    const data = await api('detail/' + encodeURIComponent(parsed.seriesID), ctx);
+    const playlists = object(object(data.video).playlists);
+    const base = firstText(object(data.player_jx).zj, object(data.player_jx).vip);
+    if (!/^https?:\/\//i.test(base)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 播放器線路無效');
+    const lines = [parsed.line, ...Object.keys(playlists).filter(line => line !== parsed.line && list(playlists[line]).length > parsed.index - 1)];
+    const servers = [], errors = [];
+    for (const line of lines) {
+      const encoded = firstText(list(list(playlists[line])[parsed.index - 1])[1]);
+      if (!encoded) continue;
+      let vurl = '';
+      try { vurl = await playerVurl(encoded, ctx); }
+      catch (error) { errors.push(line + ':' + (error?.message || 'HTTP error')); continue; }
+      if (/^https?:\/\//i.test(vurl) && /\.m3u8(?:[?#]|$)/i.test(vurl)) {
+        return {
+          streams: [{ url: vurl, format: 'hls', serverId: line, headers: { Referer: SITE + '/', 'User-Agent': UA } }],
+          servers: servers.concat([{ id: line, label: line }]),
+          note: 'AGE 播放器解析出的原生 HLS 流'
+        };
+      }
+      servers.push({ id: line, label: line });
+    }
+    const playerURL = base + firstText(list(list(playlists[parsed.line])[parsed.index - 1])[1]);
+    return {
+      streams: [{ url: playerURL, format: 'progressive', serverId: parsed.line, external: { app: 'browser', mime: 'text/html' } }],
+      servers,
+      note: errors.length ? '此源播放器需外部瀏覽器：' + errors.slice(0, 2).join('; ') : '此源為第三方 iframe 雲播放器，播放需在瀏覽器／WebView 中完成'
+    };
+  }
+
+  return {
+    home: {
+      async getSections(params, ctx) {
+        const data = await api('recommend', ctx);
+        const items = list(data.videos).map(mapDrama).filter(Boolean);
+        return { items: [{ id: 'recommend', title: 'AGE 推薦', layout: 'row', imageAspect: 'portrait', items }], next: null };
+      }
+    },
+    catalog: {
+      getCategories() { return CATEGORIES.map(entry => ({ id: entry.id, label: entry.label })); },
+      async list({ categoryId, cursor }, ctx) {
+        const entry = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[CATEGORIES.length - 1];
+        let state = {};
+        if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
+        const page = integer(state.page) || 1;
+        const result = await categoryPage(entry, page, ctx);
+        return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: entry.id }) : null, total: result.items.length };
+      }
+    },
+    search: {
+      async search({ query }, ctx) {
+        const keyword = truncate(query, 80);
+        if (!keyword) return { items: [], next: null };
+        const data = await api('search?query=' + encodeURIComponent(keyword), ctx);
+        const items = list(object(data.data).videos).map(mapDrama).filter(Boolean);
+        return { items, next: null, total: integer(object(data.data).total) || items.length };
+      }
+    },
+    media: {
+      async getDetail({ id }, ctx) {
+        const seriesID = text(id).startsWith('agedm:') ? text(id).slice(6) : text(id);
+        if (!numericID(seriesID)) pluginError(hg, 'INVALID_ARGUMENT', 'AGE 劇集 ID 無效');
+        return detail(seriesID, ctx);
+      },
+      async resolvePlayback({ episodeId }, ctx) {
+        const parsed = parseEpisode(episodeId);
+        if (!parsed) pluginError(hg, 'INVALID_ARGUMENT', 'AGE 分集 ID 無效');
+        return playback(parsed, ctx);
+      },
+      matchUrl({ url }) {
+        try {
+          const parsed = new URL(url);
+          if (parsed.hostname !== 'm.agedm.io' && parsed.hostname !== 'www.agedm.io' && parsed.hostname !== 'agedm.io') return null;
+          const match = /^\/detail\/([0-9]{1,32})$/.exec(parsed.pathname);
+          return match ? { mediaId: 'agedm:' + match[1] } : null;
+        } catch { return null; }
+      }
+    }
+  };
+}

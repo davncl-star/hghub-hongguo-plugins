@@ -1,0 +1,32 @@
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const catalog = JSON.parse(await readFile(resolve(root, 'src/catalog.json'), 'utf8'));
+const vendor = await readFile(resolve(root, 'vendor/thl-sign.js'), 'utf8');
+const signer = vendor.replace('module.exports = { sign };', 'return { sign, app: portableSign.app };');
+const prelude = 'globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));\n';
+await mkdir(resolve(root, 'dist'), { recursive: true });
+const manifest = {
+  name: 'HGhub 真果鑑插件集',
+  description: catalog.plugins.length + ' 個 HGhub HPP 站源插件（含社群移植源）',
+  plugins: []
+};
+for (const entry of catalog.plugins) {
+  const source = await readFile(resolve(root, entry.file), 'utf8');
+  let bundle = prelude;
+  if (entry.special === 'hongguo') {
+    bundle += 'globalThis.__hghubHongguoSigner = (() => {\n' + signer + '\n})();\n';
+  }
+  bundle += source;
+  await writeFile(resolve(root, 'dist', entry.dist), bundle);
+  manifest.plugins.push({ id: entry.id, name: entry.name, version: catalog.version, url: entry.dist });
+  console.log('Built dist/' + entry.dist + ' (' + Buffer.byteLength(bundle) + ' bytes)');
+}
+const docs = ['README.md','LICENSE','NOTICE.md','HOST-PATCH.md','ANDROID-BUILD.md','ANDROID-ACCEPTANCE.md','QINGKONG-TEST.md','LOGIN-AND-AGEDM.md','FIXES-v013.md','LOGIN-FIX.md','PLAYBACK-FIX.md','AGEDM-HLS.md','CG51.md','TROUBLESHOOTING.md','SOURCES.md'];
+for (const file of docs) await copyFile(resolve(root, file), resolve(root, 'dist', file));
+await mkdir(resolve(root, 'dist/host-patch'), { recursive: true });
+await copyFile(resolve(root, 'host-patch/hghub-cenc.patch'), resolve(root, 'dist/host-patch/hghub-cenc.patch'));
+await writeFile(resolve(root, 'dist/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+console.log('Built dist/manifest.json with ' + manifest.plugins.length + ' plugins (v' + catalog.version + ')');
