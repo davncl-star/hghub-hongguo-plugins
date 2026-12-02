@@ -4,9 +4,17 @@
 
 ## 需求
 
-- 已套用 `host-patch/hghub-cenc.patch` 的 HGhub。
+- 已套用 `host-patch/hghub-cenc.patch` 的 HGhub；修補包含 CENC 解密、WebView localStorage 透傳與首頁排版。
 - 宿主須宣告 `cenc` feature；未套用 host patch 時，紅果外掛會保持停用。
-- 青空登入須宿主支援 `webview`。
+- 青空登入須宿主支援 `webview` 與 `localStorageKey` 完成條件。
+
+## HGhub 宿主修改
+
+本插件集曾修改 HGhub host。修改基於 commit `9a2585edd21ed6117625d97894290d6c6558f2b5`（HGhub 0.0.6），共 17 個檔案（384 insertions / 30 deletions）；完整 diff 見 `host-patch/hghub-cenc.patch`，逐檔說明見 `HOST-PATCH.md`。公開倉庫只附 patch，不含修改後的 APK。
+
+- **CENC 解密（紅果）**：`src-tauri/crates/hpp/src/media/cenc.rs`（新增 AES-128-CTR 解密）、`media.rs`（128 MiB CENC 緩衝與 proxy 分支）、`model.rs`（`decryption` 欄位驗證）、`manager.rs`（`cenc` feature）、`Cargo.toml` / 兩份 `Cargo.lock`、`src/plugins/protocol.ts`、`src-tauri/crates/hpp/src/prelude.js`、`docs/plugin-protocol/09-media-transport.md`、`docs/developers/status.md`。
+- **WebView 登入（青空）**：`src-tauri/crates/hpp/src/web_login.rs`（`local_storage_key` / `local_storage`）、`src-tauri/crates/hpp/src/runtime.rs`（回傳 `localStorage`）、`src-tauri/src/windows_login.rs`、`src-tauri/android/LoginWebViewActivity.kt`（`evaluateJavascript` 抓取 `sorani_auth_token`）。
+- **排版**：`docs/plugin-protocol/05-content-model.md` §3.1 與 `src/plugins/plugins.css`（推薦分區每行最多 2 張卡片）。
 
 ## 安裝
 
@@ -64,7 +72,7 @@ npm run test:cenc-host
 - `CG51.md`：51吃瓜站源與封面修復。
 - `ANDROID-BUILD.md`：Android 建置。
 - `ANDROID-ACCEPTANCE.md`：實機驗收。
-- `HOST-PATCH.md`：HGhub host patch 說明。
+- `HOST-PATCH.md`：HGhub host patch 說明（CENC、WebView 登入、排版，共 17 檔）。
 
 ## 公開倉庫
 

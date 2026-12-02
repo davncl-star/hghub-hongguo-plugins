@@ -167,6 +167,72 @@ index c3dc23b..f7f7f19 100644
  [[package]]
  name = "itertools"
  version = "0.13.0"
+diff --git a/src-tauri/android/LoginWebViewActivity.kt b/src-tauri/android/LoginWebViewActivity.kt
+index f6998f5..5503453 100644
+--- a/src-tauri/android/LoginWebViewActivity.kt
++++ b/src-tauri/android/LoginWebViewActivity.kt
+@@ -24,6 +24,8 @@ class LoginWebViewActivity : Activity() {
+     private lateinit var start: Uri
+     private var prefix: Uri? = null
+     private lateinit var required: List<String>
++    private var storageKey: String? = null
++    private var storageReady = false
+     private lateinit var session: String
+     private lateinit var owner: IBinder
+     private val ownerLost = IBinder.DeathRecipient { runOnUiThread { finish() } }
+@@ -54,6 +56,7 @@ class LoginWebViewActivity : Activity() {
+         prefix = if (conditions.isNull("urlPrefix")) null else Uri.parse(conditions.getString("urlPrefix"))
+         val names = conditions.getJSONArray("cookieNames")
+         required = List(names.length()) { names.getString(it) }
++        storageKey = if (conditions.isNull("localStorageKey")) null else conditions.getString("localStorageKey")
+         title = if (request.isNull("title")) "网页登录" else request.getString("title")
+         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; fitsSystemWindows = true }
+@@ -93,7 +96,16 @@ class LoginWebViewActivity : Activity() {
+             if (closing || isFinishing) return
+             try {
+                 val raw = web.url
+-                if (raw != null && inspect(Uri.parse(raw))) return
++                if (raw != null) {
++                    val key = storageKey
++                    if (key != null && !storageReady) {
++                        val safe = org.json.JSONObject.quote(key)
++                        web.evaluateJavascript("(function(){try{return localStorage.getItem($safe)!==null?'1':'0'}catch(e){return '0'}})()") { found ->
++                            if (found.contains("1")) { storageReady = true; runOnUiThread { inspect(Uri.parse(raw)) } }
++                        }
++                    }
++                    if (storageReady || key == null) { if (inspect(Uri.parse(raw))) return }
++                }
+             } catch (error: Exception) {
+                 end(RESULT_FIRST_USER); return
+             }
+@@ -108,13 +120,21 @@ class LoginWebViewActivity : Activity() {
+         val lines = CookieManagerCompat.getCookieInfo(CookieManager.getInstance(), page.toString())
+             .filterNot { line -> line.split(';').drop(1).any { it.trim().equals("partitioned", ignoreCase = true) } }
+         if (lines.isEmpty() && navigations < 2 && page == start) return false
+-        if (!required.all { name -> lines.any { it.substringBefore('=') == name } }) return false
++        if (storageKey != null) { if (!storageReady) return false } else if (!required.all { name -> lines.any { it.substringBefore('=') == name } }) return false
+         val cookies = JSONArray()
+         for (line in lines) cookies.put(cookieSnapshot(line, page.host!!))
+-        // Large cookie jars exceed the Activity result Binder limit. Pass only the result code
+-        // through Android, with the payload in an app-private, per-session file.
+-        File(cacheDir, "hpp-login-$session.json").writeText(JSONObject().put("finalUrl", page.toString()).put("cookies", cookies).toString())
+-        end(RESULT_OK)
++        // Capture optional localStorage session tokens used by sites that authenticate via Bearer.
++        val key = storageKey ?: "sorani_auth_token"
++        val keys = org.json.JSONArray().put(key).put("sorani_guest_key")
++        val script = "(function(){try{var o={};var ks=" + keys.toString() + ";for(var i=0;i<ks.length;i++){var v=localStorage.getItem(ks[i]);if(v)o[ks[i]]=v}return JSON.stringify(o)}catch(e){return '{}'}})()"
++        web.evaluateJavascript(script) { raw ->
++            val storage = JSONObject()
++            try { val parsed = org.json.JSONTokener(raw).nextValue(); if (parsed is String) { val obj = JSONObject(parsed); for (k in obj.keys()) storage.put(k, obj.getString(k)) } } catch (_: Exception) {}
++            val payload = JSONObject().put("finalUrl", page.toString()).put("cookies", cookies)
++            if (storage.length() > 0) payload.put("localStorage", storage)
++            File(cacheDir, "hpp-login-$session.json").writeText(payload.toString())
++            runOnUiThread { end(RESULT_OK) }
++        }
+         return true
+     }
+     private fun end(code: Int) {
 diff --git a/src-tauri/crates/hpp/Cargo.lock b/src-tauri/crates/hpp/Cargo.lock
 index c26b688..5456195 100644
 --- a/src-tauri/crates/hpp/Cargo.lock
