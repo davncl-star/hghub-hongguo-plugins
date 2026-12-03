@@ -511,8 +511,8 @@ return { sign, app: portableSign.app };
 })();
 export const meta = {
   id: 'zhenguojian.hongguo',
-  name: '真果鑑·紅果',
-  version: '0.3.0',
+  name: '紅果',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '紅果真人劇、漫劇與 AI 劇來源',

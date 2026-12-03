@@ -1,29 +1,31 @@
 export const meta = {
   id: 'zhenguojian.hanime',
   name: 'Hanime1',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: 'Hanime1：分类、搜索、详情与直链播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
   kind: 'source',
   mature: true,
-  linkDomains: ['hanime1.me'],
+  linkDomains: ['hanime1.me', 'hanime1.com', 'www.hanime1.com', 'hanimeone.me'],
   defaultHeaders: {
-    Referer: 'https://hanime1.me/',
+    Referer: 'https://hanime1.com/',
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
   },
   timeouts: { read: 20, playback: 30 },
   homepage: 'https://github.com/CoderL98/hghub-plugins',
 };
 
-const SITE = 'https://hanime1.me';
+const SITE = 'https://hanime1.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
 export default function (hg) {
   function origin() {
     const cur = hg.endpoint && hg.endpoint.current;
-    if (cur && typeof cur.url === 'string' && cur.url) return cur.url.replace(/\/$/, '');
-    return SITE;
+    let url = cur && typeof cur.url === 'string' && cur.url ? cur.url.replace(/\/$/, '') : SITE;
+    // hanime1.me 已被 Cloudflare 403；旧线路自动改走可访问镜像。
+    url = url.replace(/^https?:\/\/(?:www\.)?hanime1\.me(?=\/|$)/i, SITE);
+    return url;
   }
 
   function headers() {
@@ -64,20 +66,23 @@ export default function (hg) {
   function parseCards(html) {
     const doc = hg.html.parse(html);
     const items = [];
-    let nodes = doc.select('.home-rows-videos-wrapper > a');
-    if (!nodes.length) nodes = doc.select('.content-padding-new > .row > .search-doujin-videos.col-xs-6, .col-xs-6');
+    // 目前模板的真實卡片：.video-item-container > .horizontal-card > a.video-link。
+    const nodes = doc.select('.video-item-container');
     for (let i = 0; i < nodes.length; i++) {
       const el = nodes[i];
-      const overlay = el.first('.overlay');
-      const href = el.attr('href') || (overlay && overlay.attr('href'));
-      const titleEl = el.first('.home-rows-videos-title') || el.first('.card-mobile-title');
-      const title = titleEl ? titleEl.text().trim() : '';
-      if (!href || !title) continue;
-      const imgs = el.select('img');
-      let cover = imgs[0] && imgs[0].attr('src');
-      if (cover && cover.indexOf('background') >= 0 && imgs[1]) cover = imgs[1].attr('src');
-      const item = { id: absUrl(href), title, type: 'anime' };
+      const a = el.first('a.video-link') || el.first('.horizontal-card a') || el.first('a');
+      const href = a && a.attr('href');
+      const title = (el.first('.title') && el.first('.title').text()) || el.attr('title') || (a && a.attr('title')) || (a && a.text());
+      if (!href || !title || href.indexOf('/watch') < 0) continue;
+      const img = el.first('img.main-thumb') || el.first('img');
+      const cover = img && (img.attr('src') || img.attr('data-src'));
+      const item = { id: absUrl(href), title: title.trim(), type: 'anime' };
       if (cover) item.cover = absUrl(cover);
+      const dur = el.first('.duration');
+      if (dur) {
+        const note = dur.text().trim();
+        if (note) item.badge = note.slice(0, 8);
+      }
       items.push(item);
     }
     return items;

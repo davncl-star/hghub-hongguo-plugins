@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.guipian',
-  name: '真果鑑·鬼片網',
-  version: '0.3.0',
+  name: '鬼片網',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '鬼片網：恐怖片、国产剧、动漫，多线路分集与播放解析',

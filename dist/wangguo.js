@@ -4,9 +4,9 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 // not user credentials. No user credential, signed URL or API key is stored.
 export const meta = {
   id: 'zhenguojian.wangguo',
-  title: '真果鑑·网果',
-  name: '真果鑑·网果',
-  version: '0.3.0',
+  title: '网果',
+  name: '网果',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '网果：短劇 maccms 網頁站源',

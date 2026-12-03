@@ -1,10 +1,10 @@
-// 真果鑑·劇果（上游 huangju.net / api.huangju.net）。
+// 劇果（上游 huangju.net / api.huangju.net）。
 // host / API host / UA 均為上游公開常數，不是使用者憑據；guest token 只存於記憶體，不寫入 storage。
 
 export const meta = {
   id: 'zhenguojian.huangju',
-  name: '真果鑑·劇果',
-  version: '0.3.0',
+  name: '劇果',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '劇果短劇（huangju.net），使用上游匿名訪客授權與 CloudFront 簽章媒体憑證',

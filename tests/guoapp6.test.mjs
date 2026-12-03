@@ -47,7 +47,7 @@ test('六個名稱空間都能 import 且 meta 符合合約', () => {
     const meta = METAS[id];
     assert.equal(meta.id, 'zhenguojian.' + id);
     assert.equal(meta.protocol, 1);
-    assert.equal(meta.version, '0.3.0');
+    assert.equal(meta.version, '0.4.0');
     assert.equal(meta.kind, 'source');
   }
 });
@@ -69,6 +69,7 @@ test('beabox：catalog / detail / playback 映射與 AES payload', async () => {
   assert.equal(list.items.length, 1);
   assert.equal(list.items[0].id, 'beabox:bb1');
   assert.equal(list.items[0].title, '筆盒範例');
+  assert.deepEqual(list.items[0].cover.transform, { type: 'plugin', name: 'beabox-cover' });
   assert.equal(list.next, null);
   const item = await plugin.media.getDetail({ id: 'beabox:bb1' }, context());
   assert.equal(item.playlists[0].id, 'main');
@@ -79,6 +80,19 @@ test('beabox：catalog / detail / playback 映射與 AES payload', async () => {
   assert.equal(playback.servers[0].id, 'beabox-app');
   assert.ok(requests.some(request => request.url.includes('/api/vod/latest')));
   assert.deepEqual(plugin.media.matchUrl({ url: 'https://bh4066.top/detail/bb1' }), { mediaId: 'beabox:bb1' });
+});
+
+test('beabox：封面 transformResource 解開 XOR data URL', () => {
+  const { host } = createHost(async () => ({ data: '' }));
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+  const armored = Buffer.from('data:image/jpeg;base64,' + jpeg.toString('base64'), 'utf8');
+  const encrypted = Buffer.from(armored);
+  for (let index = 0; index < Math.min(4096, encrypted.length); index++) encrypted[index] ^= 18;
+  const result = beabox(host).transformResource({ name: 'beabox-cover', data: new Uint8Array(encrypted), contentType: 'text/plain' });
+  assert.deepEqual(Buffer.from(result.data), jpeg);
+  assert.equal(result.contentType, 'image/jpeg');
+  const untouched = beabox(host).transformResource({ name: 'other', data: new Uint8Array([1, 2]), contentType: 'x' });
+  assert.deepEqual([...untouched.data], [1, 2]);
 });
 
 test('chaoliu：HTML 卡片、mvarr 解密與播放線路', async () => {
@@ -108,6 +122,20 @@ test('chaoliu：HTML 卡片、mvarr 解密與播放線路', async () => {
   assert.equal(playback.streams[0].format, 'hls');
   assert.ok(requests.some(request => request.url.startsWith('https://mjv011.com/js/player/play.php')));
   assert.deepEqual(plugin.media.matchUrl({ url: 'https://mjv011.com/zh/chinese_content/123/abc.html' }), { mediaId: list.items[0].id });
+});
+
+test('chaoliu：绝对 detail URL 与巢状卡片结构仍正确取标题与封面', async () => {
+  const html = `<div class="posts"><div class='post video_9s'><figure><a href="https://mjv011.com/zh/chinese_content/345258/PRED-864.html"><img src='https://fchost1.imgstream1.com/s/censored/a.jpg' class='thumb'></a></figure><div class='con'><h3 itemprop='name headline'><a href="https://mjv011.com/zh/chinese_content/345258/PRED-864.html">第一片</a></h3></div></div><div class='post video_9s'><figure><a href="https://mjv011.com/zh/chinese_content/345257/PRWF-011.html"><img src='https://fbhost1.imgstream1.com/s/censored/b.jpg' class='thumb'></a></figure><div class='con'><h3 itemprop='name headline'><a href="https://mjv011.com/zh/chinese_content/345257/PRWF-011.html">第二片</a></h3></div></div></div>`;
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/zh/chinese_list/all/1.html') return { data: html };
+    return { status: 404, data: '' };
+  });
+  const plugin = chaoliu(host);
+  const list = await plugin.catalog.list({ categoryId: 'chinese' }, context());
+  assert.deepEqual(list.items.map(item => item.id), ['chaoliu:chinese_content%2F345258%2FPRED-864', 'chaoliu:chinese_content%2F345257%2FPRWF-011']);
+  assert.deepEqual(list.items.map(item => item.title), ['第一片', '第二片']);
+  assert.deepEqual(list.items.map(item => item.cover.url), ['https://fchost1.imgstream1.com/s/censored/a.jpg', 'https://fbhost1.imgstream1.com/s/censored/b.jpg']);
 });
 
 test('heitao：分類、卡片、分集分組與 player_aaaa', async () => {
@@ -186,6 +214,61 @@ test('jinguoduanju：裝置授權、劇集列表與播放映射', async () => {
   const playback = await plugin.media.resolvePlayback({ episodeId: 'jinguoduanju:123:ep1' }, context());
   assert.equal(playback.streams[0].url, 'https://cdn.example.com/jgd.m3u8');
   assert.equal(playback.streams[0].format, 'hls');
+});
+
+test('jinguoduanju：HGhub storage 的 {t,v} 包装值不会污染 token', async () => {
+  const seen = [];
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    seen.push(request);
+    if (url.pathname === '/api/v1/dramas') return { data: { dramas: [{ id: '456', title: '包装範例', coverUrl: '/c.jpg' }] } };
+    if (url.pathname === '/api/v1/auth/device') return { data: { token: 'new-token' } };
+    return { status: 404, data: {} };
+  }, { storage: {
+    'guoapp.jinguoduanju.token': { t: 'string', v: 'wrapped-token' },
+    'guoapp.jinguoduanju.base': { t: 'string', v: 'https://jinguoduanju.app/api/v1' },
+    'guoapp.jinguoduanju.device': { t: 'string', v: 'device-1' }
+  } });
+  const plugin = jinguoduanju(host);
+  const list = await plugin.catalog.list({ categoryId: 'home' }, context());
+  assert.equal(list.items[0].id, 'jinguoduanju:456');
+  const dramaRequest = seen.find(request => new URL(request.url).pathname === '/api/v1/dramas');
+  assert.equal(dramaRequest.headers.Authorization, 'Bearer wrapped-token');
+  assert.ok(!seen.some(request => new URL(request.url).pathname === '/api/v1/auth/device'));
+});
+
+test('missav：镜像 403 时自动切换并沿用可用站封面', async () => {
+  const seen = [];
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    seen.push(url.hostname);
+    if (url.hostname === 'missav.fans') return { status: 403, data: '' };
+    if (url.pathname === '/cn/new') return { data: '<div class="thumbnail group"><a href="/cn/x"><img src="/i.jpg"><h6 class="my-2">镜像範例</h6></a></div>' };
+    return { status: 404, data: '' };
+  });
+  const plugin = missav(host);
+  const list = await plugin.catalog.list({}, context());
+  assert.equal(list.items[0].id, 'missav:x');
+  assert.equal(list.items[0].cover.url, 'https://missav.media/i.jpg');
+  assert.ok(seen.includes('missav.fans'));
+  assert.ok(seen.includes('missav.media'));
+});
+
+test('missav：绝对域名与中文编码 genre slug 仍能列出分类', async () => {
+  const genreHTML = '<a href="https://missav.fans/cn/genres/%E9%AB%98%E6%B8%85" class="text-nord13">高清</a><p><a href="https://missav.fans/cn/genres/%E9%AB%98%E6%B8%85">294261 条影片</a></p>' +
+    '<a href="https://missav.fans/cn/genres/VR" class="text-nord13">VR</a>';
+  const card = '<div class="thumbnail group"><a href="/cn/abc-123"><img data-src="/i.jpg"><h6 class="my-2">X</h6></a></div>';
+  const { host } = createHost(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/cn/genres') return { data: genreHTML };
+    if (url.pathname.startsWith('/cn/genres/')) return { data: card };
+    return { status: 404, data: '' };
+  });
+  const plugin = missav(host);
+  const cats = await plugin.catalog.getCategories(context());
+  assert.deepEqual(cats, [{ id: '%E9%AB%98%E6%B8%85', label: '高清' }, { id: 'VR', label: 'VR' }]);
+  const list = await plugin.catalog.list({ categoryId: 'VR' }, context());
+  assert.equal(list.items[0].id, 'missav:abc-123');
 });
 
 test('missav：卡片、詳情與 surrit m3u8 映射', async () => {

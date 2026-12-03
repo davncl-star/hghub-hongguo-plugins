@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.hjkk',
   name: '韩剧看看',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: '韩剧看看：韩剧、韩影、韩综分类、搜索、详情与播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -40,15 +40,21 @@ export default function (hg) {
   }
 
   async function fetchHtml(url, ctx) {
-    const res = await hg.http.fetch({
-      url,
-      headers: headers(),
-      responseType: 'text',
-      timeoutMs: 15000,
-      retry: 1,
-      maxBytes: 8 * 1024 * 1024,
-      signal: ctx && ctx.signal,
-    });
+    let res;
+    try {
+      res = await hg.http.fetch({
+        url,
+        headers: headers(),
+        responseType: 'text',
+        timeoutMs: 15000,
+        retry: 1,
+        maxBytes: 8 * 1024 * 1024,
+        signal: ctx && ctx.signal,
+      });
+    } catch (err) {
+      if (err && err.code === 'NETWORK') fail('NETWORK', '韩剧看看源站无法连接；备用入口：www.hanjukan.com', { retryable: true });
+      throw err;
+    }
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
     return res.data;
   }
@@ -142,7 +148,10 @@ export default function (hg) {
   return {
     endpoints: {
       list() {
-        return [{ id: 'main', label: '主站', url: SITE }];
+        return [
+          { id: 'main', label: '主站', url: SITE },
+          { id: 'alt', label: '备用入口', url: 'https://www.hanjukan.com' },
+        ];
       },
     },
 

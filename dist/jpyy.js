@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.jpyy',
   name: '金牌影视',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: '金牌影视匿名接口：分类、搜索、详情与播放。签名用 MD5+SHA1。',
   author: 'CoderL98/hghub-plugins (adapted)',

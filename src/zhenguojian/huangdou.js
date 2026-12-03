@@ -1,20 +1,23 @@
-// 真果鑑·黃豆（上游 tideember.cc）。以下 host / platformKey / version / UA 均為上游 App 公開常數，
+// 黃豆。以下 host / platformKey / version / UA 均為上游 App 公開常數，
 // 不是使用者憑據；插件不讀取、不保存任何使用者帳號、cookie 或簽章金鑰。
+// 2026-12-03：tideember.cc DNS 失效、xqjurgek.top 憑證過期；改用官方選線頁 hdaisp.com。
+// 下列備援域名取自上游公開選線設定（jsdelivr d.txt / DNS TXT），實測同協定可解密。
 
 export const meta = {
   id: 'zhenguojian.huangdou',
-  name: '真果鑑·黃豆',
-  version: '0.3.0',
+  name: '黃豆',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
-  description: '黃豆短劇（tideember.cc），需解開上游 App 公開的 AES-CBC / HMAC-SHA256 請求協定',
-  homepage: 'https://tideember.cc',
-  defaultHeaders: { Referer: 'https://tideember.cc/home' },
+  description: '黃豆短劇（hdaisp.com 官方選線），需解開上游 App 公開的 AES-CBC / HMAC-SHA256 請求協定',
+  homepage: 'https://hdaisp.com',
+  defaultHeaders: { Referer: 'https://hdaisp.com/' },
   timeouts: { read: 20, detail: 20, playback: 20 }
 };
 
-const SITE = 'https://tideember.cc';                    // 上游公開站點常數
-const FALLBACK_SITE = 'https://xqjurgek.top';           // 上游公開備援站點常數
+const SITE = 'https://hdaisp.com';                      // 上游公開選線域名（2026-12-03 實測可用）
+const FALLBACK_SITE = 'https://jfcwtmyp.cc';            // 上游公開備援域名（實測同協定可用）
+const EXTRA_FALLBACKS = ['https://qwyyalez.cc'];        // 官方選線清單中的另一個可用域名
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36';
 const PLATFORM_KEY = '7961beb44246e3012ce228d6b5ced05a'; // 上游 App 內建公開常數（platform key），非使用者憑據
 const APP_VERSION = '2.0.0';                            // 上游公開版本常數
@@ -276,7 +279,8 @@ export default function createPlugin(hg) {
   }
   async function api(route, values, ctx) {
     let last;
-    for (const base of [host, FALLBACK_SITE]) {
+    const bases = [host, FALLBACK_SITE, ...EXTRA_FALLBACKS].filter((base, index, all) => all.indexOf(base) === index);
+    for (const base of bases) {
       cancelled(hg, ctx);
       try { const result = await callOnce(base, route, values, ctx); host = base; return result; }
       catch (error) {
@@ -448,7 +452,9 @@ export default function createPlugin(hg) {
       matchUrl({ url }) {
         try {
           const parsed = new URL(url);
-          if (parsed.hostname !== 'tideember.cc' && parsed.hostname !== 'www.tideember.cc' && parsed.hostname !== 'xqjurgek.top' && parsed.hostname !== 'www.xqjurgek.top') return null;
+          const allowed = ['tideember.cc', 'www.tideember.cc', 'xqjurgek.top', 'www.xqjurgek.top',
+            'hdaisp.com', 'www.hdaisp.com', 'jfcwtmyp.cc', 'qwyyalez.cc'];
+          if (!allowed.includes(parsed.hostname)) return null;
           const match = /^\/(?:detail|drama|play)\/([A-Za-z0-9_-]{1,100})/.exec(parsed.pathname);
           const id = match ? match[1] : parsed.searchParams.get('id');
           return validSourceID(id) ? { mediaId: 'huangdou:' + id } : null;

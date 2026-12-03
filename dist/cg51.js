@@ -1,8 +1,8 @@
 globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));
 export const meta = {
   id: 'zhenguojian.cg51',
-  name: '真果鑑·51吃瓜',
-  version: '0.3.0',
+  name: '51吃瓜',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '51吃瓜圖文短片來源（測試站源）',

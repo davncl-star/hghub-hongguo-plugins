@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.duanjutt',
   name: '短剧天堂',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: '短剧天堂：分类、详情与播放。搜索页有验证码，当前不提供搜索。',
   author: 'CoderL98/hghub-plugins (adapted)',

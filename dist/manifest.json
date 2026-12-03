@@ -4,290 +4,290 @@
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
-      "name": "真果鑑·紅果",
-      "version": "0.3.0",
+      "name": "紅果",
+      "version": "0.4.0",
       "url": "hongguo.js"
     },
     {
       "id": "zhenguojian.qingkong",
-      "name": "真果鑑·青空",
-      "version": "0.3.0",
+      "name": "青空",
+      "version": "0.4.0",
       "url": "qingkong.js"
     },
     {
       "id": "zhenguojian.agedm",
-      "name": "真果鑑·AGE動漫",
-      "version": "0.3.0",
+      "name": "AGE動漫",
+      "version": "0.4.0",
       "url": "agedm.js"
     },
     {
       "id": "zhenguojian.cg51",
-      "name": "真果鑑·51吃瓜",
-      "version": "0.3.0",
+      "name": "51吃瓜",
+      "version": "0.4.0",
       "url": "cg51.js"
     },
     {
       "id": "zhenguojian.4kav",
-      "name": "真果鑑·4kav",
-      "version": "0.3.0",
+      "name": "4kav",
+      "version": "0.4.0",
       "url": "4kav.js"
     },
     {
       "id": "zhenguojian.anfuns",
-      "name": "真果鑑·動漫",
-      "version": "0.3.0",
+      "name": "動漫",
+      "version": "0.4.0",
       "url": "anfuns.js"
     },
     {
       "id": "zhenguojian.aowu",
-      "name": "真果鑑·aowu",
-      "version": "0.3.0",
+      "name": "aowu",
+      "version": "0.4.0",
       "url": "aowu.js"
     },
     {
       "id": "zhenguojian.apple",
-      "name": "真果鑑·小蘋果",
-      "version": "0.3.0",
+      "name": "小蘋果",
+      "version": "0.4.0",
       "url": "apple.js"
     },
     {
       "id": "zhenguojian.avtoday",
-      "name": "真果鑑·AVToday",
-      "version": "0.3.0",
+      "name": "AVToday",
+      "version": "0.4.0",
       "url": "avtoday.js"
     },
     {
       "id": "zhenguojian.duanjutt",
-      "name": "真果鑑·短劇TT",
-      "version": "0.3.0",
+      "name": "短劇TT",
+      "version": "0.4.0",
       "url": "duanjutt.js"
     },
     {
       "id": "zhenguojian.hanime",
-      "name": "真果鑑·Hanime1",
-      "version": "0.3.0",
+      "name": "Hanime1",
+      "version": "0.4.0",
       "url": "hanime.js"
     },
     {
       "id": "zhenguojian.hdmoli",
-      "name": "真果鑑·hdmoli",
-      "version": "0.3.0",
+      "name": "hdmoli",
+      "version": "0.4.0",
       "url": "hdmoli.js"
     },
     {
       "id": "zhenguojian.hjkk",
-      "name": "真果鑑·韓劇看看",
-      "version": "0.3.0",
+      "name": "韓劇看看",
+      "version": "0.4.0",
       "url": "hjkk.js"
     },
     {
       "id": "zhenguojian.hkdoll",
-      "name": "真果鑑·HKDoll",
-      "version": "0.3.0",
+      "name": "HKDoll",
+      "version": "0.4.0",
       "url": "hkdoll.js"
     },
     {
       "id": "zhenguojian.huangguo",
-      "name": "真果鑑·黃果AI",
-      "version": "0.3.0",
+      "name": "黃果AI",
+      "version": "0.4.0",
       "url": "huangguo.js"
     },
     {
       "id": "zhenguojian.jdys",
-      "name": "真果鑑·jdys",
-      "version": "0.3.0",
+      "name": "jdys",
+      "version": "0.4.0",
       "url": "jdys.js"
     },
     {
       "id": "zhenguojian.jpyy",
-      "name": "真果鑑·金牌影視",
-      "version": "0.3.0",
+      "name": "金牌影視",
+      "version": "0.4.0",
       "url": "jpyy.js"
     },
     {
       "id": "zhenguojian.madou",
-      "name": "真果鑑·麻豆",
-      "version": "0.3.0",
+      "name": "麻豆",
+      "version": "0.4.0",
       "url": "madou.js"
     },
     {
       "id": "zhenguojian.pornhub",
-      "name": "真果鑑·Pornhub",
-      "version": "0.3.0",
+      "name": "Pornhub",
+      "version": "0.4.0",
       "url": "pornhub.js"
     },
     {
       "id": "zhenguojian.saohuo",
-      "name": "真果鑑·燒火電影",
-      "version": "0.3.0",
+      "name": "燒火電影",
+      "version": "0.4.0",
       "url": "saohuo.js"
     },
     {
       "id": "zhenguojian.tiantian",
-      "name": "真果鑑·天天影視",
-      "version": "0.3.0",
+      "name": "天天影視",
+      "version": "0.4.0",
       "url": "tiantian.js"
     },
     {
       "id": "zhenguojian.wwgz",
-      "name": "真果鑑·農民影視",
-      "version": "0.3.0",
+      "name": "農民影視",
+      "version": "0.4.0",
       "url": "wwgz.js"
     },
     {
       "id": "zhenguojian.xhamster",
-      "name": "真果鑑·xHamster",
-      "version": "0.3.0",
+      "name": "xHamster",
+      "version": "0.4.0",
       "url": "xhamster.js"
     },
     {
       "id": "zhenguojian.xiaohys",
-      "name": "真果鑑·xiaohys",
-      "version": "0.3.0",
+      "name": "xiaohys",
+      "version": "0.4.0",
       "url": "xiaohys.js"
     },
     {
       "id": "zhenguojian.xingya",
-      "name": "真果鑑·芽果",
-      "version": "0.3.0",
+      "name": "芽果",
+      "version": "0.4.0",
       "url": "xingya.js"
     },
     {
       "id": "zhenguojian.beabox",
-      "name": "真果鑑·笔盒",
-      "version": "0.3.0",
+      "name": "笔盒",
+      "version": "0.4.0",
       "url": "beabox.js"
     },
     {
       "id": "zhenguojian.chaoliu",
-      "name": "真果鑑·潮流AV",
-      "version": "0.3.0",
+      "name": "潮流AV",
+      "version": "0.4.0",
       "url": "chaoliu.js"
     },
     {
       "id": "zhenguojian.heitao",
-      "name": "真果鑑·黑桃影视",
-      "version": "0.3.0",
+      "name": "黑桃影视",
+      "version": "0.4.0",
       "url": "heitao.js"
     },
     {
       "id": "zhenguojian.ikanbot",
-      "name": "真果鑑·ikanbot",
-      "version": "0.3.0",
+      "name": "ikanbot",
+      "version": "0.4.0",
       "url": "ikanbot.js"
     },
     {
       "id": "zhenguojian.jinguoduanju",
-      "name": "真果鑑·禁果短剧",
-      "version": "0.3.0",
+      "name": "禁果短剧",
+      "version": "0.4.0",
       "url": "jinguoduanju.js"
     },
     {
       "id": "zhenguojian.missav",
-      "name": "真果鑑·MissAV",
-      "version": "0.3.0",
+      "name": "MissAV",
+      "version": "0.4.0",
       "url": "missav.js"
     },
     {
       "id": "zhenguojian.huangdou",
-      "name": "真果鑑·黃豆",
-      "version": "0.3.0",
+      "name": "黃豆",
+      "version": "0.4.0",
       "url": "huangdou.js"
     },
     {
       "id": "zhenguojian.huangju",
-      "name": "真果鑑·劇果",
-      "version": "0.3.0",
+      "name": "劇果",
+      "version": "0.4.0",
       "url": "huangju.js"
     },
     {
       "id": "zhenguojian.yeguo",
-      "name": "真果鑑·野果",
-      "version": "0.3.0",
+      "name": "野果",
+      "version": "0.4.0",
       "url": "yeguo.js"
     },
     {
       "id": "zhenguojian.dsd",
-      "name": "真果鑑·帝果",
-      "version": "0.3.0",
+      "name": "帝果",
+      "version": "0.4.0",
       "url": "dsd.js"
     },
     {
       "id": "zhenguojian.guipian",
-      "name": "真果鑑·鬼片",
-      "version": "0.3.0",
+      "name": "鬼片",
+      "version": "0.4.0",
       "url": "guipian.js"
     },
     {
       "id": "zhenguojian.hanxiaoquan",
-      "name": "真果鑑·韓小圈",
-      "version": "0.3.0",
+      "name": "韓小圈",
+      "version": "0.4.0",
       "url": "hanxiaoquan.js"
     },
     {
       "id": "zhenguojian.maoguo",
-      "name": "真果鑑·貓果",
-      "version": "0.3.0",
+      "name": "貓果",
+      "version": "0.4.0",
       "url": "maoguo.js"
     },
     {
       "id": "zhenguojian.fanguo",
-      "name": "真果鑑·飯果",
-      "version": "0.3.0",
+      "name": "飯果",
+      "version": "0.4.0",
       "url": "fanguo.js"
     },
     {
       "id": "zhenguojian.guanguo",
-      "name": "真果鑑·觀果",
-      "version": "0.3.0",
+      "name": "觀果",
+      "version": "0.4.0",
       "url": "guanguo.js"
     },
     {
       "id": "zhenguojian.heguo",
-      "name": "真果鑑·河果",
-      "version": "0.3.0",
+      "name": "河果",
+      "version": "0.4.0",
       "url": "heguo.js"
     },
     {
       "id": "zhenguojian.xingguo",
-      "name": "真果鑑·星果",
-      "version": "0.3.0",
+      "name": "星果",
+      "version": "0.4.0",
       "url": "xingguo.js"
     },
     {
       "id": "zhenguojian.huaguo",
-      "name": "真果鑑·花果",
-      "version": "0.3.0",
+      "name": "花果",
+      "version": "0.4.0",
       "url": "huaguo.js"
     },
     {
       "id": "zhenguojian.niuguo",
-      "name": "真果鑑·牛果",
-      "version": "0.3.0",
+      "name": "牛果",
+      "version": "0.4.0",
       "url": "niuguo.js"
     },
     {
       "id": "zhenguojian.wangguo",
-      "name": "真果鑑·網果",
-      "version": "0.3.0",
+      "name": "網果",
+      "version": "0.4.0",
       "url": "wangguo.js"
     },
     {
       "id": "zhenguojian.faguo",
-      "name": "真果鑑·發果",
-      "version": "0.3.0",
+      "name": "發果",
+      "version": "0.4.0",
       "url": "faguo.js"
     },
     {
       "id": "zhenguojian.piguo",
-      "name": "真果鑑·皮果",
-      "version": "0.3.0",
+      "name": "皮果",
+      "version": "0.4.0",
       "url": "piguo.js"
     },
     {
       "id": "zhenguojian.wuguo",
-      "name": "真果鑑·伍果",
-      "version": "0.3.0",
+      "name": "伍果",
+      "version": "0.4.0",
       "url": "wuguo.js"
     }
   ]

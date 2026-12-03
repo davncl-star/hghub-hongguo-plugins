@@ -1,8 +1,8 @@
 globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));
 export const meta = {
   id: 'zhenguojian.maoguo',
-  name: '真果鑑·貓果',
-  version: '0.3.0',
+  name: '貓果',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '貓果短劇（七猫）：目錄、搜尋、分集與播放',
@@ -19,6 +19,10 @@ const CATEGORIES = [{ id: '0', label: '推荐' }];
 // 以下 device / channel / track / key 常數取自上游 App 內建公開參數，不是使用者憑據。
 const MAOGUO_KEY = 'd3dGiJc651gSQ8w1';
 const TRACK_ID = 'ec1280db127955061754851657967';
+// 官方 API 目前所有要求簽章的請求回 44010120「验签失败」（實測 2026-12-03）。
+// 以下為公開代理 API（無需帳號/密鑰），僅作官方回空/驗簽失敗時的降級來源。
+const PROXY_SITES = ['https://api.suyanw.cn/api/qimao_duanju.php', 'https://itapi.top/api/qmdj', 'https://xiaoqi.icofun.cn/API/qimao_duanju.php'];
+const PROXY_KEYWORD = '短劇';
 const CHAR_MAP = {
   '+': 'P', '/': 'X', '0': 'M', '1': 'U', '2': 'l', '3': 'E', '4': 'r', '5': 'Y', '6': 'W', '7': 'b', '8': 'd', '9': 'J',
   A: '9', B: 's', C: 'a', D: 'I', E: '0', F: 'o', G: 'y', H: '_', I: 'H', J: 'G', K: 'i', L: 't',
@@ -139,6 +143,21 @@ export default function createPlugin(hg) {
     return data;
   }
 
+  async function proxyJSON(values, ctx) {
+    let last = null;
+    for (const proxy of PROXY_SITES) {
+      try {
+        const data = await fetchJSON(proxy + '?' + query(values), ctx, { headers: { Referer: proxy + '/', 'User-Agent': UA } });
+        if (object(data).errors) { last = new Error('代理拒絕請求'); continue; }
+        return data;
+      } catch (error) {
+        if (error && error.code === 'CANCELLED') throw error;
+        last = error;
+      }
+    }
+    throw last || pluginError(hg, 'UPSTREAM_ERROR', '貓果代理來源不可用');
+  }
+
   async function catalog(page, categoryID, ctx) {
     const tag = /^[0-9]{1,18}$/.test(categoryID) ? categoryID : '0';
     const values = { tag_id: tag, playlet_privacy: '1', operation: '1' };
@@ -146,7 +165,11 @@ export default function createPlugin(hg) {
     values.sign = md5(hg, (page > 1 ? 'next_id=' + page : '') + 'operation=1playlet_privacy=1tag_id=' + tag + MAOGUO_KEY);
     const url = BASE + '/api/v1/playlet/index?' + query(values);
     const data = await fetchJSON(url, ctx, { headers: authHeaders(hg) });
-    const rows = list(object(data.data).list);
+    let rows = list(object(data.data).list);
+    if (!rows.length) {
+      const proxy = await proxyJSON({ name: PROXY_KEYWORD, page: String(page) }, ctx);
+      rows = list(object(proxy.data).list);
+    }
     const items = [], seen = new Set();
     for (const row of rows) {
       const item = mapDrama(row, BASE);
@@ -159,7 +182,11 @@ export default function createPlugin(hg) {
     const sign = md5(hg, 'playlet_id=' + seriesID + MAOGUO_KEY);
     const url = READ + '/player/api/v1/playlet/info?' + query({ playlet_id: seriesID, sign });
     const data = await fetchJSON(url, ctx, { headers: authHeaders(hg) });
-    const row = object(data.data);
+    let row = object(data.data);
+    if (!list(row.play_list).length) {
+      const proxy = await proxyJSON({ id: seriesID }, ctx);
+      row = object(proxy.data);
+    }
     const item = mapDrama(row, BASE) || {
       id: SOURCE + ':' + seriesID, title: '第 ' + seriesID + ' 部短劇', type: 'series', category: '短劇', tags: []
     };
@@ -208,8 +235,13 @@ export default function createPlugin(hg) {
         const values = { extend: '', page: '1', wd: term, read_preference: '0', track_id: TRACK_ID, sign };
         const url = BASE + '/api/v1/playlet/search?' + query(values);
         const data = await fetchJSON(url, ctx, { headers: authHeaders(hg) });
+        let rows = list(object(data.data).list);
+        if (!rows.length) {
+          const proxy = await proxyJSON({ name: term, page: '1' }, ctx);
+          rows = list(object(proxy.data).list);
+        }
         const items = [], seen = new Set();
-        for (const row of list(object(data.data).list)) {
+        for (const row of rows) {
           const item = mapDrama(row, BASE);
           if (item && !seen.has(item.id)) { seen.add(item.id); items.push(item); }
         }

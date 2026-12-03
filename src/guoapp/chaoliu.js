@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.chaoliu',
-  name: '真果鑑·潮流AV',
-  version: '0.3.0',
+  name: '潮流AV',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '潮流AV（mjv 系列站台）站源移植',
@@ -54,12 +54,16 @@ function parseMediaID(id) {
 
 function parseCards(html, site) {
   const items = [], seen = new Set();
-  const re = /<a[^>]+href=["']\/?zh\/([A-Za-z0-9-]+_content\/\d+\/[^"?#]+)\.html["'][^>]*>([\s\S]{0,2500}?)(?=<a[^>]+href=["']\/?zh\/|\s*$)/gi;
-  let match;
-  while ((match = re.exec(html))) {
-    const series = match[1].replace(/^\/+|\/+$/g, '');
-    if (!validSeries(series) || seen.has(series)) continue;
-    const block = match[2];
+  const cardRe = /<div[^>]+class=(['"])([^'"]*\bpost\b[^'"]*)\1[^>]*>([\s\S]*?)(?=<div[^>]+class=(['"])([^'"]*\bpost\b[^'"]*)\4|$)/gi;
+  let card;
+  while ((card = cardRe.exec(html))) {
+    const block = card[3];
+    let series = '';
+    for (const match of block.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>/gi)) {
+      const found = /([A-Za-z0-9-]+_content\/\d+\/[A-Za-z0-9._~%-]{1,128})\.html(?:[?#]|$)/i.exec(unescapeHTML(match[1]));
+      if (found && validSeries(found[1])) { series = found[1]; break; }
+    }
+    if (!series || seen.has(series)) continue;
     const title = stripTags(/<h3[^>]*>([\s\S]{1,400}?)<\/h3>/i.exec(block)?.[1] || '');
     if (!title) continue;
     const image = /<img[^>]*>/i.exec(block)?.[0] || '';

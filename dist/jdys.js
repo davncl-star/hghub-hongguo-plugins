@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.jdys',
   name: '绝对影视',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: '绝对影视：分类、搜索、详情与 AES 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -37,18 +37,44 @@ export default function (hg) {
     throw new hg.PluginError(code, message, extra);
   }
 
-  async function fetchHtml(url, ctx) {
+  function sameOrigin(a, b) {
+    try {
+      const x = new URL(absUrl(a));
+      const y = new URL(absUrl(b));
+      return x.protocol === y.protocol && x.host === y.host;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function fetchHtml(url, ctx, depth) {
+    const step = depth || 0;
     const res = await hg.http.fetch({
       url,
       headers: headers(),
       responseType: 'text',
       timeoutMs: 15000,
-      retry: 1,
+      retry: 0,
+      redirect: 'manual',
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
     });
+    if (res.status === 429) fail('UPSTREAM_ERROR', '上游限流（HTTP 429），请稍后再试', { retryable: true });
+    if (res.status >= 300 && res.status < 400 && res.headers && res.headers.location) {
+      const loc = res.headers.location;
+      if (sameOrigin(loc, url) && step < 2) return fetchHtml(absUrl(loc), ctx, step + 1);
+      let host = '';
+      try { host = new URL(absUrl(loc)).host; } catch (_) { host = String(loc).slice(0, 60); }
+      fail('UPSTREAM_ERROR', '上游跳转到第三方广告验证（' + host + '），HTTP 客户端无法取得列表', { retryable: false });
+    }
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
-    return res.data;
+    const html = res.data;
+    if (typeof html === 'string' && html.indexOf('window.location.replace') >= 0) {
+      const m = html.match(/window\.location\.replace\('([^']+)'\)/);
+      if (m && sameOrigin(m[1], url) && step < 2) return fetchHtml(absUrl(m[1]), ctx, step + 1);
+      fail('UPSTREAM_ERROR', '上游要求浏览器 JS 广告验证，无法用 HTTP 客户端取得列表', { retryable: false });
+    }
+    return html;
   }
 
   function absUrl(href) {

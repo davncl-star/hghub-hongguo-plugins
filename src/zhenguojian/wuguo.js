@@ -3,9 +3,9 @@
 // not user credentials. No user credential, signed URL or API key is stored.
 export const meta = {
   id: 'zhenguojian.wuguo',
-  title: '真果鑑·伍果',
-  name: '真果鑑·伍果',
-  version: '0.3.0',
+  title: '伍果',
+  name: '伍果',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '伍果：短劇 maccms 網頁站源',

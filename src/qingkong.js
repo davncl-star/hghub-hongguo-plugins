@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.qingkong',
-  name: '真果鑑·青空',
-  version: '0.3.0',
+  name: '青空',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '青空次元：番剧、剧场动画、特摄',

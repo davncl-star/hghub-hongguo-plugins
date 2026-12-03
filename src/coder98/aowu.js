@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.aowu',
   name: '嗷呜动漫',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: '嗷呜动漫：DS 列表接口、详情多线路与 AES 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -105,6 +105,7 @@ export default function (hg) {
   }
 
   async function listVod(type, page, ctx) {
+   try {
     const time = Math.round(Date.now() / 1000);
     const key = md5hex('DS' + time + 'DCC147D11943AF75');
     const res = await hg.http.fetch({
@@ -135,6 +136,10 @@ export default function (hg) {
       }
     }
     return items;
+   } catch (err) {
+    if (err && err.code === 'NETWORK') fail('NETWORK', '嗷呜动漫源站 DNS/连接失败；备用入口：www.aowudm.com、www.moefun.net', { retryable: true });
+    throw err;
+   }
   }
 
   function parsePlayer(html) {
@@ -163,7 +168,11 @@ export default function (hg) {
   }
 
   return {
-    endpoints: { list() { return [{ id: 'main', label: '主站', url: SITE }]; } },
+    endpoints: { list() { return [
+      { id: 'main', label: '主站', url: SITE },
+      { id: 'aowudm', label: '备用 A', url: 'https://www.aowudm.com' },
+      { id: 'moefun', label: '备用 B', url: 'https://www.moefun.net' },
+    ]; } },
 
     home: {
       async getSections(params, ctx) {

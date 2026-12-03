@@ -1,8 +1,8 @@
 globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));
 export const meta = {
   id: 'zhenguojian.ikanbot',
-  name: '真果鑑·ikanbot',
-  version: '0.3.0',
+  name: 'ikanbot',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',

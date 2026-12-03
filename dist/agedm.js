@@ -1,8 +1,8 @@
 globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));
 export const meta = {
   id: 'zhenguojian.agedm',
-  name: '真果鑑·AGE動漫',
-  version: '0.3.0',
+  name: 'AGE動漫',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: 'AGE 動漫番劇來源（測試站源）',

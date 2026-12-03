@@ -1,8 +1,8 @@
 # HGhub 真果鑑插件集：問題與修復記錄
 
-更新日期：2026-12-02  
-適用版本：四源插件集 v0.2.2  
-裝置：MI 8（62e1d64c）、Android 10、arm64-v8a、`com.hghub.player`
+更新日期：2026-12-04  
+適用版本：48 源插件集 v0.4.0  
+裝置：MI 8（62e1d64c）、Neo 7（realme RMX5060）、Android 10、arm64-v8a、`com.hghub.player`
 
 本文件整理移植、建置、登入、播放與實機驗收期間遇到的問題。只記錄已有程式碼、測試或實機證據的結論；未定位的機制明確標為未定位。
 
@@ -160,6 +160,8 @@ v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真�
 
 ## 7. v0.3.0 新增 44 源的合約與上游問題
 
+註：本節記錄 v0.3.0 時點的抽測結果。第 8 節列出 v0.4.0 已修復的 17 源；舊的限制清單僅供追溯。
+
 ### 7.1 星果（xingguo）資源被宿主丟棄
 
 - 現象：分類可達但每頁條目為 0，宿主回 `INVALID_ARGUMENT: 资源地址协议或认证信息不合法`。
@@ -181,3 +183,48 @@ v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真�
 - 302 非 JSON：xiaohys。
 - 上游回空或占位頁：chaoliu（mjv011.com 回 1814 bytes 占位頁）、maoguo（验签失败）、anfuns、duanjutt、jdys。
 - 處置：保留插件並在 `SOURCES.md` 標記真實抽測結果；待上游恢復或改版後再調整解析器。
+
+## 8. v0.4.0 的 17 源修復
+
+完整根因、修復與證據見 `FIXES-v040.md`。此處只列新增問題類型與通用教訓。
+
+### 8.1 封面transform 而非單純 URL
+
+- beabox 上游把 JPEG 加密後存成 `.txt`，host 依 `text/plain` 下載，縮圖失敗。
+- 修復：從上游前端還原 XOR 18 + base64 data URL 解密，宣告 `transform:{type:'plugin',name:'beabox-cover'}`，由 `transformResource()` 在 QuickJS 內解密。
+- 教訓：封面 content-type 不是圖片時，先檢查上游是否有前端解密邏輯，別急著換 URL。
+
+### 8.2 storage 包層污染 token
+
+- jinguoduanju 的 dev_host 正常、實機失敗，與 qingkong 同一類：HGhub `hg.storage.get` 回 `{t:'string',v:'JWT'}`，直接轉字串會得到 `[object Object]`。
+- 修復：新增 `unwrap()` 遞迴解開 `value`／`{t,v}`，所有 token、device 與 cache 讀取統一解包。
+- 教訓：dev_host 新 storage 無包層，不能拿本機正常當實機正常的證明。
+
+### 8.3 上游 DOM 與 URL 型態改版
+
+- chaoliu：detail href 從相對 `/?zh/..._content/...html` 改成絕對 URL，舊 regex 全部漏抓。
+- missav：genre slug 從小寫 ASCII 改成中文 percent-encode／大寫 `VR`，舊 `^[a-z0-9]` 全部檔掉。
+- 4kav／hanime／pornhub：域名、卡片 class 與 parser 例外處置更新。
+- 教訓：解析器要用真實 HTML 建立錨點，不要靠猜測的相對路徑與小寫 slug。
+
+### 8.4 上游鏡像與降級
+
+- missav：主域 Cloudflare 403，依序切到 `missav.fans`／`missav.media`。
+- huangdou：舊域 DNS／TLS 失效，換 `hdaisp.com` 並保留備援域。
+- maoguo：官方 API 驗簽失敗 44010120，降級公開代理 `api.suyanw.cn`。
+- 教訓：鏡像與代理是降級路徑，不是永久保證；上游恢復後要回測官方路徑。
+
+### 8.5 PoW 與非重試上游挑戰
+
+- huaguo：Xcdn 408 + nonce PoW + verify，unit test 通過但仍不稳定，最後一次真上游仍 408。
+- piguo：CDNLah 496 + 指紋 POST + 16 hex nonce PoW + verify，verify-run4 成功。
+- anfuns／jdys：302 到第三方廣告驗證，插件明確回非重試 `UPSTREAM_ERROR`。
+- 教訓：PoW 失敗要如實回錯，不能宣稱穩定修復；第三方跳轉不是可用來源。
+
+### 8.6 全量驗證結果
+
+- `node --test tests/*.test.mjs`：80/80 pass。
+- `node scripts/check-plugin.mjs`：48/48 contract check passed。
+- `scripts/smoke-all.mjs`：48 個插件全部 import=ok；36 源非空目錄。
+- 封面 proxy：beabox、chaoliu、missav、guanguo、huangdou、maoguo、piguo 皆回真實圖片 magic。
+- 仍受限：qingkong DNS 抖動、anfuns/jdys 广告跳轉、aowu/hjkk/tiantian DNS、duanjutt 空列表、saohuo 522、xiaohys 429、yeguo 404、huaguo 不穩定、maoguo 代理Timeout。

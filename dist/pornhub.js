@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.pornhub',
   name: 'Pornhub',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: 'Pornhub：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -53,6 +53,7 @@ export default function (hg) {
       signal: ctx && ctx.signal,
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
+    if (typeof res.data !== 'string' || !res.data) fail('UPSTREAM_CHANGED', '页面内容为空');
     return res.data;
   }
 
@@ -102,6 +103,36 @@ export default function (hg) {
     return items;
   }
 
+  function isPluginError(e) {
+    return !!(e && typeof e.code === 'string');
+  }
+
+  // 极简正则兜底：即使宿主 HTML 解析器在超大页面上抛错，catalog.list 仍返回可传递的普通对象。
+  function parseCardsFallback(html) {
+    const items = [];
+    const re = /<li[^>]*class="[^"]*(?:videoBox|pcVideoListItem|videoblock)[^"]*"[^>]*>([\s\S]*?)<\/li>/gi;
+    let match;
+    while ((match = re.exec(html)) && items.length < 40) {
+      const block = match[1];
+      const hrefM = block.match(/href="([^"#]*\/view_video\.php[^"]*)"/) || block.match(/href="([^"]+)"/);
+      const titleM = block.match(/title="([^"]+)"/) || block.match(/<a[^>]*>([^<]{4,})<\/a>/);
+      const imgM = block.match(/(?:data-mediumthumb|data-src|src)="(https?:[^"]+\.jpg[^"]*)"/);
+      if (!hrefM || !titleM || !titleM[1].trim()) continue;
+      const item = { id: pathId(hrefM[1]), title: titleM[1].trim(), type: 'movie' };
+      if (imgM) item.cover = absUrl(imgM[1]);
+      items.push(item);
+    }
+    return items;
+  }
+
+  function parseCardsSafe(html) {
+    try { return parseCards(html); }
+    catch (err) {
+      hg.log.warn('HTML 解析降级为正则', String(err && err.message || err));
+      return parseCardsFallback(html);
+    }
+  }
+
   function listUrl(id, page) {
     if (id === 'sy') {
       return origin() + '/video?' + (page > 1 ? 'page=' + page : '');
@@ -115,7 +146,7 @@ export default function (hg) {
     home: {
       async getSections(params, ctx) {
         const html = await fetchHtml(listUrl('sy', 1), ctx);
-        return { items: [{ id: 'home', title: '首页', layout: 'grid', items: parseCards(html) }], next: null };
+        return { items: [{ id: 'home', title: '首页', layout: 'grid', items: parseCardsSafe(html) }], next: null };
       },
     },
 
@@ -126,9 +157,16 @@ export default function (hg) {
       async list(params, ctx) {
         const id = (params && params.categoryId) || 'sy';
         const page = pageOf(params && params.cursor);
-        const html = await fetchHtml(listUrl(id, page), ctx);
-        const items = parseCards(html);
-        return { items, next: items.length ? String(page + 1) : null };
+        try {
+          const html = await fetchHtml(listUrl(id, page), ctx);
+          const items = parseCardsSafe(html);
+          return { items, next: items.length ? String(page + 1) : null };
+        } catch (err) {
+          // 上游错误用 PluginError 正常上报；其它未预期例外一律降级，避免运行时崩溃报「已重建」。
+          if (isPluginError(err)) throw err;
+          hg.log.warn('catalog.list 降级为空页', String(err && err.message || err));
+          return { items: [], next: null };
+        }
       },
     },
 
@@ -138,7 +176,7 @@ export default function (hg) {
         if (!q) return { items: [], next: null };
         const page = pageOf(params && params.cursor);
         const html = await fetchHtml(origin() + '/video/search?search=' + encodeURIComponent(q) + '&page=' + page, ctx);
-        const items = parseCards(html);
+        const items = parseCardsSafe(html);
         return { items, next: items.length ? String(page + 1) : null };
       },
     },
@@ -148,7 +186,8 @@ export default function (hg) {
         const id = params && params.id;
         if (!id) fail('INVALID_ARGUMENT', '缺少作品 ID');
         const html = await fetchHtml(absUrl(id), ctx);
-        const doc = hg.html.parse(html);
+        let doc;
+        try { doc = hg.html.parse(html); } catch (err) { fail('UPSTREAM_CHANGED', '详情页面解析失败'); }
         const titleEl = doc.first('h1') || doc.first('.title span') || doc.first('title');
         const title = titleEl ? titleEl.text().trim() : String(id);
         return {

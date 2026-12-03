@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.guanguo',
-  name: '真果鑑·觀果',
-  version: '0.3.0',
+  name: '觀果',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '觀果（围观）短劇：POST 目錄搜尋、詳情分集與播放',
@@ -14,9 +14,10 @@ const SOURCE = 'guanguo';
 const BASE = 'https://api.drama.9ddm.com';
 const UA = 'okhttp/5.1.0';
 const PAGE_SIZE = 30;
+// '最新' 與 '玄幻仙侠' 在上游 search 介面回空陣列（實測 2026-12-03），換成實際有資料的 subject。
 const CATEGORIES = [
-  { id: '全部', label: '全部' }, { id: '最新', label: '最新' },
-  { id: '玄幻仙侠', label: '玄幻仙俠' }, { id: '都市', label: '都市' }
+  { id: '全部', label: '全部' }, { id: '都市', label: '都市' },
+  { id: '重生', label: '重生' }, { id: '愛情', label: '愛情' }
 ];
 // 以下 version / device / clientInfo 派生常數取自上游 App 內建公開參數，不是使用者憑據。
 const PUBLIC_QUERY = {
@@ -41,7 +42,8 @@ function decodeEntities(value) {
   return text(value).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))).replace(/&#x([0-9a-f]+);/gi, (_, code) => String.fromCodePoint(parseInt(code, 16))).replace(/&nbsp;/g, ' ').replace(/&#39;/g, "'");
 }
 function stripTags(value) { return decodeEntities(text(value).replace(/<[^>]{1,80}>/g, ' ').replace(/\s+/g, ' ')); }
-function validSeries(value) { return /^[0-9]{1,32}$/.test(text(value)) && integer(text(value)) > 0; }
+// 上游 oneId 是 18 位以上Snowflake ID，會超過 Number.MAX_SAFE_INTEGER，不能用 integer() 過濾。
+function validSeries(value) { const raw = text(value); return /^[0-9]{1,32}$/.test(raw) && /[1-9]/.test(raw); }
 function parseId(value) {
   const parts = text(value).split(':');
   const raw = parts.length > 1 ? (parts[0] === SOURCE ? parts[1] : '') : parts[0];

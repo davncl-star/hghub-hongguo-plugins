@@ -1,21 +1,21 @@
 export const meta = {
   id: 'zhenguojian.4kav',
   name: '4k-av',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
-  description: '4kmp 影视源：首页、分类、搜索、详情与直链播放。',
+  description: '4k-av 影视源：首页、分类、搜索、详情与直链播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
   kind: 'source',
-  linkDomains: ['4kmp.com', 'www.4kmp.com'],
+  linkDomains: ['4kmp.com', 'www.4kmp.com', '4k-av.com', 'www.4k-av.com'],
   defaultHeaders: {
-    Referer: 'https://4kmp.com/',
+    Referer: 'https://4k-av.com/',
     'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1',
   },
   timeouts: { read: 20, playback: 30 },
   homepage: 'https://github.com/CoderL98/hghub-plugins',
 };
 
-const SITE = 'https://4kmp.com';
+const SITE = 'https://4k-av.com';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1';
 const TABS = [
   { id: 'home', label: '首页', path: '' },
@@ -26,8 +26,10 @@ const TABS = [
 export default function (hg) {
   function origin() {
     const cur = hg.endpoint && hg.endpoint.current;
-    if (cur && typeof cur.url === 'string' && cur.url) return cur.url.replace(/\/$/, '');
-    return SITE;
+    let url = cur && typeof cur.url === 'string' && cur.url ? cur.url.replace(/\/$/, '') : SITE;
+    // 旧线路 4kmp.com 已重定向到 4k-av.com；沿用旧域名作 Referer 会让封面 403。
+    url = url.replace(/^https?:\/\/(?:www\.)?4kmp\.com(?=\/|$)/i, SITE);
+    return url;
   }
 
   function headers() {
@@ -54,7 +56,7 @@ export default function (hg) {
 
   function absUrl(href) {
     if (!href) return '';
-    if (/^https?:\/\//i.test(href)) return href.replace('www.', '');
+    if (/^https?:\/\//i.test(href)) return href.replace(/^http:\/\//i, 'https://').replace(/^https:\/\/www\./i, 'https://');
     if (href.startsWith('//')) return 'https:' + href;
     const o = origin();
     return href.startsWith('/') ? o + href : o + '/' + href;
@@ -72,18 +74,19 @@ export default function (hg) {
   function parseCards(html, typeHint) {
     const doc = hg.html.parse(html);
     const items = [];
-    const nodes = doc.select('#MainContent_newestlist .virow .NTMitem');
+    // 真實卡片是 .virow > .NTMitem；標題在 a[title]，封面在 .poster img[src]。
+    const nodes = doc.select('.virow .NTMitem');
     for (let i = 0; i < nodes.length; i++) {
       const el = nodes[i];
-      const a = el.first('.title a');
+      const a = el.first('.poster a[href]') || el.first('.title a[href]') || el.first('a[href]');
       const href = a && a.attr('href');
-      const h2 = el.first('.title h2');
-      const title = h2 ? h2.text() : (a ? a.text() : '');
+      const h2 = el.first('.title h2') || el.first('h2');
+      const title = (a && a.attr('title')) || (h2 && h2.text()) || (a && a.text());
       if (!href || !title) continue;
-      const img = el.first('.poster img');
+      const img = el.first('.poster img') || el.first('img');
       const cover = img && (img.attr('src') || img.attr('data-src'));
-      const noteEl = el.first('label[title=分辨率]');
-      const note = noteEl ? noteEl.text().split('/')[0].trim() : '';
+      const noteEl = el.first('label');
+      const note = noteEl && noteEl.attr('title') === '分辨率' ? noteEl.text().split('/')[0].trim() : '';
       const item = {
         id: mediaIdFromHref(href),
         title: title.trim(),
@@ -264,7 +267,7 @@ export default function (hg) {
         if (!raw) return null;
         try {
           const u = new URL(raw);
-          if (!/4kmp\.com$/i.test(u.hostname)) return null;
+          if (!/(^|\.)(4kmp\.com|4k-av\.com)$/i.test(u.hostname)) return null;
           if (u.pathname === '/' || u.pathname === '') return null;
           return { mediaId: u.pathname.replace(/\/$/, '') };
         } catch (_) {

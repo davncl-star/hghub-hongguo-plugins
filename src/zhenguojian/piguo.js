@@ -3,15 +3,15 @@
 // not user credentials. No user credential, signed URL or API key is stored.
 export const meta = {
   id: 'zhenguojian.piguo',
-  title: '真果鑑·皮果',
-  name: '真果鑑·皮果',
-  version: '0.3.0',
+  title: '皮果',
+  name: '皮果',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '皮果：短劇 maccms 網頁站源',
   homepage: 'https://ptt.red/',
   defaultHeaders: { Referer: 'https://ptt.red/' },
-  timeouts: { read: 20, detail: 20, playback: 20 }
+  timeouts: { read: 30, detail: 30, playback: 30 }
 };
 
 const PROFILE = {
@@ -31,7 +31,7 @@ const PROFILE = {
 const SITE = PROFILE.base;
 // 上游公開頁面使用的通用瀏覽器 UA，不是使用者憑證。
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const CARD_CLASSES = ['col-lg-2', 'col-xl-2', 'module-item', 'module-poster-item', 'public-list-box', 'videoBox', 'detail-list-item', 'col-md-6', 'col-6', 'listItem', 'FeaturedList_featuredItem', 'BrowseList_listItem', 'SecondList_secondListItem', 'vodlist__item', 'v_list', 'entry-wrapper', 'TagBookList_tagItem'];
+const CARD_CLASSES = ['card', 'col-lg-2', 'col-xl-2', 'module-item', 'module-poster-item', 'public-list-box', 'videoBox', 'detail-list-item', 'col-md-6', 'col-6', 'listItem', 'FeaturedList_featuredItem', 'BrowseList_listItem', 'SecondList_secondListItem', 'vodlist__item', 'v_list', 'entry-wrapper', 'TagBookList_tagItem'];
 const PLAYLIST_CLASSES = ['content__playlist', 'playlink', 'pcDrama_catalogItem', 'catalogItem', 'playlist', 'tab-pane', 'playList'];
 const REMARK_CLASSES = ['meta-post-type2', 'imagelabel', 'module-item-note', 'pic-text', 'lastChapter', 'SecondList_totalChapterNum', 'SecondList_bookType'];
 const DETAIL_LINK = /(?:voddetail|zywdetail|zywview|xzyxvd|xzyxvt|detail|vod|show|drama|movie|tv|p\/66\/d)\//i;
@@ -47,6 +47,130 @@ function cancelled(hg, ctx) { if (ctx && ctx.signal && ctx.signal.aborted) plugi
 function truncate(value, limit) { const chars = [...text(value)]; return chars.length > limit ? chars.slice(0, limit).join('') : chars.join(''); }
 function regexExec(pattern, input) { const match = pattern.exec(input); return match ? match.slice(1) : null; }
 function numericID(value) { const raw = text(value); return /^[0-9]{1,64}$/.test(raw) && integer(raw) > 0; }
+const SHA256_K = [
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+];
+// PoW 需大量 SHA-256；此純 JS 實作避免每次 host IPC 被插件呼叫中斷。
+function sha256Hex(hg, value) {
+  const bytes = hg.codec.utf8Encode(typeof value === 'string' ? value : String(value));
+  const bitLen = bytes.length * 8;
+  const padded = new Uint8Array((Math.floor((bytes.length + 8) / 64) + 1) * 64);
+  padded.set(bytes);
+  padded[bytes.length] = 0x80;
+  padded[padded.length - 4] = (bitLen / 0x1000000) & 0xff;
+  padded[padded.length - 3] = (bitLen >>> 16) & 0xff;
+  padded[padded.length - 2] = (bitLen >>> 8) & 0xff;
+  padded[padded.length - 1] = bitLen & 0xff;
+  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+  const w = new Uint32Array(64);
+  const ror = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+  for (let offset = 0; offset < padded.length; offset += 64) {
+    for (let i = 0; i < 16; i++) {
+      const at = offset + i * 4;
+      w[i] = ((padded[at] << 24) | (padded[at + 1] << 16) | (padded[at + 2] << 8) | padded[at + 3]) >>> 0;
+    }
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      const s0 = (ror(x, 7) ^ ror(x, 18) ^ (x >>> 3)) >>> 0;
+      const s1 = (ror(y, 17) ^ ror(y, 19) ^ (y >>> 10)) >>> 0;
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    }
+    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, hh = h7;
+    for (let i = 0; i < 64; i++) {
+      const s1 = (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) >>> 0;
+      const ch = ((e & f) ^ (~e & g)) >>> 0;
+      const t1 = (hh + s1 + ch + SHA256_K[i] + w[i]) >>> 0;
+      const s0 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) >>> 0;
+      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+      const t2 = (s0 + maj) >>> 0;
+      hh = g; g = f; f = e; e = (d + t1) >>> 0;
+      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + hh) >>> 0;
+  }
+  const digest = new Uint8Array(32);
+  const words = [h0, h1, h2, h3, h4, h5, h6, h7];
+  for (let i = 0; i < 8; i++) {
+    const v = words[i];
+    digest[i * 4] = (v >>> 24) & 0xff; digest[i * 4 + 1] = (v >>> 16) & 0xff;
+    digest[i * 4 + 2] = (v >>> 8) & 0xff; digest[i * 4 + 3] = v & 0xff;
+  }
+  return hg.codec.hexEncode(digest);
+}
+// 上游 CDNLah 挑戰：先回報通用瀏覽器指紋，再以公開 SHA-256 nonce 工作量證明換取 Cookie。
+// 以下指紋欄位是通用瀏覽器描述，不是任何使用者憑據。
+function cdnlahFingerprint(params) {
+  const get = key => (params ? params.get(key) || '' : '');
+  return {
+    ua: UA, platform: 'Win32', language: 'zh-CN', languages: ['zh-CN', 'zh', 'en'],
+    hardware_concurrency: 8, device_memory: 8, max_touch_points: 5, webdriver: false, plugins_count: 5,
+    screen_width: 1920, screen_height: 1080, color_depth: 24, avail_width: 1920, avail_height: 1040,
+    device_pixel_ratio: 1, canvas_hash: '-1234567',
+    webgl_renderer: 'ANGLE (NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0)',
+    webgl_vendor: 'Google Inc. (NVIDIA)', audio_hash: 'a71846d8', fonts_count: 42,
+    cookie_enabled: true, local_storage: true, session_storage: true, collect_ms: 120,
+    _n: get('n'), _t: parseInt(get('t'), 10) || 0, _s: get('s')
+  };
+}
+async function passCdnlahChallenge(hg, html, ctx, timeoutMs) {
+  try {
+    const configMatch = /id=["']__cdnlah_pow_config["'][^>]*>([^<]*)</i.exec(html);
+    if (!configMatch) return false;
+    const config = JSON.parse(configMatch[1]);
+    const seed = text(config.seed);
+    const difficulty = Math.min(integer(config.difficulty) || 4, 8);
+    if (!seed) return false;
+    let fpURL = '';
+    for (const match of html.matchAll(/src=["']([^"']+)["']/gi)) {
+      if (match[1].indexOf('__cdnlah/fp.js') >= 0) { fpURL = match[1]; break; }
+    }
+    const params = fpURL ? new URL(fpURL, SITE + '/').searchParams : null;
+    const fpResponse = await hg.http.fetch({
+      url: SITE + '/__cdnlah/fp', method: 'POST', body: { json: cdnlahFingerprint(params) },
+      headers: { 'User-Agent': UA, 'Content-Type': 'application/json', Origin: SITE, Referer: SITE + '/' },
+      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
+    });
+    if (!fpResponse.ok && fpResponse.status !== 204) return false;
+    const base = hg.codec.utf8Encode(seed);
+    const buffer = new Uint8Array(base.length + 16);
+    buffer.set(base);
+    const wholeBytes = Math.floor(difficulty / 2), oddNibble = difficulty % 2;
+    let counter = 0, nonce = '', found = false;
+    while (counter < 2000000) {
+      counter++;
+      nonce = counter.toString(16);
+      while (nonce.length < 16) nonce = '0' + nonce;
+      for (let j = 0; j < 16; j++) buffer[base.length + j] = nonce.charCodeAt(j);
+      const digest = hg.crypto.digest('sha256', buffer);
+      let matches = true;
+      for (let k = 0; k < wholeBytes; k++) if (digest[k] !== 0) { matches = false; break; }
+      if (matches && oddNibble && ((digest[wholeBytes] >> 4) & 0xf) !== 0) matches = false;
+      if (matches) { found = true; break; }
+      if (counter % 500 === 0) await Promise.resolve();
+    }
+    if (!found) return false;
+    const form = {
+      seed, nonce, redirect: text(config.redirect) || '/', challenge_cookie: text(config.challenge_cookie)
+    };
+    form[text(config.metadata_field) || 'challenge_metadata'] = text(config.metadata_token);
+    const verify = await hg.http.fetch({
+      url: new URL(text(config.verify_path) || '/__cdnlah/pow/verify', SITE + '/').href,
+      method: 'POST', body: { form },
+      headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Origin: SITE, Referer: SITE + '/' },
+      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
+    });
+    return verify.ok || verify.status === 302;
+  } catch { return false; }
+}
 
 function decodeEntities(value) {
   return text(value)
@@ -80,6 +204,15 @@ function episodeNumber(raw, fallback) {
   const match = /(?:第\s*0*(\d+)\s*[集话期])|(?:更新至|共|全)\s*0*(\d+)\s*[集话期]|(?:episode|ep)\s*#?\s*0*(\d+)/i.exec(text(raw));
   if (match) for (const group of match.slice(1)) if (group && integer(group) > 0) return integer(group);
   return integer(raw) || fallback || 1;
+}
+function isDetailHref(link) {
+  const raw = decodeEntities(link);
+  if (DETAIL_LINK.test(raw)) return true;
+  try {
+    const parsed = new URL(raw, SITE + '/');
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    return parts.length === 1 && numericID(parts[0].replace(/\.html$/i, ''));
+  } catch { return false; }
 }
 function sourceIDFromURL(link) {
   const raw = decodeEntities(link);
@@ -129,10 +262,16 @@ function classText(block, classes) {
 }
 function mapCard(block) {
   const links = anchors(block);
-  const target = links.find(row => DETAIL_LINK.test(row.href) && numericID(sourceIDFromURL(row.href)));
+  const target = links.find(row => isDetailHref(row.href) && numericID(sourceIDFromURL(row.href)));
   if (!target) return null;
   const seriesID = sourceIDFromURL(target.href);
-  const title = cleanTitle(firstText(attr(target.tag, 'title'), attr(target.tag, 'alt'), tagText(target.tag), classText(block, ['vodlist__title', 'module-item-title', 'post-title', 'title'])));
+  let title = cleanTitle(firstText(attr(target.tag, 'title'), attr(target.tag, 'alt'), tagText(target.tag), classText(block, ['vodlist__title', 'module-item-title', 'post-title', 'title'])));
+  if (!title) {
+    for (const image of block.matchAll(/<img\b[^>]*>/gi)) {
+      const alt = attr(image[0], 'alt');
+      if (alt) { title = cleanTitle(alt); break; }
+    }
+  }
   if (!title) return null;
   const detailURL = absoluteURL(target.href, SITE + '/');
   let cover = '';
@@ -157,7 +296,7 @@ function mapCard(block) {
 }
 function cardsFrom(html) {
   const blocks = containerBlocks(html, CARD_CLASSES);
-  const source = !blocks.length ? anchors(html).filter(row => DETAIL_LINK.test(row.href)).map(row => blockAround(html, row.index)) : blocks;
+  const source = !blocks.length ? anchors(html).filter(row => isDetailHref(row.href)).map(row => blockAround(html, row.index)) : blocks;
   const items = [], seen = new Set();
   for (const block of source) {
     const item = mapCard(block);
@@ -213,14 +352,19 @@ function normalizePlaybackURL(raw) {
 }
 
 export default function createPlugin(hg) {
-  async function fetchText(url, ctx, timeoutMs = 20000) {
+  async function fetchText(url, ctx, timeoutMs = 30000) {
     cancelled(hg, ctx);
-    const response = await hg.http.fetch({
+    const request = () => hg.http.fetch({
       url,
       headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
       responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs,
       maxBytes: 8 * 1024 * 1024, retry: 1
     });
+    let response = await request();
+    const body = text(response.data);
+    if ((response.status === 496 || /__cdnlah_pow_config|Fingerprint Verification Required/i.test(body)) && await passCdnlahChallenge(hg, body, ctx, timeoutMs)) {
+      response = await request();
+    }
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', PROFILE.name + '暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     return text(response.data);
   }

@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.heitao',
-  name: '真果鑑·黑桃影视',
-  version: '0.3.0',
+  name: '黑桃影视',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '黑桃影视（heitaodj）站源移植',

@@ -24,7 +24,7 @@ for (const entry of catalog.plugins) {
   manifest.plugins.push({ id: entry.id, name: entry.name, version: catalog.version, url: entry.dist });
   console.log('Built dist/' + entry.dist + ' (' + Buffer.byteLength(bundle) + ' bytes)');
 }
-const docs = ['README.md','LICENSE','NOTICE.md','HOST-PATCH.md','ANDROID-BUILD.md','ANDROID-ACCEPTANCE.md','QINGKONG-TEST.md','LOGIN-AND-AGEDM.md','FIXES-v013.md','LOGIN-FIX.md','PLAYBACK-FIX.md','AGEDM-HLS.md','CG51.md','TROUBLESHOOTING.md','SOURCES.md'];
+const docs = ['README.md','LICENSE','NOTICE.md','HOST-PATCH.md','ANDROID-BUILD.md','ANDROID-ACCEPTANCE.md','QINGKONG-TEST.md','LOGIN-AND-AGEDM.md','FIXES-v013.md','LOGIN-FIX.md','PLAYBACK-FIX.md','AGEDM-HLS.md','CG51.md','TROUBLESHOOTING.md','SOURCES.md','FIXES-v040.md'];
 for (const file of docs) await copyFile(resolve(root, file), resolve(root, 'dist', file));
 await mkdir(resolve(root, 'dist/host-patch'), { recursive: true });
 await copyFile(resolve(root, 'host-patch/hghub-cenc.patch'), resolve(root, 'dist/host-patch/hghub-cenc.patch'));

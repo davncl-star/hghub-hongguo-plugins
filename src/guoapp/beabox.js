@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.beabox',
-  name: '真果鑑·笔盒',
-  version: '0.3.0',
+  name: '笔盒',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
@@ -14,6 +14,9 @@ const BASE = 'https://bh4066.top';
 const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 const KEY_HEX = 'f6322fa1c064370ea40c8cdc20649f8e';
 const SITE_KEY = 'guoapp.beabox.site';
+const COVER_TRANSFORM = 'beabox-cover';
+const COVER_XOR_KEY = 18;
+const COVER_DECRYPT_BYTES = 4096;
 let categoryCache = [{ id: 'all', label: '全部' }];
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -65,7 +68,7 @@ function mapItem(hg, row, site) {
     description: truncate(firstText(data.vodContent, data.description, data.intro), 12000),
     category: tags[0] || '', tags, year: year ? integer(year) : 0
   };
-  if (cover) item.cover = { url: cover, headers: { Referer: site + '/' } };
+  if (cover) item.cover = { url: cover, headers: { Referer: site + '/' }, transform: { type: 'plugin', name: COVER_TRANSFORM } };
   if (data.heatValue != null) item.heat = String(data.heatValue);
   return item;
 }
@@ -218,6 +221,17 @@ export default function createPlugin(hg) {
   }
 
   return {
+    transformResource({ name, data, contentType }) {
+      if (name !== COVER_TRANSFORM) return { data, contentType };
+      const source = data instanceof Uint8Array ? data : new Uint8Array(data || []);
+      const plain = new Uint8Array(source);
+      const limit = Math.min(COVER_DECRYPT_BYTES, plain.length);
+      for (let index = 0; index < limit; index++) plain[index] ^= COVER_XOR_KEY;
+      const decoded = hg.codec.utf8Decode(plain);
+      const matched = /^data:([^;,]+);base64,([\s\S]+)$/.exec(decoded.trim());
+      if (!matched) return { data: source, contentType };
+      return { data: hg.codec.base64Decode(matched[2]), contentType: matched[1] };
+    },
     home: {
       async getSections(params, ctx) {
         const config = object(await api('/configs', ctx, { platformType: 'h5' }));

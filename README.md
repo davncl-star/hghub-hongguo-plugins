@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-48 條站源（v0.3.0）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 21 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+48 條站源（v0.4.0）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 21 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
@@ -21,7 +21,7 @@
 1. 建置：`npm run build`
 2. 將 `dist` 目錄整體傳到 Android 裝置。
 3. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
-4. 確認所需來源（例如 `真果鑑·紅果`、`真果鑑·青空`、`真果鑑·AGE`、`真果鑑·51吃瓜`）狀態為已就緒；其餘 44 源按需逐檔導入。
+4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 44 源按需逐檔導入。
 5. 青空第一次播放前，從插件頁完成 WebView 登入。
 
 manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
@@ -59,12 +59,14 @@ npm run test:cenc-host
 - AGE：第三方播放器頁的明文 `Vurl` 解析為原生 HLS，使用者於 2026-12-02 確認問題已解決，詳見 `AGEDM-HLS.md`。
 - 51吃瓜：v0.2.2 修復分類縮圖誤抓廣告封面，並實機確認成功，詳見 `CG51.md`。
 - v0.2.2 回歸：32 個 unit tests、四源合約檢查、51cg 真實上游列表與封面 host 變換全過。
-- v0.3.0：58 個 unit tests、48 源合約檢查全過；真實上游 QuickJS 抽測見 `SOURCES.md` 與 `.out/smoke-*.txt`。多數新增來源可達，部分受限於上游 DNS／403／522／302 或站點改版，插件端無法修復。
+- v0.3.0：58 個 unit tests、48 源合約檢查全過；真實上游 QuickJS 抽測見 `.out/smoke-*.txt`。多數新增來源可達，部分受限於上游 DNS／403／522／302 或站點改版，插件端無法修復。舊版的「16 源未通過」清單只適用 2026-12-02 時點，v0.4.0 現況見 `SOURCES.md`。
+- v0.4.0：80 個 unit tests、48/48 合約檢查全過；17 個來源的根因與修復見 `FIXES-v040.md`。48 個插件全部 import=ok，36 源取得非空目錄；其餘受限於上游 DNS／403／429／522／302、廣告跳轉或 PoW 挑戰，插件已明確回錯。全部分類名稱已移除「真果鑑·」前綴。
 
 ## 文件
 
-- `SOURCES.md`：48 源清單、移植規則、來源分配與驗證層級。
+- `SOURCES.md`：48 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
+- `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `QINGKONG-TEST.md`：青空站源測試。
 - `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
 - `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。
@@ -82,4 +84,4 @@ https://github.com/davncl-star/hghub-hongguo-plugins
 
 ## 分發
 
-`dist` 包含 48 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.3.0.zip` 是對應版本的交付包。本專案不自動上傳。
+`dist` 包含 48 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.4.0.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.4.0口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

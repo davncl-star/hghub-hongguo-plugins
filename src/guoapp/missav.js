@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.missav',
-  name: '真果鑑·MissAV',
-  version: '0.3.0',
+  name: 'MissAV',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',
@@ -10,9 +10,11 @@ export const meta = {
   timeouts: { read: 20, detail: 20, playback: 20 }
 };
 
-const SITE = 'https://missav.live';
+const SITES = ['https://missav.fans', 'https://missav.media', 'https://missav.live', 'https://missav.ai', 'https://missav.ws'];
+const HOSTS = new Set(SITES.map(site => new URL(site).hostname).concat('www.missav.live'));
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36';
 const SLUG = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+const GENRE_SLUG = /^[A-Za-z0-9%][A-Za-z0-9._~%-]{0,127}$/;
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
 function text(value) { return value == null ? '' : String(value).trim(); }
@@ -25,14 +27,14 @@ function unescapeHTML(value) {
     .replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code) || 0));
 }
 function stripTags(value) { return unescapeHTML(text(value).replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim(); }
-function absoluteURL(value) {
+function absoluteURL(value, site = SITES[0]) {
   const raw = unescapeHTML(value);
   if (!raw) return '';
   if (/^https?:\/\//i.test(raw)) return raw;
   if (raw.startsWith('//')) return 'https:' + raw;
-  return SITE + '/' + raw.replace(/^\.\//, '').replace(/^\//, '');
+  return site + '/' + raw.replace(/^\.\//, '').replace(/^\//, '');
 }
-function cover(candidate) { const url = absoluteURL(candidate); return url ? { url, headers: { Referer: SITE + '/' } } : undefined; }
+function cover(candidate, site = SITES[0]) { const url = absoluteURL(candidate, site); return url ? { url, headers: { Referer: site + '/' } } : undefined; }
 function mediaID(slug) { return 'missav:' + text(slug); }
 function parseMediaID(id) { const parts = text(id).split(':'); return parts[0] === 'missav' && SLUG.test(parts[1]) ? { slug: parts[1] } : null; }
 function episodeID(slug) { return mediaID(slug) + ':1'; }
@@ -41,7 +43,7 @@ function metaContent(html, property) {
   return unescapeHTML(re.exec(html)?.[1] || '');
 }
 
-function parseCards(html) {
+function parseCards(html, site = SITES[0]) {
   const out = [], seen = new Set();
   const re = /<div[^>]*class=["'][^"']*\bthumbnail\b[^"']*\bgroup\b[^"']*["'][^>]*>([\s\S]{0,2200}?)(?=<div[^>]*class=["'][^"']*\bthumbnail\b|\s*$)/gi;
   let match;
@@ -58,7 +60,7 @@ function parseCards(html) {
     const imageURL = firstText(/\bdata-src=["']([^"']+)["']/i.exec(image)?.[1], /\bsrc=["']([^"']+)["']/i.exec(image)?.[1]);
     const badge = stripTags(/<span[^>]*class=["'][^"']*absolute[^"']*["'][^>]*>([\s\S]{1,120}?)<\/span>/i.exec(block)?.[1]);
     seen.add(slug);
-    const item = { id: mediaID(slug), title: truncate(title, 256), type: 'video', category: '视频', description: '', cover: cover(imageURL) };
+    const item = { id: mediaID(slug), title: truncate(title, 256), type: 'video', category: '视频', description: '', cover: cover(imageURL, site) };
     if (badge) item.label = truncate(badge, 80);
     out.push(item);
   }
@@ -67,10 +69,10 @@ function parseCards(html) {
 
 function parseCategories(html) {
   const out = [], seen = new Set();
-  for (const match of html.matchAll(/href=["']\/?(?:dm\d+\/)?cn\/genres\/([a-z0-9][a-z0-9._-]{0,127})\/?["'][^>]*>([\s\S]{1,160}?)<\/a>/gi)) {
+  for (const match of html.matchAll(/href=["'](?:https?:\/\/[^"'\s]*?\/)?\/?(?:dm\d+\/)?cn\/genres\/([^"'\/?#]+)\/?["'][^>]*>([\s\S]{1,160}?)<\/a>/gi)) {
     const slug = match[1];
     const label = stripTags(match[2]);
-    if (!SLUG.test(slug) || seen.has(slug) || !label) continue;
+    if (!GENRE_SLUG.test(slug) || seen.has(slug) || !label || /^\d+\s*条影片$/.test(label)) continue;
     seen.add(slug);
     out.push({ id: slug, label: truncate(label, 60) });
   }
@@ -111,38 +113,55 @@ function extractMediaURL(html) {
   return '';
 }
 
-async function fetchText(hg, url, ctx) {
+async function fetchText(hg, url, ctx, site = SITES[0]) {
   cancelled(hg, ctx);
   const response = await hg.http.fetch({
-    url, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', Referer: SITE + '/' },
+    url, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', Referer: site + '/' },
     responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
   });
   if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'MissAV 请求失败', { details: { status: response.status } });
   return text(response.data);
 }
 
-async function detailPage(hg, slug, ctx) {
+async function detailPage(hg, slug, ctx, fetchPage) {
   if (!SLUG.test(slug)) pluginError(hg, 'INVALID_ARGUMENT', 'MissAV ID 无效');
-  const pageURL = SITE + '/cn/' + slug;
-  const html = await fetchText(hg, pageURL, ctx);
+  const { html, site } = await fetchPage('/cn/' + slug, ctx);
+  const pageURL = site + '/cn/' + slug;
   const title = firstText(metaContent(html, 'og:title'), stripTags(/<h1[^>]*>([\s\S]{1,400}?)<\/h1>/i.exec(html)?.[1]));
   if (!title) pluginError(hg, 'UPSTREAM_CHANGED', 'MissAV 详情缺少标题');
-  const tags = [...html.matchAll(/href=["']\/?(?:dm\d+\/)?cn\/genres\/[a-z0-9][a-z0-9._-]{0,127}\/?["'][^>]*>([\s\S]{1,160}?)<\/a>/gi)].map(match => stripTags(match[1])).filter(Boolean);
+  const tags = [...html.matchAll(/href=["'](?:https?:\/\/[^"'\s]*?\/)?\/?(?:dm\d+\/)?cn\/genres\/[^"'\/?#]+\/?["'][^>]*>([\s\S]{1,160}?)<\/a>/gi)].map(match => stripTags(match[1])).filter(label => label && !/^\d+\s*条影片$/.test(label));
   const item = {
     id: mediaID(slug), title: truncate(title, 256), type: 'video', category: tags[0] || '视频',
     description: truncate(metaContent(html, 'og:description'), 12000),
-    cover: cover(firstText(metaContent(html, 'og:image'), /<video[^>]*data-poster=["']([^"']+)["']/i.exec(html)?.[1]))
+    cover: cover(firstText(metaContent(html, 'og:image'), /<video[^>]*data-poster=["']([^"']+)["']/i.exec(html)?.[1]), site)
   };
   const date = metaContent(html, 'og:video:release_date');
   if (date) item.year = Number(/\d{4}/.exec(date)?.[1]) || undefined;
   if (tags.length) item.tags = tags.slice(0, 32).map(tag => truncate(tag, 60));
-  return { item, pageURL, html };
+  return { item, pageURL, html, site };
 }
 
 export default function createPlugin(hg) {
+  let activeSite = SITES[0];
+  async function fetchPage(path, ctx) {
+    const offset = Math.max(0, SITES.indexOf(activeSite));
+    let lastError = null;
+    for (let index = 0; index < SITES.length; index++) {
+      const site = SITES[(offset + index) % SITES.length];
+      try {
+        const html = await fetchText(hg, site + path, ctx, site);
+        activeSite = site;
+        return { html, site };
+      } catch (error) {
+        if (error && (error.code === 'CANCELLED' || error.code === 'INVALID_ARGUMENT')) throw error;
+        lastError = error;
+      }
+    }
+    pluginError(hg, 'UPSTREAM_ERROR', 'MissAV 请求失败', { details: { status: lastError && lastError.details && lastError.details.status } });
+  }
   async function listing(path, ctx) {
-    const html = await fetchText(hg, SITE + path, ctx);
-    return { items: parseCards(html), hasMore: lastPage(html) > (Number(/[?&]page=(\d+)/.exec(path)?.[1]) || 1) };
+    const { html, site } = await fetchPage(path, ctx);
+    return { items: parseCards(html, site), hasMore: lastPage(html) > (Number(/[?&]page=(\d+)/.exec(path)?.[1]) || 1) };
   }
 
   return {
@@ -151,7 +170,7 @@ export default function createPlugin(hg) {
         const sections = [];
         const fresh = await listing('/cn/new?page=1', ctx);
         if (fresh.items.length) sections.push({ id: 'new', title: '最新', layout: 'row', imageAspect: 'landscape', items: fresh.items });
-        const html = await fetchText(hg, SITE + '/cn/genres', ctx);
+        const { html } = await fetchPage('/cn/genres', ctx);
         const categories = parseCategories(html).slice(0, 4);
         for (const category of categories) {
           const result = await listing('/cn/genres/' + encodeURIComponent(category.id) + '?page=1', ctx);
@@ -162,14 +181,14 @@ export default function createPlugin(hg) {
     },
     catalog: {
       async getCategories(ctx) {
-        const html = await fetchText(hg, SITE + '/cn/genres', ctx);
+        const { html } = await fetchPage('/cn/genres', ctx);
         return parseCategories(html);
       },
       async list({ categoryId, cursor }, ctx) {
         let state = {};
         if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
         const page = Number.isInteger(state.page) && state.page > 0 ? state.page : 1;
-        const category = categoryId && SLUG.test(categoryId) ? categoryId : '';
+        const category = categoryId && GENRE_SLUG.test(categoryId) ? categoryId : '';
         const path = page === 1
           ? '/cn/' + (category ? 'genres/' + encodeURIComponent(category) : 'new') + '?page=1'
           : '/cn/' + (category ? 'genres/' + encodeURIComponent(category) : 'new') + '?page=' + page;
@@ -192,13 +211,13 @@ export default function createPlugin(hg) {
       async getDetail({ id }, ctx) {
         const parsed = parseMediaID(id);
         if (!parsed) pluginError(hg, 'INVALID_ARGUMENT', 'MissAV ID 无效');
-        const { item } = await detailPage(hg, parsed.slug, ctx);
+        const { item } = await detailPage(hg, parsed.slug, ctx, fetchPage);
         return { ...item, playlists: [{ id: 'main', episodes: [{ id: episodeID(parsed.slug), index: 1, title: '正片' }] }] };
       },
       async resolvePlayback({ episodeId }, ctx) {
         const parsed = parseMediaID(episodeId);
         if (!parsed) pluginError(hg, 'INVALID_ARGUMENT', 'MissAV 分集 ID 无效');
-        const { pageURL, html } = await detailPage(hg, parsed.slug, ctx);
+        const { pageURL, html } = await detailPage(hg, parsed.slug, ctx, fetchPage);
         const url = extractMediaURL(html);
         if (!url) pluginError(hg, 'UPSTREAM_CHANGED', 'MissAV 未找到播放地址');
         return { streams: [{ url, format: 'hls', headers: { Referer: pageURL, 'User-Agent': UA } }], servers: [{ id: 'main', label: '默认线路' }] };
@@ -206,7 +225,7 @@ export default function createPlugin(hg) {
       matchUrl({ url }) {
         try {
           const parsed = new URL(url);
-          if (!['missav.live', 'www.missav.live'].includes(parsed.hostname)) return null;
+          if (!HOSTS.has(parsed.hostname)) return null;
           const match = /^\/(?:dm\d+\/)?cn\/([a-z0-9][a-z0-9._-]{0,127})\/?$/i.exec(parsed.pathname);
           const slug = match?.[1];
           return slug && SLUG.test(slug) && !/^genres$/.test(slug) && !/^(?:new|search)$/.test(slug) ? { mediaId: mediaID(slug) } : null;

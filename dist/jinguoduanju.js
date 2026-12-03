@@ -1,8 +1,8 @@
 globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));
 export const meta = {
   id: 'zhenguojian.jinguoduanju',
-  name: '真果鑑·禁果短剧',
-  version: '0.3.0',
+  name: '禁果短剧',
+  version: '0.4.0',
   protocol: 1,
   kind: 'source',
   description: '禁果短剧站源移植',
@@ -21,6 +21,16 @@ const HEAT_CATEGORY = 'heat';
 const CATS = [{ id: HOME_CATEGORY, label: '推荐' }, { id: HEAT_CATEGORY, label: '热度' }];
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
+function unwrap(value) {
+  let current = value;
+  for (let depth = 0; depth < 4; depth++) {
+    const row = object(current);
+    if ('value' in row && typeof row.value === 'object') { current = row.value; continue; }
+    if ('v' in row && firstText(row.t)) { current = row.v; continue; }
+    break;
+  }
+  return current;
+}
 function text(value) { return value == null ? '' : String(value).trim(); }
 function firstText(...values) { for (const value of values) { const out = text(value); if (out) return out; } return ''; }
 function truncate(value, limit) { const chars = [...text(value)]; return chars.length > limit ? chars.slice(0, limit).join('') : chars.join(''); }
@@ -101,15 +111,15 @@ function newDeviceID(hg) {
 
 export default function createPlugin(hg) {
   async function baseURL() {
-    const saved = text(await hg.storage.get('guoapp.jinguoduanju.base'));
+    const saved = text(unwrap(await hg.storage.get('guoapp.jinguoduanju.base')));
     return BASES.includes(saved) ? saved : BASES[0];
   }
   async function ensureToken(ctx, force) {
     if (!force) {
-      const cached = text(await hg.storage.get('guoapp.jinguoduanju.token'));
+      const cached = text(unwrap(await hg.storage.get('guoapp.jinguoduanju.token')));
       if (cached) return cached;
     }
-    let deviceId = text(await hg.storage.get('guoapp.jinguoduanju.device'));
+    let deviceId = text(unwrap(await hg.storage.get('guoapp.jinguoduanju.device')));
     if (!deviceId) { deviceId = newDeviceID(hg); await hg.storage.set('guoapp.jinguoduanju.device', deviceId); }
     const body = JSON.stringify({ attributionToken: '', channelCode: '', deviceId: 'h5:' + deviceId });
     for (const base of BASES) {
@@ -160,7 +170,7 @@ export default function createPlugin(hg) {
 
   async function listing(category, query, ctx) {
     const key = 'guoapp.jinguoduanju.listing.' + category + '.' + query;
-    let cached = await hg.storage.get(key);
+    let cached = unwrap(await hg.storage.get(key));
     if (cached && typeof cached.at === 'number' && Date.now() - cached.at < LISTING_TTL_MS && Array.isArray(cached.items)) return cached.items;
     const decoded = await api('/dramas', catalogQuery(category, query), ctx);
     const items = [];

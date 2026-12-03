@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.tiantian',
   name: '天天影视',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: '天天影视 App 接口：分类、搜索、详情与播放。上游为 HTTP，请求带 MD5 签名。',
   author: 'CoderL98/hghub-plugins (adapted)',

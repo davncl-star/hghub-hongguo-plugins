@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.saohuo',
   name: '烧火电影',
-  version: '0.3.0',
+  version: '0.4.0',
   protocol: 1,
   description: '烧火电影：分类、搜索、多线路详情与 iframe 解析播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
