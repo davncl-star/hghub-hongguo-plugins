@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.guipian',
   name: '鬼片網',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   kind: 'source',
   description: '鬼片網：恐怖片、国产剧、动漫，多线路分集与播放解析',

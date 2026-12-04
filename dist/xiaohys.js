@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.xiaohys',
   name: '小红影视',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   description: '小红影视：DS 列表接口、详情多线路与 AES 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',

@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.tiantian',
   name: '天天影视',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   description: '天天影视 App 接口：分类、搜索、详情与播放。上游为 HTTP，请求带 MD5 签名。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -54,18 +54,27 @@ export default function (hg) {
   }
 
   async function post(path, extra, ctx, label) {
-    const res = await hg.http.fetch({
-      url: origin() + path,
-      method: 'POST',
-      headers: {
-        'User-Agent': UA,
-        cookie: 'PHPSESSID=eebef1362fc5312a330b700fc4fafbd0',
-      },
-      body: { form: signForm(extra) },
-      responseType: 'json',
-      timeoutMs: 15000,
-      signal: ctx && ctx.signal,
-    });
+    let res;
+    try {
+      res = await hg.http.fetch({
+        url: origin() + path,
+        method: 'POST',
+        headers: {
+          'User-Agent': UA,
+          cookie: 'PHPSESSID=eebef1362fc5312a330b700fc4fafbd0',
+        },
+        body: { form: signForm(extra) },
+        responseType: 'json',
+        timeoutMs: 15000,
+        signal: ctx && ctx.signal,
+      });
+    } catch (error) {
+      const detail = String(error && error.message || error || '');
+      if (/DNS|解析|ENOTFOUND|EAI_AGAIN/i.test(detail)) {
+        fail('NETWORK', '天天影視源站 op.ysdqjs.cn DNS 解析失敗；目前無可用備用域名，請稍後重試或切換其他線路', { retryable: true, details: { message: detail } });
+      }
+      throw error;
+    }
     if (!res.ok) fail('UPSTREAM_ERROR', (label || '接口') + '暂时不可用（HTTP ' + res.status + '）');
     if (!res.data || typeof res.data !== 'object') fail('UPSTREAM_CHANGED', (label || '接口') + '返回结构已变化');
     return res.data;

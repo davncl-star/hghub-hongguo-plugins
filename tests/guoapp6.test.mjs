@@ -47,7 +47,7 @@ test('六個名稱空間都能 import 且 meta 符合合約', () => {
     const meta = METAS[id];
     assert.equal(meta.id, 'zhenguojian.' + id);
     assert.equal(meta.protocol, 1);
-    assert.equal(meta.version, '0.4.0');
+    assert.equal(meta.version, '0.5.0');
     assert.equal(meta.kind, 'source');
   }
 });

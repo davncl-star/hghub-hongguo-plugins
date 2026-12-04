@@ -228,3 +228,12 @@ v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真�
 - `scripts/smoke-all.mjs`：48 個插件全部 import=ok；36 源非空目錄。
 - 封面 proxy：beabox、chaoliu、missav、guanguo、huangdou、maoguo、piguo 皆回真實圖片 magic。
 - 仍受限：qingkong DNS 抖動、anfuns/jdys 广告跳轉、aowu/hjkk/tiantian DNS、duanjutt 空列表、saohuo 522、xiaohys 429、yeguo 404、huaguo 不穩定、maoguo 代理Timeout。
+
+## 9. v0.5.0 變更（2026-12-04）
+
+- 依使用者要求移除 anfuns／aowu／duanjutt／hjkk 四源；總數 48 → 44。
+- Hanime1（hanime）：上游 Cloudflare 403/5xx 時 getCategories 改回 FALLBACK_TABS，不再只回單一「首页」；selector 增加多組候選。catalog.list 仍照樣上報真實錯誤。
+- 筆盒（beabox）：getCategories 抓 /configs 失敗或無 tags 時改抓 /vod/latest 的 vodClass 推導分類；仍失敗才回 UPSTREAM_ERROR 附 details.reason。api 呼叫約定 api(route, ctx, params, body) 已核對正確。
+- 燒火電影（saohuo）：HTTP 522 回明確 Cloudflare 逾時診斷並標 retryable；上游仍不可用。
+- 天天影視（tiantian）：DNS 失敗回明確診斷；op.ysdqjs.cn 無法解析且無真實備用域名，未改 http→https 假裝修復。
+- 本版只有 unit test（76/76）與合約（44/44）驗證；dev_host.exe 不在可見路徑，真上游煙測未重跑。詳見 `FIXES-v050.md`。

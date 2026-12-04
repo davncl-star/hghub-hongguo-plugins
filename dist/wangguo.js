@@ -6,7 +6,7 @@ export const meta = {
   id: 'zhenguojian.wangguo',
   title: '网果',
   name: '网果',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   kind: 'source',
   description: '网果：短劇 maccms 網頁站源',

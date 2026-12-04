@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.saohuo',
   name: '烧火电影',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   description: '烧火电影：分类、搜索、多线路详情与 iframe 解析播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -48,7 +48,10 @@ export default function (hg) {
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
     });
-    if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
+    if (!res.ok) {
+      if (res.status === 522) fail('UPSTREAM_ERROR', '烧火电影上游連線逾時（HTTP 522，Cloudflare）；請稍後重試或切換備用入口', { retryable: true });
+      fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
+    }
     return res.data;
   }
 

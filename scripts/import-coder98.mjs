@@ -9,9 +9,9 @@ const pkg = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
 const version = pkg.version;
 
 const names = {
-  '4kav': '4kav', anfuns: '動漫', aowu: 'aowu', apple: '小蘋果',
-  avtoday: 'AVToday', duanjutt: '短劇TT', hanime: 'Hanime1', hdmoli: 'hdmoli',
-  hjkk: '韓劇看看', hkdoll: 'HKDoll', huangguo: '黃果AI', jdys: 'jdys',
+  '4kav': '4kav', apple: '小蘋果',
+  avtoday: 'AVToday', hanime: 'Hanime1', hdmoli: 'hdmoli',
+  hkdoll: 'HKDoll', huangguo: '黃果AI', jdys: 'jdys',
   jpyy: '金牌影視', madou: '麻豆', pornhub: 'Pornhub', saohuo: '燒火電影',
   tiantian: '天天影視', wwgz: '農民影視', xhamster: 'xHamster',
   xiaohys: 'xiaohys', xingya: '芽果'

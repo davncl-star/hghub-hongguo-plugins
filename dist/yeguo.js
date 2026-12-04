@@ -5,7 +5,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.yeguo',
   name: '野果',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   kind: 'source',
   description: '野果短劇：分類、劇集與播放來源',

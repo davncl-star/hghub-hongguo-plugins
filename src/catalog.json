@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.5.0",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -38,20 +38,6 @@
       "dist": "4kav.js"
     },
     {
-      "id": "zhenguojian.anfuns",
-      "name": "動漫",
-      "source": "coder98",
-      "file": "src/coder98/anfuns.js",
-      "dist": "anfuns.js"
-    },
-    {
-      "id": "zhenguojian.aowu",
-      "name": "aowu",
-      "source": "coder98",
-      "file": "src/coder98/aowu.js",
-      "dist": "aowu.js"
-    },
-    {
       "id": "zhenguojian.apple",
       "name": "小蘋果",
       "source": "coder98",
@@ -67,13 +53,6 @@
       "mature": true
     },
     {
-      "id": "zhenguojian.duanjutt",
-      "name": "短劇TT",
-      "source": "coder98",
-      "file": "src/coder98/duanjutt.js",
-      "dist": "duanjutt.js"
-    },
-    {
       "id": "zhenguojian.hanime",
       "name": "Hanime1",
       "source": "coder98",
@@ -87,13 +66,6 @@
       "source": "coder98",
       "file": "src/coder98/hdmoli.js",
       "dist": "hdmoli.js"
-    },
-    {
-      "id": "zhenguojian.hjkk",
-      "name": "韓劇看看",
-      "source": "coder98",
-      "file": "src/coder98/hjkk.js",
-      "dist": "hjkk.js"
     },
     {
       "id": "zhenguojian.hkdoll",

@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.xingya',
   name: '星芽短剧',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   description: '星芽短剧 App 接口：分类、搜索、详情与直链播放。登录令牌保存在插件存储中。',
   author: 'CoderL98/hghub-plugins (adapted)',

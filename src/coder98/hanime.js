@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.hanime',
   name: 'Hanime1',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   description: 'Hanime1：分类、搜索、详情与直链播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -88,19 +88,40 @@ export default function (hg) {
     return items;
   }
 
+  const FALLBACK_TABS = [
+    { id: '/search?genre=Motion%20Anime', label: 'Motion Anime' },
+    { id: '/search?genre=%E9%87%8C%E7%95%AA', label: '里番' },
+    { id: '/search?genre=3D', label: '3D' },
+    { id: '/search?genre=VR', label: 'VR' },
+  ];
+
   async function loadTabs(ctx) {
-    const html = await fetchHtml(origin() + '/', ctx);
+    let html;
+    try {
+      html = await fetchHtml(origin() + '/', ctx);
+    } catch (error) {
+      // 上游 Cloudflare 403/5xx 時仍提供可用的分類入口；列表請求會如實上報錯誤。
+      return FALLBACK_TABS.map((tab) => ({ id: absUrl(tab.id), label: tab.label }));
+    }
     const doc = hg.html.parse(html);
-    const links = doc.select('#main-nav-home > a.nav-item');
+    const selectors = ['#main-nav-home > a.nav-item', 'nav a.nav-item', '#main-nav a', 'header nav a'];
+    let links = [];
+    for (const selector of selectors) {
+      links = doc.select(selector);
+      if (links.length) break;
+    }
     const items = [];
     for (let i = 0; i < links.length; i++) {
       const name = links[i].text().trim();
       const href = links[i].attr('href');
       if (!name || !href) continue;
       if (name.indexOf('新番預告') >= 0 || name.indexOf('H漫畫') >= 0) continue;
-      items.push({ id: absUrl(href), label: name });
+      const id = absUrl(href);
+      if (items.some((item) => item.id === id)) continue;
+      items.push({ id, label: name });
     }
-    return items.length ? items : [{ id: origin() + '/', label: '首页' }];
+    if (!items.length) return FALLBACK_TABS.map((tab) => ({ id: absUrl(tab.id), label: tab.label }));
+    return items;
   }
 
   function guessFormat(url) {

@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.guanguo',
   name: '觀果',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   kind: 'source',
   description: '觀果（围观）短劇：POST 目錄搜尋、詳情分集與播放',

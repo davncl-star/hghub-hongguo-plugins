@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',

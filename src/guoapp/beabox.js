@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.4.0',
+  version: '0.5.0',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
@@ -245,12 +245,36 @@ export default function createPlugin(hg) {
     },
     catalog: {
       async getCategories(ctx) {
+        let configError = '';
         try {
           const config = object(await api('/configs', ctx, { platformType: 'h5' }));
-          const tags = String(firstText(config.home_tags, config.homeTags)).split(/[,，]/).map(tag => tag.trim()).filter(Boolean).slice(0, 24);
-          if (tags.length) categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
-        } catch { /* 上游短暫失敗時沿用快取 */ }
-        return categoryCache.filter(category => category.id).map(category => ({ ...category }));
+          const tags = String(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 24);
+          if (tags.length) {
+            categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+            return categoryCache.map(category => ({ ...category }));
+          }
+          configError = '/configs 沒有回 tags';
+        } catch (error) {
+          configError = String(error && error.message || error || '');
+        }
+        // /configs 失效時，從最新列表的 vodClass 推導標籤，避免分類頁只剩「全部」。
+        try {
+          const data = await api('/vod/latest', ctx, { page: '1', limit: '20' });
+          const tags = [];
+          for (const row of rowsOf(data)) {
+            for (const tag of String(firstText(row.vodClass, row.class, row.tags)).split(/[,，、]/)) {
+              const clean = tag.trim();
+              if (clean && !tags.includes(clean)) tags.push(clean);
+            }
+            if (tags.length >= 24) break;
+          }
+          if (tags.length) {
+            categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+            return categoryCache.map(category => ({ ...category }));
+          }
+        } catch { /* 保留既有快取 */ }
+        if (categoryCache.length > 1) return categoryCache.map(category => ({ ...category }));
+        pluginError(hg, 'UPSTREAM_ERROR', '笔盒標籤分類讀取失敗', { details: { reason: configError } });
       },
       async list({ categoryId, cursor }, ctx) {
         let state = {};

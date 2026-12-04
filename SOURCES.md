@@ -1,6 +1,6 @@
 # HGhub 插件集收錄來源
 
-版本：v0.4.0。移植規則（使用者 2026-12-02 指示）：
+版本：v0.5.0。移植規則（使用者 2026-12-02 指示）：
 
 1. 黃果相關使用 CoderL98 版本；黃果視頻與黃果舊版暫緩。
 2. 限制級來源照樣加入。
@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（既有 4 + 新增 44 = 48）
+## 來源清單（既有 4 + 新增 40 = 44）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -21,14 +21,10 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.agedm | AGE動漫 | AGE | |
 | zhenguojian.cg51 | 51吃瓜 | 51cg | |
 | zhenguojian.4kav | 4kav | CoderL98 | ✓ |
-| zhenguojian.anfuns | 動漫 | CoderL98 | |
-| zhenguojian.aowu | aowu | CoderL98 | |
 | zhenguojian.apple | 小蘋果 | CoderL98 | |
 | zhenguojian.avtoday | AVToday | CoderL98 | ✓ |
-| zhenguojian.duanjutt | 短劇TT | CoderL98 | |
 | zhenguojian.hanime | Hanime1 | CoderL98 | ✓ |
 | zhenguojian.hdmoli | hdmoli | CoderL98 | |
-| zhenguojian.hjkk | 韓劇看看 | CoderL98 | |
 | zhenguojian.hkdoll | HKDoll | CoderL98 | ✓ |
 | zhenguojian.huangguo | 黃果AI | CoderL98 | ✓ |
 | zhenguojian.jdys | jdys | CoderL98 | |
@@ -74,14 +70,15 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 - 真實宿主 QuickJS：`HGHUB_DEV_HOST=<dev_host.exe> node scripts/smoke-all.mjs [id...]`
 - Android 實機：插件放 `/sdcard/Android/data/com.hghub.player/files/hghub-hongguo/`，再從插件中心「選擇插件文件」逐檔导入；manifest 預覽只更新 index.json，不會取代已匯入的 plugin.js，更新時需 run-as 覆蓋 hpp/<plugin id>/plugin.js。
 
-## v0.4.0 驗證結果（2026-12-04）
+## v0.5.0 驗證結果（2026-12-04）
 
-- `node --test tests/*.test.mjs`：80/80 pass。
-- `node scripts/check-plugin.mjs`：48/48 contract check passed，exit 0。
-- `scripts/smoke-all.mjs`（dev_host 真上游）：48 個插件全部 import=ok；36 個來源取得非空目錄，其餘為已知上游限制或 Timeout。
-- 四源修復 smoke：beabox cats=25 items=20、chaoliu cats=10 items=24、jinguoduanju cats=29 items=24、missav cats=37 items=10。
-- 封面 proxy 探測：beabox／chaoliu／missav／guanguo／huangdou／maoguo／piguo 均回真實圖片 magic。
-- 完整根因、修復與證據見 `FIXES-v040.md`，問題索引見 `TROUBLESHOOTING.md` 第 8 節。
+- `node --test tests/*.test.mjs`：76/76 pass。
+- `node scripts/check-plugin.mjs`：44/44 contract check passed，exit 0。
+- v0.4.0 `scripts/smoke-all.mjs`（dev_host 真上游）：48 個插件全部 import=ok；36 個來源取得非空目錄，其餘為已知上游限制或 Timeout。
+- v0.4.0 四源修復 smoke：beabox cats=25 items=20、chaoliu cats=10 items=24、jinguoduanju cats=29 items=24、missav cats=37 items=10。
+- v0.4.0 封面 proxy 探測：beabox／chaoliu／missav／guanguo／huangdou／maoguo／piguo 均回真實圖片 magic。
+- v0.4.0 完整根因、修復與證據見 `FIXES-v040.md`，問題索引見 `TROUBLESHOOTING.md` 第 8 節。
+- v0.5.0 源碼修復（hanime 分類 fallback、beabox 標籤 fallback、saohuo 522 診斷、tiantian DNS 診斷）只有 unit test 與合約驗證；dev_host.exe 不在可見路徑，未重跑真上游煙測。
 
 ## v0.3.0 的「16 個未通過」現況（2026-12-02 → 2026-12-04）
 
@@ -96,13 +93,13 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | maoguo | 官方 API 验签失败 44010120 | 修復：官方驗簽失敗時降級公開代理 api.suyanw.cn。verify-run4 cats=1 items=10，封面 200 image/jpeg；代理為依賴風險。 |
 | guanguo | 上游回空 | 修復：有效 subject 改為 全部／都市／重生／愛情，id 放寬到 32 位數字。verify-run4 cats=4 items=30，封面 200。 |
 | piguo | HTTP 496 PoW 挑戰 | 修復：CDNLah 指紋＋nonce PoW，純數字 href 與 img alt 標題。verify-run4 cats=9 items=48，封面 200 image/avif。 |
-| anfuns | 驗證／跳轉 | 上游 302 到第三方 click-v4.junimedclk.com；插件明確回非重試 `UPSTREAM_ERROR`，非插件邏輯缺陷。 |
+| anfuns | 驗證／跳轉 | v0.5.0 依使用者要求刪除，不再收錄。 |
 | jdys | 驗證／跳轉 | 上游 302 到第三方 click-v4.plarclck.com；插件明確回非重試 `UPSTREAM_ERROR`，非插件邏輯缺陷。 |
-| aowu | DNS／連線 | 三個域名 ENOTFOUND；插件回 `NETWORK` 並提示備用入口 www.aowudm.com、www.moefun.net。 |
-| hjkk | DNS／連線 | hanjukankan.com ECONNREFUSED；插件回 `NETWORK` 並提示備用入口 www.hanjukan.com。 |
-| tiantian | DNS／連線 | DNS 解析失敗；插件回 `NETWORK`，屬上游線路問題。 |
-| duanjutt | 上游回空 | 所有抽樣分類空列表；插件如實回錯，待上游格式恢復。 |
-| saohuo | HTTP 522 | 上游暫時不可用；插件回 `UPSTREAM_ERROR`。 |
+| aowu | DNS／連線 | v0.5.0 依使用者要求刪除，不再收錄。 |
+| hjkk | DNS／連線 | v0.5.0 依使用者要求刪除，不再收錄。 |
+| tiantian | DNS／連線 | v0.5.0 加明確 DNS 診斷；op.ysdqjs.cn 仍無法解析，無真實備用域名，不偽造。 |
+| duanjutt（短劇天堂） | 上游回空 | v0.5.0 依使用者要求刪除，不再收錄。 |
+| saohuo | HTTP 522 | v0.5.0 回明確 522/Cloudflare 診斷並標 retryable；上游仍不可用。 |
 | xiaohys | 302 非 JSON | 上游回 302 且內容非合法 JSON；插件回 `UPSTREAM_CHANGED`，非重試。 |
 | yeguo | HTTP 404 | 上游介面不可用；插件回 `UPSTREAM_ERROR`，非重試。 |
 
@@ -113,9 +110,9 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | 來源 | 結果 | 性質 |
 | --- | --- | --- |
 | qingkong | NETWORK DNS 解析失敗 | 該時段 DNS 抖動；先前 MI 8 已實機驗證登入與播放。 |
-| anfuns / jdys | 第三方廣告驗證 302 | 非重試上游錯誤，插件已明確回報。 |
-| aowu / hjkk / tiantian | DNS／連線失敗 | 已提示備用入口。 |
-| duanjutt | 所有抽樣分類空列表 | 上游格式或內容為空。 |
+| jdys | 第三方廣告驗證 302 | 非重試上游錯誤，插件已明確回報。 |
+| tiantian | DNS／連線失敗 | op.ysdqjs.cn 無法解析；無真實備用域名。aowu/hjkk 已於 v0.5.0 刪除。 |
+
 | saohuo | HTTP 522 | 上游暫時不可用。 |
 | xiaohys | HTTP 429／302，非合法 JSON | 上游限流／跳轉。 |
 | yeguo | HTTP 404 | 上游介面不可用。 |
