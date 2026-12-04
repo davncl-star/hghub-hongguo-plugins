@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const catalog = JSON.parse(await readFile(resolve(root, 'src/catalog.json'), 'utf8'));
 const vendor = await readFile(resolve(root, 'vendor/thl-sign.js'), 'utf8');
+const cacheHelper = await readFile(resolve(root, 'src/_shared/cache.js'), 'utf8')
+  .then(source => source.replace(/^export\s+/gm, '').replace(/\bexport\s*\{[^}]*\}\s*;?/g, ''));
 const signer = vendor.replace('module.exports = { sign };', 'return { sign, app: portableSign.app };');
 const prelude = 'globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));\n';
 await mkdir(resolve(root, 'dist'), { recursive: true });
@@ -15,16 +17,19 @@ const manifest = {
 };
 for (const entry of catalog.plugins) {
   const source = await readFile(resolve(root, entry.file), 'utf8');
-  let bundle = prelude;
+  // 單檔外掛不能有 ESM import：移除 helper import，改為直接內嵌 helper 原始碼。
+  const sourceNoImport = source.replace(/^import\s*\{[^}]*\}\s*from\s*['"]\.{1,2}\/_shared\/cache\.js['"];?\s*$/gm, '');
+  if (/\bimport\s/.test(sourceNoImport)) throw new Error('bundle 仍有未移除的 ESM import: ' + entry.dist);
+  let bundle = prelude + cacheHelper + '\n';
   if (entry.special === 'hongguo') {
     bundle += 'globalThis.__hghubHongguoSigner = (() => {\n' + signer + '\n})();\n';
   }
-  bundle += source;
+  bundle += sourceNoImport;
   await writeFile(resolve(root, 'dist', entry.dist), bundle);
   manifest.plugins.push({ id: entry.id, name: entry.name, version: catalog.version, url: entry.dist });
   console.log('Built dist/' + entry.dist + ' (' + Buffer.byteLength(bundle) + ' bytes)');
 }
-const docs = ['README.md','LICENSE','NOTICE.md','HOST-PATCH.md','ANDROID-BUILD.md','ANDROID-ACCEPTANCE.md','QINGKONG-TEST.md','LOGIN-AND-AGEDM.md','FIXES-v013.md','LOGIN-FIX.md','PLAYBACK-FIX.md','AGEDM-HLS.md','CG51.md','TROUBLESHOOTING.md','SOURCES.md','FIXES-v040.md','FIXES-v050.md','FIXES-v060.md','FIXES-v061.md', 'FIXES-v062.md', 'FIXES-v063.md'];
+const docs = ['README.md','LICENSE','NOTICE.md','HOST-PATCH.md','ANDROID-BUILD.md','ANDROID-ACCEPTANCE.md','QINGKONG-TEST.md','LOGIN-AND-AGEDM.md','FIXES-v013.md','LOGIN-FIX.md','PLAYBACK-FIX.md','AGEDM-HLS.md','CG51.md','TROUBLESHOOTING.md','SOURCES.md','FIXES-v040.md','FIXES-v050.md','FIXES-v060.md','FIXES-v061.md', 'FIXES-v062.md', 'FIXES-v063.md', 'FIXES-v064-cache.md'];
 for (const file of docs) await copyFile(resolve(root, file), resolve(root, 'dist', file));
 await mkdir(resolve(root, 'dist/host-patch'), { recursive: true });
 await copyFile(resolve(root, 'host-patch/hghub-cenc.patch'), resolve(root, 'dist/host-patch/hghub-cenc.patch'));

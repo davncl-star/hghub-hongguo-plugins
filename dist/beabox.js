@@ -1,8 +1,129 @@
 globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));
+// src/_shared/cache.js — 單檔外掛共用的輕量快取層（由 scripts/build.mjs 內嵌）
+// 純函式模組：不 import、不相依 host 以外的全域。
+function createCache(hg, namespace, options = {}) {
+  const clock = typeof options.now === 'function' ? options.now : () => Date.now();
+  const prefix = String(namespace || 'cache') + '.';
+  const memory = new Map();
+  const inflight = new Map();
+  const defaultTtlSec = options.ttlSec || 3600;
+
+  function keyOf(key) { return prefix + (key === '' ? '' : String(key)); }
+
+  function decode(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    let current = raw;
+    for (let depth = 0; depth < 4; depth++) {
+      if (typeof current.at === 'number' && 'v' in current) return current;
+      const row = current && typeof current === 'object' ? current : {};
+      if ('value' in row && typeof row.value === 'object') { current = row.value; continue; }
+      if ('v' in row && typeof row.v === 'object' && current.at == null) { current = row.v; continue; }
+      return null;
+    }
+    return null;
+  }
+
+  async function readStorage(key) {
+    try {
+      const raw = await hg.storage.get(keyOf(key));
+      const record = decode(raw);
+      if (record) return record;
+      // 相容既有 {t,v} / {value} 外包裝：轉成 helper 內部格式。at=0 表示舊值已過期可 SWR 更新。
+      let current = raw;
+      for (let depth = 0; depth < 4; depth++) {
+        if (current && typeof current === 'object' && 'at' in current && 'v' in current) return { v: current.v, at: Number(current.at) };
+        const row = current && typeof current === 'object' ? current : {};
+        if ('value' in row && typeof row.value === 'object') { current = row.value; continue; }
+        if ('v' in row && row.t != null) return { v: row.v, at: 0 };
+        break;
+      }
+      return null;
+    } catch { return null; }
+  }
+
+  async function writeStorage(key, value, ttlSec) {
+    const record = { v: value, at: clock() };
+    memory.set(key, record);
+    try { await hg.storage.set(keyOf(key), record, { ttlSec: ttlSec || defaultTtlSec }); } catch {}
+    return record;
+  }
+
+  // loader: () => Promise<value>。SWR：過期先回，背景更新。
+  async function get(key, loader, settings = {}) {
+    const maxAgeMs = settings.maxAgeMs == null ? (options.maxAgeMs || 300000) : settings.maxAgeMs;
+    const swrMs = settings.swrMs == null ? (options.swrMs || 86400000) : settings.swrMs;
+    const ttlSec = settings.ttlSec || defaultTtlSec;
+    const now = clock();
+    const cached = decode(memory.get(key)) || await readStorage(key);
+    const currentAt = cached ? cached.at : now;
+    if (cached && Number.isFinite(cached.at)) {
+      // 舊格式 {t,v} 沒有時間戳，相容既有行為：直接使用其值。
+      if (cached.at === 0) return { value: cached.v, stale: false, refreshing: false };
+      const age = now - (Number.isFinite(currentAt) ? currentAt : cached.at);
+      if (age >= 0 && age < maxAgeMs) return { value: cached.v, stale: false, refreshing: false };
+      if (age >= 0 && age < swrMs) {
+        // 背景更新：不阻塞回傳；同一 key 同時只跑一個 refresh。
+        if (!inflight.has(key)) {
+          const task = Promise.resolve().then(loader).then(value => writeStorage(key, value, ttlSec)).catch(() => null).finally(() => { inflight.delete(key); });
+          inflight.set(key, task);
+        }
+        return { value: cached.v, stale: true, refreshing: true };
+      }
+    }
+    // 沒快取或已超過 SWR 視窗：阻塞等待。
+    if (inflight.has(key)) {
+      const fresh = await inflight.get(key);
+      if (fresh) return { value: fresh.v, stale: false, refreshing: false };
+    }
+    const value = await loader();
+    const record = await writeStorage(key, value, ttlSec);
+    return { value: record.v, stale: false, refreshing: false };
+  }
+
+  async function set(key, value, ttlSec) {
+    const record = await writeStorage(key, value, ttlSec);
+    return record.v;
+  }
+
+  async function invalidate(key) {
+    memory.delete(key);
+    inflight.delete(key);
+    try { await hg.storage.delete(keyOf(key)); } catch {}
+  }
+
+  async function invalidatePrefix(prefixOnly) {
+    const p = prefix + String(prefixOnly || '');
+    for (const key of [...memory.keys()]) if (key.startsWith(prefixOnly || '')) memory.delete(key);
+    try {
+      const keys = typeof hg.storage.keys === 'function' ? await hg.storage.keys(p) : [];
+      await Promise.all(keys.map(key => hg.storage.delete(key).catch(() => {})));
+    } catch {}
+  }
+
+  return { get, set, invalidate, invalidatePrefix, keyOf };
+}
+
+// 一般封面 ImageRef 穩定性：把 URL 標準化，禁止時戳／亂數 query 破壞 host 變換快取鍵。
+function stableImageRef(url, headers) {
+  const raw = String(url == null ? '' : url).trim();
+  if (!raw) return '';
+  if (/^data:/i.test(raw)) return raw; // data URI 本身穩定
+  const parsed = /^https?:\/\//i.test(raw) ? raw : null;
+  if (!parsed) return raw; // 相對路徑由 host 解析，不改動
+  try {
+    const u = new URL(parsed);
+    // 移除常見破壞快取的追蹤參數；保留其餘查詢（可能是簽章／資源 ID）。
+    for (const key of ['t', '_t', 'ts', '_ts', 'timestamp', 'rand', 'random', 'nonce']) u.searchParams.delete(key);
+    u.hash = '';
+    return u.toString();
+  } catch { return raw; }
+}
+
+
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
@@ -141,20 +262,20 @@ function entriesOf(row) {
 }
 
 export default function createPlugin(hg) {
-  let categoryCache = [{ id: 'all', label: '全部' }];
-  let categoryCachedAt = 0;
+  const siteCache = createCache(hg, SITE_KEY, { ttlSec: 86400 * 365, maxAgeMs: 86400000 * 365, swrMs: 0 });
+  const categoryCacheStore = createCache(hg, 'guoapp.beabox.categories', { ttlSec: 1800, maxAgeMs: CATEGORY_TTL_MS, swrMs: 0 });
   let activeSite = '';
   let savedSitePromise = null;
 
   function savedSite() {
-    if (!savedSitePromise) savedSitePromise = Promise.resolve(hg.storage.get(SITE_KEY)).then(value => text(unwrap(value))).catch(() => '');
+    if (!savedSitePromise) savedSitePromise = siteCache.get('site', async () => '', { maxAgeMs: 86400000 * 365, swrMs: 0 }).then(hit => text(unwrap(hit.value))).catch(() => '');
     return savedSitePromise;
   }
 
   function rememberSite(site) {
     if (!validSite(site) || activeSite === site) return;
     activeSite = site;
-    try { void Promise.resolve(hg.storage.set(SITE_KEY, site)).catch(() => {}); } catch {}
+    void siteCache.set('site', site, 86400 * 365).catch(() => {});
   }
 
   async function fetchRaw(url, ctx, method, body) {
@@ -310,38 +431,33 @@ export default function createPlugin(hg) {
     },
     catalog: {
       async getCategories(ctx) {
-        if (categoryCache.length > 1 && Date.now() - categoryCachedAt < CATEGORY_TTL_MS) return categoryCache.map(category => ({ ...category }));
         let configError = '';
-        try {
-          const config = object(await api('/configs', ctx, { platformType: 'h5' }));
-          const tags = boxText(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 64);
-          if (tags.length) {
-            categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
-            categoryCachedAt = Date.now();
-            return categoryCache.map(category => ({ ...category }));
-          }
-          configError = '/configs 沒有回 tags';
-        } catch (error) {
-          configError = String(error && error.details?.reason || error && error.message || error || '');
-        }
-        // /configs 失效時，從最新列表的 vodClass 推導標籤，避免分類頁只剩「全部」。
         let lastCategoryError = '';
-        try {
-          const data = await api('/vod/latest', ctx, { page: '1', limit: '20' });
-          const tags = [];
-          for (const row of rowsOf(data)) {
-            for (const tag of tagList(row.vodClass, row.class, row.tags)) {
-              if (!tags.includes(tag)) tags.push(tag);
+        const load = async () => {
+          try {
+            const config = object(await api('/configs', ctx, { platformType: 'h5' }));
+            const tags = boxText(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 64);
+            if (tags.length) return [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+            configError = '/configs 沒有回 tags';
+          } catch (error) {
+            configError = String(error && error.details?.reason || error && error.message || error || '');
+          }
+          // /configs 失效時，從最新列表的 vodClass 推導標籤，避免分類頁只剩「全部」。
+          try {
+            const data = await api('/vod/latest', ctx, { page: '1', limit: '20' });
+            const tags = [];
+            for (const row of rowsOf(data)) {
+              for (const tag of tagList(row.vodClass, row.class, row.tags)) {
+                if (!tags.includes(tag)) tags.push(tag);
+              }
+              if (tags.length >= 64) break;
             }
-            if (tags.length >= 64) break;
-          }
-          if (tags.length) {
-            categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
-            categoryCachedAt = Date.now();
-            return categoryCache.map(category => ({ ...category }));
-          }
-        } catch (error) { lastCategoryError = String(error && error.details?.reason || error && error.message || error || ''); }
-        if (categoryCache.length > 1) return categoryCache.map(category => ({ ...category }));
+            if (tags.length) return [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+          } catch (error) { lastCategoryError = String(error && error.details?.reason || error && error.message || error || ''); }
+          return null;
+        };
+        const hit = await categoryCacheStore.get('tags', load, { maxAgeMs: CATEGORY_TTL_MS, swrMs: 0, ttlSec: 1800 });
+        if (Array.isArray(hit.value) && hit.value.length > 1) return hit.value.map(category => ({ ...category }));
         pluginError(hg, 'UPSTREAM_ERROR', '笔盒標籤分類讀取失敗', { details: { reason: configError, latest: lastCategoryError } });
       },
       async list({ categoryId, cursor }, ctx) {

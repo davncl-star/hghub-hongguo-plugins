@@ -1,7 +1,8 @@
+import { createCache, stableImageRef } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.jinguoduanju',
   name: '禁果短剧',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: '禁果短剧站源移植',
@@ -44,7 +45,7 @@ function cover(candidate) {
   const url = text(candidate);
   if (!url) return undefined;
   const absolute = /^https?:\/\//i.test(url) ? url : (url.startsWith('//') ? 'https:' + url : SITE + '/' + url.replace(/^\//, ''));
-  return { url: absolute, headers: { Referer: SITE + '/' } };
+  return { url: stableImageRef(absolute), headers: { Referer: SITE + '/' } };
 }
 function mediaID(id) { return 'jinguoduanju:' + text(id); }
 function parseMediaID(id) { const parts = text(id).split(':'); return parts[0] === 'jinguoduanju' && /^[1-9][0-9]{0,17}$/.test(parts[1]) ? { series: parts[1], episodeId: parts[2] || '' } : null; }
@@ -109,17 +110,22 @@ function newDeviceID(hg) {
 }
 
 export default function createPlugin(hg) {
+  const stateCache = createCache(hg, 'guoapp.jinguoduanju', { ttlSec: 600, maxAgeMs: LISTING_TTL_MS, swrMs: 0 });
+  const listingCache = createCache(hg, 'guoapp.jinguoduanju.listing.', { ttlSec: 600, maxAgeMs: LISTING_TTL_MS, swrMs: 0 });
   async function baseURL() {
-    const saved = text(unwrap(await hg.storage.get('guoapp.jinguoduanju.base')));
+    const hit = await stateCache.get('base', async () => '', { maxAgeMs: 86400000 * 30, swrMs: 0 });
+    const saved = text(unwrap(hit.value));
     return BASES.includes(saved) ? saved : BASES[0];
   }
   async function ensureToken(ctx, force) {
     if (!force) {
-      const cached = text(unwrap(await hg.storage.get('guoapp.jinguoduanju.token')));
+      const hit = await stateCache.get('token', async () => '', { maxAgeMs: 86400000 * 7, swrMs: 0 });
+      const cached = text(unwrap(hit.value));
       if (cached) return cached;
     }
-    let deviceId = text(unwrap(await hg.storage.get('guoapp.jinguoduanju.device')));
-    if (!deviceId) { deviceId = newDeviceID(hg); await hg.storage.set('guoapp.jinguoduanju.device', deviceId); }
+    const deviceHit = await stateCache.get('device', async () => '', { maxAgeMs: 86400000 * 365, swrMs: 0 });
+    let deviceId = text(unwrap(deviceHit.value));
+    if (!deviceId) { deviceId = newDeviceID(hg); await stateCache.set('device', deviceId, 86400 * 365); }
     const body = JSON.stringify({ attributionToken: '', channelCode: '', deviceId: 'h5:' + deviceId });
     for (const base of BASES) {
       const response = await hg.http.fetch({
@@ -132,8 +138,8 @@ export default function createPlugin(hg) {
       try { decoded = object(JSON.parse(safeJSON(text(response.data)))); } catch { continue; }
       const token = text(decoded.token);
       if (!token) continue;
-      await hg.storage.set('guoapp.jinguoduanju.token', token);
-      await hg.storage.set('guoapp.jinguoduanju.base', base);
+      await stateCache.set('token', token);
+      await stateCache.set('base', base);
       void body;
       return token;
     }
@@ -160,7 +166,7 @@ export default function createPlugin(hg) {
         if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '禁果短剧 接口请求失败', { details: { status: response.status } });
         let decoded;
         try { decoded = JSON.parse(safeJSON(text(response.data))); } catch { pluginError(hg, 'UPSTREAM_CHANGED', '禁果短剧 返回数据格式异常'); }
-        await hg.storage.set('guoapp.jinguoduanju.base', base);
+        await stateCache.set('base', base);
         return decoded;
       }
     }
@@ -169,8 +175,9 @@ export default function createPlugin(hg) {
 
   async function listing(category, query, ctx) {
     const key = 'guoapp.jinguoduanju.listing.' + category + '.' + query;
-    let cached = unwrap(await hg.storage.get(key));
-    if (cached && typeof cached.at === 'number' && Date.now() - cached.at < LISTING_TTL_MS && Array.isArray(cached.items)) return cached.items;
+    const hit = await listingCache.get(key, async () => null, { maxAgeMs: LISTING_TTL_MS, swrMs: 0 });
+    const cached = unwrap(hit.value);
+    if (cached && Array.isArray(cached.items)) return cached.items;
     const decoded = await api('/dramas', catalogQuery(category, query), ctx);
     const items = [];
     const seen = new Set();
@@ -180,7 +187,7 @@ export default function createPlugin(hg) {
       seen.add(item.id);
       items.push(item);
     }
-    await hg.storage.set(key, { at: Date.now(), items }, { ttlSec: 600 });
+    await listingCache.set(key, { items });
     return items;
   }
 

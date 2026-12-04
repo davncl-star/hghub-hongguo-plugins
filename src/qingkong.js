@@ -1,7 +1,8 @@
+import { createCache } from './_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.qingkong',
   name: '青空',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: '青空次元：番剧、剧场动画、特摄',
@@ -89,6 +90,7 @@ function mapDrama(row) {
 }
 
 export default function createPlugin(hg) {
+  const authCache = createCache(hg, 'qingkong.auth', { ttlSec: 86400 * 7, maxAgeMs: 86400000 * 7, swrMs: 0 });
   let queue = Promise.resolve();
   let active = null;
   let authToken = null;
@@ -108,7 +110,8 @@ export default function createPlugin(hg) {
   }
   async function savedToken() {
     if (authToken !== null) return authToken;
-    const value = object(unwrap(await hg.storage.get('authToken.v1')));
+    const hit = await authCache.get('token', async () => null, { maxAgeMs: 86400000 * 7, swrMs: 0 });
+    const value = object(unwrap(hit.value));
     authToken = firstText(unwrap(value.accessToken));
     refreshToken = firstText(unwrap(value.refreshToken));
     guestKey = firstText(unwrap(value.guestKey));
@@ -222,7 +225,7 @@ export default function createPlugin(hg) {
     authToken = token;
     refreshToken = firstText(object(data.data).refreshToken) || refreshToken;
     tokenDebug = 'refreshed:' + token.length + ':' + token.slice(0, 6);
-    await hg.storage.set('authToken.v1', { accessToken: token, refreshToken, expireTime: firstText(object(data.data).expireTime) });
+    await authCache.set('token', { accessToken: token, refreshToken, expireTime: firstText(object(data.data).expireTime) });
     return true;
   }
 
@@ -314,7 +317,7 @@ export default function createPlugin(hg) {
               authToken = accessToken;
               refreshToken = firstText(saved.refreshToken);
               tokenDebug = 'webview:' + accessToken.length + ':' + accessToken.slice(0, 6);
-              await hg.storage.set('authToken.v1', { accessToken, refreshToken, guestKey, expireTime: firstText(saved.expireTime) });
+              await authCache.set('token', { accessToken, refreshToken, guestKey, expireTime: firstText(saved.expireTime) });
             }
           } catch {}
         }
@@ -323,7 +326,7 @@ export default function createPlugin(hg) {
         return { status: 'ok', user };
       },
       async getProfile(params, ctx) { return profile(ctx); },
-      async logout() { authToken = null; await hg.storage.delete('authToken.v1'); await hg.cookies.clear({ url: SITE }); await hg.cookies.clear({ url: API }); }
+      async logout() { authToken = null; await authCache.invalidate('token'); await hg.cookies.clear({ url: SITE }); await hg.cookies.clear({ url: API }); }
     },
     media: {
       async getDetail({ id }, ctx) {

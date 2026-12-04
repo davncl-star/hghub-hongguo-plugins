@@ -1,7 +1,8 @@
+import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
@@ -140,20 +141,20 @@ function entriesOf(row) {
 }
 
 export default function createPlugin(hg) {
-  let categoryCache = [{ id: 'all', label: '全部' }];
-  let categoryCachedAt = 0;
+  const siteCache = createCache(hg, SITE_KEY, { ttlSec: 86400 * 365, maxAgeMs: 86400000 * 365, swrMs: 0 });
+  const categoryCacheStore = createCache(hg, 'guoapp.beabox.categories', { ttlSec: 1800, maxAgeMs: CATEGORY_TTL_MS, swrMs: 0 });
   let activeSite = '';
   let savedSitePromise = null;
 
   function savedSite() {
-    if (!savedSitePromise) savedSitePromise = Promise.resolve(hg.storage.get(SITE_KEY)).then(value => text(unwrap(value))).catch(() => '');
+    if (!savedSitePromise) savedSitePromise = siteCache.get('site', async () => '', { maxAgeMs: 86400000 * 365, swrMs: 0 }).then(hit => text(unwrap(hit.value))).catch(() => '');
     return savedSitePromise;
   }
 
   function rememberSite(site) {
     if (!validSite(site) || activeSite === site) return;
     activeSite = site;
-    try { void Promise.resolve(hg.storage.set(SITE_KEY, site)).catch(() => {}); } catch {}
+    void siteCache.set('site', site, 86400 * 365).catch(() => {});
   }
 
   async function fetchRaw(url, ctx, method, body) {
@@ -309,38 +310,33 @@ export default function createPlugin(hg) {
     },
     catalog: {
       async getCategories(ctx) {
-        if (categoryCache.length > 1 && Date.now() - categoryCachedAt < CATEGORY_TTL_MS) return categoryCache.map(category => ({ ...category }));
         let configError = '';
-        try {
-          const config = object(await api('/configs', ctx, { platformType: 'h5' }));
-          const tags = boxText(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 64);
-          if (tags.length) {
-            categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
-            categoryCachedAt = Date.now();
-            return categoryCache.map(category => ({ ...category }));
-          }
-          configError = '/configs 沒有回 tags';
-        } catch (error) {
-          configError = String(error && error.details?.reason || error && error.message || error || '');
-        }
-        // /configs 失效時，從最新列表的 vodClass 推導標籤，避免分類頁只剩「全部」。
         let lastCategoryError = '';
-        try {
-          const data = await api('/vod/latest', ctx, { page: '1', limit: '20' });
-          const tags = [];
-          for (const row of rowsOf(data)) {
-            for (const tag of tagList(row.vodClass, row.class, row.tags)) {
-              if (!tags.includes(tag)) tags.push(tag);
+        const load = async () => {
+          try {
+            const config = object(await api('/configs', ctx, { platformType: 'h5' }));
+            const tags = boxText(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 64);
+            if (tags.length) return [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+            configError = '/configs 沒有回 tags';
+          } catch (error) {
+            configError = String(error && error.details?.reason || error && error.message || error || '');
+          }
+          // /configs 失效時，從最新列表的 vodClass 推導標籤，避免分類頁只剩「全部」。
+          try {
+            const data = await api('/vod/latest', ctx, { page: '1', limit: '20' });
+            const tags = [];
+            for (const row of rowsOf(data)) {
+              for (const tag of tagList(row.vodClass, row.class, row.tags)) {
+                if (!tags.includes(tag)) tags.push(tag);
+              }
+              if (tags.length >= 64) break;
             }
-            if (tags.length >= 64) break;
-          }
-          if (tags.length) {
-            categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
-            categoryCachedAt = Date.now();
-            return categoryCache.map(category => ({ ...category }));
-          }
-        } catch (error) { lastCategoryError = String(error && error.details?.reason || error && error.message || error || ''); }
-        if (categoryCache.length > 1) return categoryCache.map(category => ({ ...category }));
+            if (tags.length) return [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+          } catch (error) { lastCategoryError = String(error && error.details?.reason || error && error.message || error || ''); }
+          return null;
+        };
+        const hit = await categoryCacheStore.get('tags', load, { maxAgeMs: CATEGORY_TTL_MS, swrMs: 0, ttlSec: 1800 });
+        if (Array.isArray(hit.value) && hit.value.length > 1) return hit.value.map(category => ({ ...category }));
         pluginError(hg, 'UPSTREAM_ERROR', '笔盒標籤分類讀取失敗', { details: { reason: configError, latest: lastCategoryError } });
       },
       async list({ categoryId, cursor }, ctx) {

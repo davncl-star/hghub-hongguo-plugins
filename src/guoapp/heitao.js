@@ -1,7 +1,8 @@
+import { stableImageRef } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.heitao',
   name: '黑桃影视',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: '黑桃影视（heitaodj）站源移植',
@@ -36,7 +37,7 @@ function absoluteURL(value) {
   if (raw.startsWith('//')) return 'https:' + raw;
   return SITE + '/' + raw.replace(/^\.\//, '').replace(/^\//, '');
 }
-function cover(candidate) { const url = absoluteURL(candidate); return url ? { url, headers: { Referer: SITE + '/' } } : undefined; }
+function cover(candidate) { const url = stableImageRef(absoluteURL(candidate)); return url ? { url, headers: { Referer: SITE + '/' } } : undefined; }
 function mediaID(id) { return 'heitao:' + text(id); }
 function parseMediaID(id) { const parts = text(id).split(':'); return parts[0] === 'heitao' && /^[1-9][0-9]{0,17}$/.test(parts[1]) ? { videoId: parts[1] } : null; }
 

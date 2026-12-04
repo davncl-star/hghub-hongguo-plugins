@@ -1,7 +1,8 @@
+import { stableImageRef } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',
@@ -34,7 +35,7 @@ function absoluteURL(value, site = SITES[0]) {
   if (raw.startsWith('//')) return 'https:' + raw;
   return site + '/' + raw.replace(/^\.\//, '').replace(/^\//, '');
 }
-function cover(candidate, site = SITES[0]) { const url = absoluteURL(candidate, site); return url ? { url, headers: { Referer: site + '/' } } : undefined; }
+function cover(candidate, site = SITES[0]) { const url = stableImageRef(absoluteURL(candidate, site)); return url ? { url, headers: { Referer: site + '/' } } : undefined; }
 function mediaID(slug) { return 'missav:' + text(slug); }
 function parseMediaID(id) { const parts = text(id).split(':'); return parts[0] === 'missav' && SLUG.test(parts[1]) ? { slug: parts[1] } : null; }
 function episodeID(slug) { return mediaID(slug) + ':1'; }

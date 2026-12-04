@@ -1,7 +1,9 @@
+import { stableImageRef } from '../_shared/cache.js';
+import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',
@@ -42,7 +44,7 @@ function absoluteURL(value) {
   if (raw.startsWith('//')) return 'https:' + raw;
   return SITE + '/' + raw.replace(/^\.\//, '').replace(/^\//, '');
 }
-function cover(candidate) { const url = absoluteURL(candidate); return url ? { url, headers: { Referer: SAFE_REFERER } } : undefined; }
+function cover(candidate) { const url = stableImageRef(absoluteURL(candidate)); return url ? { url, headers: { Referer: SAFE_REFERER } } : undefined; }
 function mediaID(id) { return 'ikanbot:' + text(id); }
 function parseMediaID(id) { const parts = text(id).split(':'); return parts[0] === 'ikanbot' && /^[1-9][0-9]{0,11}$/.test(parts[1]) ? { id: parts[1] } : null; }
 function episodeID(id, index) { return mediaID(id) + ':' + index; }
@@ -169,10 +171,13 @@ export default function createPlugin(hg) {
     return { body, pageURL, parsed };
   }
 
+  const linesCache = createCache(hg, 'guoapp.ikanbot.lines', { ttlSec: 600, maxAgeMs: LINE_TTL_MS, swrMs: 0 });
+
   async function loadLines(videoId, parsed, ctx) {
-    const cacheKey = 'guoapp.ikanbot.lines.' + videoId + '.' + parsed.currentId + '.' + parsed.mtype;
-    const cached = await hg.storage.get(cacheKey);
-    if (cached && typeof cached.at === 'number' && Date.now() - cached.at < LINE_TTL_MS && Array.isArray(cached.lines)) return cached.lines;
+    const cacheKey = videoId + '.' + parsed.currentId + '.' + parsed.mtype;
+    const hit = await linesCache.get(cacheKey, async () => null, { maxAgeMs: LINE_TTL_MS, swrMs: 0 });
+    const cached = hit.value;
+    if (cached && Array.isArray(cached.lines)) return cached.lines;
     if (!parsed.currentId || !parsed.token) return [];
     const signed = signToken(hg, parsed.currentId, parsed.token);
     const query = 'videoId=' + encodeURIComponent(parsed.currentId) + '&mtype=' + encodeURIComponent(parsed.mtype) + '&token=' + encodeURIComponent(signed);
@@ -181,7 +186,7 @@ export default function createPlugin(hg) {
     try { response = object(JSON.parse(safeJSON(body))); } catch { pluginError(hg, 'UPSTREAM_CHANGED', 'ikanbot 线路接口格式异常'); }
     if (Number(response.state) !== 1) return [];
     const lines = decodeResData(hg, JSON.stringify(response.payload || response.data || {}));
-    if (lines.length) await hg.storage.set(cacheKey, { at: Date.now(), lines }, { ttlSec: 600 });
+    if (lines.length) await linesCache.set(cacheKey, { lines });
     return lines;
   }
 

@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-42 條站源（v0.6.3）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+42 條站源（v0.6.4）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
@@ -63,6 +63,7 @@ npm run test:cenc-host
 - v0.4.0：80 個 unit tests、48/48 合約檢查全過；17 個來源的根因與修復見 `FIXES-v040.md`。48 個插件全部 import=ok，36 源取得非空目錄；其餘受限於上游 DNS／403／429／522／302、廣告跳轉或 PoW 挑戰，插件已明確回錯。全部分類名稱已移除「真果鑑·」前綴。
 - v0.6.2：再移除 saohuo／tiantian 兩源（42 源）；修復 yeguo 新 API host、wangguo 真站 DOM、hanime 泡麵番、beabox 主頁分類。80/80 unit tests、合約全過；改動見 `FIXES-v060.md`。真上游以 curl/Python 解密佐證；後續筆盒列表問題由 v0.6.3 修正並完成實機驗收。
 - v0.6.3：筆盒分類改打上游 `/vod/search`，不再用全域最新頁過濾；分類上限 24 → 64，首頁三區並行，補游標分頁與 HTML 清洗。84/84 unit tests、42/42 合約檢查；dev_host 實測 38 個分類、分類頁 20 筆。使用者於 2026-12-04 在 neo 7 實機測試後確認未發現問題。量化證據見 `FIXES-v063.md`。
+- v0.6.4：新增共用快取 helper 與 SWR 背景更新，重構六處既有快取，一般封面 ImageRef 穩定性（4 源）。91/91 unit tests、42/42 合約檢查；改動與驗證見 `FIXES-v064-cache.md`。
 
 ## 文件
 
@@ -70,6 +71,7 @@ npm run test:cenc-host
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
+- `FIXES-v064-cache.md`：共用快取 helper、SWR 背景更新、六處既有快取重構與一般封面 ImageRef 穩定性。
 - `QINGKONG-TEST.md`：青空站源測試。
 - `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
 - `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。
@@ -87,4 +89,4 @@ https://github.com/davncl-star/hghub-hongguo-plugins
 
 ## 分發
 
-`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、FIXES-v040、FIXES-v050、FIXES-v060、FIXES-v061、FIXES-v062、FIXES-v063、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.3.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.3 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、FIXES-v040、FIXES-v050、FIXES-v060、FIXES-v061、FIXES-v062、FIXES-v063、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.4.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.4 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

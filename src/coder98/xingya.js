@@ -1,7 +1,8 @@
+import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.xingya',
   name: '星芽短剧',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   description: '星芽短剧 App 接口：分类、搜索、详情与直链播放。登录令牌保存在插件存储中。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -82,9 +83,12 @@ export default function (hg) {
     }
   }
 
+  const tokenCache = createCache(hg, 'xingya.token', { ttlSec: 86400 * 6, maxAgeMs: 86400000 * 6, swrMs: 0 });
+
   async function getToken() {
-    const cached = await hg.storage.get('xingya-token');
-    if (cached && typeof cached === 'string') {
+    const hit = await tokenCache.get('jwt', async () => '', { maxAgeMs: 86400000 * 6, swrMs: 0 });
+    const cached = hit.value;
+    if (typeof cached === 'string' && cached) {
       const exp = decodeJwtExp(cached);
       if (exp && Math.floor(Date.now() / 1000) < exp - 60) return cached;
     }
@@ -101,7 +105,7 @@ export default function (hg) {
     if (!res.ok) fail('UPSTREAM_ERROR', '登录暂时不可用（HTTP ' + res.status + '）');
     const token = res.data && res.data.data && res.data.data.token;
     if (!token) fail('UPSTREAM_CHANGED', '登录返回结构已变化');
-    await hg.storage.set('xingya-token', token, { ttlSec: 86400 * 6 });
+    await tokenCache.set('jwt', token);
     return token;
   }
 

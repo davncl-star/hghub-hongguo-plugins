@@ -1,7 +1,8 @@
+import { createCache } from './_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.hongguo',
   name: '紅果',
-  version: '0.6.3',
+  version: '0.6.4',
   protocol: 1,
   kind: 'source',
   description: '紅果真人劇、漫劇與 AI 劇來源',
@@ -168,6 +169,7 @@ function decryptSpadeUrl(hg, value, seed) {
 function allowedMediaUrl(value) { try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password && (!url.port || url.port === '443') && /(^|\.)(qznovelvod\.com|fqnovelvod\.com|douyinvod\.com)$/.test(url.hostname); } catch { return false; } }
 
 export default function createPlugin(hg) {
+  const identityCache = createCache(hg, 'hongguo.identity', { ttlSec: 86400 * 30, maxAgeMs: 86400000 * 30, swrMs: 0 });
   let identityPromise = null;
   let appQueue = Promise.resolve();
   let activeContext = null;
@@ -194,7 +196,8 @@ export default function createPlugin(hg) {
   async function playbackIdentity(ctx) {
     cancelled(hg, ctx);
     if (!identityPromise) identityPromise = (async () => {
-      const saved = await hg.storage.get('playbackIdentity.v1');
+      const hit = await identityCache.get('playbackIdentity', async () => null, { maxAgeMs: 86400000 * 30, swrMs: 0 });
+      const saved = hit.value;
       if (saved && NUMERIC_ID.test(text(saved.device_id)) && NUMERIC_ID.test(text(saved.iid))) return saved;
       const now = Date.now(), cdid = hg.crypto.randomUUID();
       const header = {
@@ -215,7 +218,7 @@ export default function createPlugin(hg) {
       const deviceId = firstText(data?.device_id_str, data?.device_id), installId = firstText(data?.install_id_str, data?.install_id);
       if (!NUMERIC_ID.test(deviceId) || !NUMERIC_ID.test(installId)) pluginError(hg, 'UPSTREAM_CHANGED', '紅果匿名裝置註冊回應無效');
       const next = { device_id: deviceId, iid: installId, cdid };
-      await hg.storage.set('playbackIdentity.v1', next); return next;
+      await identityCache.set('playbackIdentity', next); return next;
     })().catch(error => { identityPromise = null; throw error; });
     return identityPromise;
   }
