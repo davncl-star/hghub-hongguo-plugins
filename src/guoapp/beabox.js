@@ -1,13 +1,13 @@
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
   homepage: 'https://bh4066.top/',
   defaultHeaders: { Referer: 'https://bh4066.top/', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' },
-  timeouts: { read: 20, detail: 20, playback: 20 }
+  timeouts: { read: 12, detail: 12, playback: 12 }
 };
 
 const BASE = 'https://bh4066.top';
@@ -17,10 +17,46 @@ const SITE_KEY = 'guoapp.beabox.site';
 const COVER_TRANSFORM = 'beabox-cover';
 const COVER_XOR_KEY = 18;
 const COVER_DECRYPT_BYTES = 4096;
-let categoryCache = [{ id: 'all', label: '全部' }];
+const PAGE_SIZE = 20;
+const REQUEST_TIMEOUT_MS = 12000;
+const CATEGORY_TTL_MS = 30 * 60 * 1000;
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
+function unwrap(value) {
+  let current = value;
+  for (let depth = 0; depth < 4; depth++) {
+    const row = object(current);
+    if ('value' in row && typeof row.value === 'object') { current = row.value; continue; }
+    if ('v' in row && firstText(row.t)) { current = row.v; continue; }
+    break;
+  }
+  return current;
+}
 function text(value) { return value == null ? '' : String(value).trim(); }
+function tagList(...values) {
+    const parts = [];
+    for (const value of values) {
+      const items = Array.isArray(value) ? value : String(value == null ? '' : value).split(/[,，、]/);
+      for (const item of items) {
+        const tag = boxText(item);
+        if (tag && !parts.includes(tag)) parts.push(tag);
+      }
+    }
+    return parts;
+  }
+function htmlUnescape(value) {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+  return text(value).replace(/&(#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (entity, body) => {
+    if (body[0] === '#') {
+      const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    }
+    return Object.prototype.hasOwnProperty.call(named, body) ? named[body] : entity;
+  });
+}
+function boxText(value) {
+  return htmlUnescape(htmlUnescape(value)).replace(/<script\b[\s\S]*?<\/script>/gi, ' ').replace(/<style\b[\s\S]*?<\/style>/gi, ' ').replace(/<\/?em\b[^>]*>/gi, '').replace(/<[^>]+>/g, ' ').replace(/[\t\n\f\r ]+/g, ' ').trim();
+}
 function firstText(...values) { for (const value of values) { const out = text(value); if (out) return out; } return ''; }
 function integer(value) { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0; }
 function truncate(value, limit) { const chars = [...text(value)]; return chars.length > limit ? chars.slice(0, limit).join('') : chars.join(''); }
@@ -28,6 +64,13 @@ function pluginError(hg, code, message, options) { throw new hg.PluginError(code
 function cancelled(hg, ctx) { if (ctx && ctx.signal && ctx.signal.aborted) pluginError(hg, 'CANCELLED', '操作已取消'); }
 function safeJSON(body) { return String(body).replace(/(^|[:,\s])(\d{16,})(?=\s*[,}\]])/g, '$1"$2"'); }
 function validId(id) { return /^[A-Za-z0-9]{1,64}$/.test(text(id)); }
+function validSite(value) {
+  try {
+    const url = new URL(text(value));
+    return url.protocol === 'https:' && !url.username && !url.password && !url.port && (url.pathname === '' || url.pathname === '/') && !url.search && !url.hash;
+  } catch { return false; }
+}
+function categoryName(value) { const name = text(value); return name.startsWith('tag:') ? name.slice(4).trim() : name; }
 function escapeQuery(textValue) { return encodeURIComponent(String(textValue)).replace(/%20/g, '+'); }
 function queryString(values) { return Object.keys(values).sort().map(key => escapeQuery(key) + '=' + escapeQuery(values[key])).join('&'); }
 function absoluteURL(value, site) {
@@ -60,12 +103,12 @@ function mapItem(hg, row, site) {
   const data = object(row);
   const id = firstText(data.vodId, data.id);
   if (!validId(id)) return null;
-  const tags = String(firstText(data.vodClass, data.class, data.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 16);
+  const tags = tagList(data.vodClass, data.class, data.tags).slice(0, 20);
   const cover = absoluteURL(firstText(data.vodPic, data.cover, data.pic), site);
   const year = /^(\d{4})/.exec(firstText(data.vodTime, data.year))?.[1];
   const item = {
-    id: 'beabox:' + id, title: truncate(firstText(data.vodName, data.name, data.title), 256), type: 'video',
-    description: truncate(firstText(data.vodContent, data.description, data.intro), 12000),
+    id: 'beabox:' + id, title: truncate(boxText(firstText(data.vodName, data.name, data.title)), 200), type: 'video',
+    description: truncate(boxText(firstText(data.vodContent, data.description, data.intro)), 5000),
     category: tags[0] || '', tags, year: year ? integer(year) : 0
   };
   if (cover) item.cover = { url: cover, headers: { Referer: site + '/' }, transform: { type: 'plugin', name: COVER_TRANSFORM } };
@@ -97,16 +140,31 @@ function entriesOf(row) {
 }
 
 export default function createPlugin(hg) {
+  let categoryCache = [{ id: 'all', label: '全部' }];
+  let categoryCachedAt = 0;
   let activeSite = '';
+  let savedSitePromise = null;
+
+  function savedSite() {
+    if (!savedSitePromise) savedSitePromise = Promise.resolve(hg.storage.get(SITE_KEY)).then(value => text(unwrap(value))).catch(() => '');
+    return savedSitePromise;
+  }
+
+  function rememberSite(site) {
+    if (!validSite(site) || activeSite === site) return;
+    activeSite = site;
+    try { void Promise.resolve(hg.storage.set(SITE_KEY, site)).catch(() => {}); } catch {}
+  }
 
   async function fetchRaw(url, ctx, method, body) {
     cancelled(hg, ctx);
     const response = await hg.http.fetch({
       url, method: method || 'GET', body: body ? { json: body } : undefined,
-      headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', Referer: (new URL(url)).origin + '/' },
-      responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+      headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: (new URL(url)).origin + '/home' },
+      responseType: 'text', signal: ctx && ctx.signal, timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: 20 * 1024 * 1024, retry: 0
     });
     if (!response.ok) throw new Error('HTTP ' + response.status);
+    // host 代理會自動要求 gzip 並解壓；讓它處理，JS 這層只收純文字 JSON。
     return text(response.data);
   }
 
@@ -121,7 +179,7 @@ export default function createPlugin(hg) {
         const plain = hg.codec.utf8Decode(Uint8Array.from(bytes, (byte, index) => byte ^ keyBytes[index % keyBytes.length]));
         const domains = JSON.parse(safeJSON(plain));
         const found = Array.isArray(domains) ? domains.map(text).find(host => /bh4066\.top/i.test(host)) : '';
-        if (found) return 'https://' + found.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+        if (found) { const site = 'https://' + found.replace(/^https?:\/\//i, '').replace(/\/+$/, ''); if (validSite(site)) return site; }
       } catch {}
     }
     return '';
@@ -129,8 +187,8 @@ export default function createPlugin(hg) {
 
   async function api(route, ctx, params, body) {
     cancelled(hg, ctx);
-    const saved = text(await hg.storage.get(SITE_KEY));
-    const sites = [...new Set([activeSite, saved, BASE].filter(Boolean))];
+    const saved = await savedSite();
+    const sites = [...new Set([activeSite, saved, BASE].filter(validSite))];
     let last = null;
     for (const site of [...sites]) {
       try {
@@ -139,8 +197,7 @@ export default function createPlugin(hg) {
         const envelope = object(JSON.parse(safeJSON(data)));
         const code = text(envelope.code);
         if (code && code !== '200') throw new Error('code=' + code + ' ' + text(envelope.msg));
-        activeSite = site;
-        await hg.storage.set(SITE_KEY, site);
+        rememberSite(site);
         return decodePayload(hg, envelope.data);
       } catch (error) { last = error; }
     }
@@ -150,28 +207,33 @@ export default function createPlugin(hg) {
         const data = await fetchRaw(found + '/api' + route + (params && Object.keys(params).length ? '?' + queryString(params) : ''), ctx, body ? 'POST' : 'GET', body);
         const envelope = object(JSON.parse(safeJSON(data)));
         if (text(envelope.code) && text(envelope.code) !== '200') throw new Error('code=' + text(envelope.code));
-        activeSite = found;
-        await hg.storage.set(SITE_KEY, found);
+        rememberSite(found);
         return decodePayload(hg, envelope.data);
       } catch (error) { last = error; }
     }
-    pluginError(hg, 'UPSTREAM_ERROR', '笔盒介面暫時不可用', { details: { message: String(last && last.message || last || '') } });
+    pluginError(hg, 'UPSTREAM_ERROR', '笔盒介面暫時不可用', { details: { reason: String(last && last.message || last || ''), message: String(last && last.message || last || '') } });
   }
 
   async function catalog(page, category, keyword, ctx) {
-    const values = { page: String(page), limit: '20' };
-    if (keyword) { values.keyword = keyword; values.sort = 'latest'; }
-    const data = await api(keyword ? '/vod/search' : '/vod/latest', ctx, values);
+    const tag = categoryName(category);
+    const term = truncate(keyword || tag, 80);
+    const values = { page: String(page), limit: String(PAGE_SIZE) };
+    if (term) { values.keyword = term; values.sort = 'latest'; }
+    // 官方小果在分類頁直接拿標籤搜尋，不拿全域最新頁再於前端過濾。
+    const data = await api(term ? '/vod/search' : '/vod/latest', ctx, values);
     const rows = rowsOf(data);
     const items = [];
+    const seen = new Set();
     for (const row of rows) {
       const item = mapItem(hg, row, activeSite || BASE);
-      if (!item || (category && !item.tags.includes(category))) continue;
+      if (!item || seen.has(item.id)) continue;
+      seen.add(item.id);
       items.push(item);
     }
     const body = object(data);
     const totalPages = integer(firstText(body.totalPages, body.pageCount, body.total_page));
-    return { items, hasMore: totalPages ? page < totalPages : rows.length >= 20 };
+    const total = integer(firstText(body.total, body.totalCount, body.total_count));
+    return { items, hasMore: totalPages ? page < totalPages : rows.length >= PAGE_SIZE, total: total || items.length };
   }
 
   async function detailData(id, ctx) {
@@ -220,7 +282,7 @@ export default function createPlugin(hg) {
     return n > 0 ? { id: parts[0], n } : null;
   }
 
-  return {
+  const plugin = {
     transformResource({ name, data, contentType }) {
       if (name !== COVER_TRANSFORM) return { data, contentType };
       const source = data instanceof Uint8Array ? data : new Uint8Array(data || []);
@@ -234,63 +296,72 @@ export default function createPlugin(hg) {
     },
     home: {
       async getSections(params, ctx) {
-        const config = object(await api('/configs', ctx, { platformType: 'h5' }));
-        const tags = String(firstText(config.home_tags, config.homeTags)).split(/[,，]/).map(tag => tag.trim()).filter(Boolean).slice(0, 24);
-        if (tags.length) categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
-        const sections = [];
-        for (const tag of tags.slice(0, 3)) sections.push({ id: tag, title: tag, layout: 'row', imageAspect: 'landscape', items: (await catalog(1, tag, '', ctx)).items });
-        if (!sections.length) sections.push({ id: 'latest', title: '最新', layout: 'row', imageAspect: 'landscape', items: (await catalog(1, '', '', ctx)).items });
+        // 首頁與分類頁共用同一份分類清單；三個標籤並行請求，避免逐一等待。
+        const categories = await plugin.catalog.getCategories(ctx);
+        const tags = categories.map(category => text(category && category.id)).filter(id => id && id !== 'all').slice(0, 3);
+        if (!tags.length) {
+          const latest = await catalog(1, '', '', ctx);
+          return { items: [{ id: 'latest', title: '最新', layout: 'row', imageAspect: 'landscape', items: latest.items }], next: null };
+        }
+        const sections = await Promise.all(tags.map(async tag => ({ id: tag, title: tag, layout: 'row', imageAspect: 'landscape', items: (await catalog(1, tag, '', ctx)).items })));
         return { items: sections, next: null };
       }
     },
     catalog: {
       async getCategories(ctx) {
+        if (categoryCache.length > 1 && Date.now() - categoryCachedAt < CATEGORY_TTL_MS) return categoryCache.map(category => ({ ...category }));
         let configError = '';
         try {
           const config = object(await api('/configs', ctx, { platformType: 'h5' }));
-          const tags = String(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 24);
+          const tags = boxText(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 64);
           if (tags.length) {
             categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+            categoryCachedAt = Date.now();
             return categoryCache.map(category => ({ ...category }));
           }
           configError = '/configs 沒有回 tags';
         } catch (error) {
-          configError = String(error && error.message || error || '');
+          configError = String(error && error.details?.reason || error && error.message || error || '');
         }
         // /configs 失效時，從最新列表的 vodClass 推導標籤，避免分類頁只剩「全部」。
+        let lastCategoryError = '';
         try {
           const data = await api('/vod/latest', ctx, { page: '1', limit: '20' });
           const tags = [];
           for (const row of rowsOf(data)) {
-            for (const tag of String(firstText(row.vodClass, row.class, row.tags)).split(/[,，、]/)) {
-              const clean = tag.trim();
-              if (clean && !tags.includes(clean)) tags.push(clean);
+            for (const tag of tagList(row.vodClass, row.class, row.tags)) {
+              if (!tags.includes(tag)) tags.push(tag);
             }
-            if (tags.length >= 24) break;
+            if (tags.length >= 64) break;
           }
           if (tags.length) {
             categoryCache = [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
+            categoryCachedAt = Date.now();
             return categoryCache.map(category => ({ ...category }));
           }
-        } catch { /* 保留既有快取 */ }
+        } catch (error) { lastCategoryError = String(error && error.details?.reason || error && error.message || error || ''); }
         if (categoryCache.length > 1) return categoryCache.map(category => ({ ...category }));
-        pluginError(hg, 'UPSTREAM_ERROR', '笔盒標籤分類讀取失敗', { details: { reason: configError } });
+        pluginError(hg, 'UPSTREAM_ERROR', '笔盒標籤分類讀取失敗', { details: { reason: configError, latest: lastCategoryError } });
       },
       async list({ categoryId, cursor }, ctx) {
         let state = {};
         if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
         const page = integer(state.page) || 1;
-        const tag = text(categoryId) === 'all' ? '' : text(categoryId);
+        const tag = categoryName(categoryId) === 'all' ? '' : categoryName(categoryId);
         const result = await catalog(page, tag, '', ctx);
-        return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: text(categoryId) }) : null, total: result.items.length };
+        return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: text(categoryId) }) : null, total: result.total };
       }
     },
     search: {
-      async search({ query }, ctx) {
-        const keyword = truncate(query, 80);
+      async search({ query, cursor }, ctx) {
+        const keyword = boxText(truncate(query, 80));
         if (!keyword) return { items: [], next: null, total: 0 };
-        const result = await catalog(1, '', keyword, ctx);
-        return { items: result.items, next: null, total: result.items.length };
+        let state = {};
+        if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
+        if (state.query && state.query !== keyword) pluginError(hg, 'INVALID_ARGUMENT', '分頁游標與搜尋詞不符');
+        const page = integer(state.page) || 1;
+        const result = await catalog(page, '', keyword, ctx);
+        return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, query: keyword }) : null, total: result.total };
       }
     },
     media: {
@@ -315,4 +386,5 @@ export default function createPlugin(hg) {
       }
     }
   };
+  return plugin;
 }

@@ -1,7 +1,7 @@
 # HGhub 真果鑑插件集：問題與修復記錄
 
 更新日期：2026-12-04  
-適用版本：48 源插件集 v0.4.0  
+適用版本：42 源插件集 v0.6.3
 裝置：MI 8（62e1d64c）、Neo 7（realme RMX5060）、Android 10、arm64-v8a、`com.hghub.player`
 
 本文件整理移植、建置、登入、播放與實機驗收期間遇到的問題。只記錄已有程式碼、測試或實機證據的結論；未定位的機制明確標為未定位。
@@ -158,7 +158,7 @@ node scripts/test-cg51-cover-host.mjs
 
 v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真實上游列表與封面 host 變換通過。
 
-## 7. v0.3.0 新增 44 源的合約與上游問題
+## 7. v0.3.0 新增來源的合約與上游問題（現況 42 源）
 
 註：本節記錄 v0.3.0 時點的抽測結果。第 8 節列出 v0.4.0 已修復的 17 源；舊的限制清單僅供追溯。
 
@@ -229,11 +229,22 @@ v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真�
 - 封面 proxy：beabox、chaoliu、missav、guanguo、huangdou、maoguo、piguo 皆回真實圖片 magic。
 - 仍受限：qingkong DNS 抖動、anfuns/jdys 广告跳轉、aowu/hjkk/tiantian DNS、duanjutt 空列表、saohuo 522、xiaohys 429、yeguo 404、huaguo 不穩定、maoguo 代理Timeout。
 
-## 9. v0.5.0 變更（2026-12-04）
+## 9. v0.6.2 變更（2026-12-04）
 
-- 依使用者要求移除 anfuns／aowu／duanjutt／hjkk 四源；總數 48 → 44。
+- 依使用者要求移除 anfuns／aowu／duanjutt／hjkk 四源；總數 48 → 42（v0.6.2 再移除 saohuo/tiantian）。
 - Hanime1（hanime）：上游 Cloudflare 403/5xx 時 getCategories 改回 FALLBACK_TABS，不再只回單一「首页」；selector 增加多組候選。catalog.list 仍照樣上報真實錯誤。
 - 筆盒（beabox）：getCategories 抓 /configs 失敗或無 tags 時改抓 /vod/latest 的 vodClass 推導分類；仍失敗才回 UPSTREAM_ERROR 附 details.reason。api 呼叫約定 api(route, ctx, params, body) 已核對正確。
 - 燒火電影（saohuo）：HTTP 522 回明確 Cloudflare 逾時診斷並標 retryable；上游仍不可用。
 - 天天影視（tiantian）：DNS 失敗回明確診斷；op.ysdqjs.cn 無法解析且無真實備用域名，未改 http→https 假裝修復。
-- 本版只有 unit test（76/76）與合約（44/44）驗證；dev_host.exe 不在可見路徑，真上游煙測未重跑。詳見 `FIXES-v050.md`。
+- v0.6.2：80/80 unit test 與合約全過；dev_host 不穩定，真上游以 curl/Python 解密佐證。詳見 `FIXES-v060.md`。
+
+## 10. v0.6.3 筆盒列表不完整與讀取緩慢（2026-12-04）
+
+- 根因一：舊 `catalog()` 先取全域 `/vod/latest` 再於前端比對 `tags.includes(category)`。實測 37 個官方標籤中 32 個在最新 20 筆完全沒有匹配，其餘也只有 1–3 筆；分類頁必然缺漏。
+- 根因二：`getCategories` 把官方 `home_tags` 截成 24 個，37 個標籤少顯示 13 個。
+- 根因三：首頁三個分類依序等待，加上 20 秒 timeout、retry 1、每次请求都讀寫 storage，放大慢速網路下的等待。
+- 修復：分類直接打 `/vod/search?keyword=<tag>&sort=latest&page=N&limit=20`；分類上限改 64；首頁三區 `Promise.all`；timeout 12 秒、retry 0；站點 promise 快取、storage 寫入 best-effort；分類 30 分快取；搜尋與分類游標可連續取頁。
+- 清洗：移除 `<em>` 不插入空格，解 HTML entity，title/description/tags 依協定截斷。
+- 驗證：84/84 unit tests、42/42 合約檢查；dev_host 實測 38 個分類，「黑丝」第一頁與第二頁各 20 筆且 ID 不重疊，首頁三區各 20 筆。
+- 實機驗收：使用者於 2026-12-04 在 neo 7 測試後確認未發現問題。
+- 完整量化與官方模組對照見 `FIXES-v063.md`。

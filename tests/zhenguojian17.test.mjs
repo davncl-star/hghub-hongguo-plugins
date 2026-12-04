@@ -190,11 +190,39 @@ FIXTURES.huaguo = maccmsFixture({
   detailPath: '/zywview/7001.html', matchUrl: 'https://www.zywest263.com/zywview/7001.html',
   streamUrl: 'https://cdn.example.test/hua-1.m3u8'
 });
-FIXTURES.wangguo = maccmsFixture({
-  source: 'wangguo', categoryId: 'default', seriesId: '7002',
-  detailPath: '/vod/7002.html', matchUrl: 'https://www.duanju2.com/vod/7002.html',
-  streamUrl: 'https://cdn.example.test/wang-1.m3u8'
+test('wangguo：主頁與 catalog 使用真站 col-lg-2 卡片，不再「無法連接服務器」', async () => {
+  const fixture = FIXTURES.wangguo;
+  const { host, requests } = makeHost(fixture.responder);
+  const plugin = PLUGINS.wangguo.default(host);
+  const sections = await plugin.home.getSections({}, { signal: null });
+  assert.ok(sections.items.length > 0, '首頁要有分類內容');
+  const cats = await plugin.catalog.getCategories({ signal: null });
+  assert.deepEqual(cats, [{ id: 'default', label: '推荐' }]);
+  const list = await plugin.catalog.list({ categoryId: 'default' }, { signal: null });
+  assert.equal(list.items.length, 1);
+  assert.equal(list.items[0].id, 'wangguo:7002');
+  assert.ok(requests.some(request => request.url.includes('duanju2.com')));
 });
+
+FIXTURES.wangguo = (() => {
+  const base = maccmsFixture({
+    source: 'wangguo', categoryId: 'default', seriesId: '7002',
+    detailPath: '/vod/7002.html', matchUrl: 'https://www.duanju2.com/vod/7002.html',
+    streamUrl: 'https://cdn.example.test/wang-1.m3u8'
+  });
+  // 2026-12-04 真站 HTML：卡片是 <div class='col-lg-2 col-md-4 col-6'><article><div class='entry-media'><a href='/vod/N.html'>...
+  const realCard = '<div class="col-lg-2 col-md-4 col-6"><article class="post"><div class="entry-media"><a href="/vod/7002.html" title="wangguo劇"><img data-src="/cover.jpg"><span class="meta-post-type2">全集</span></a></div><header class="entry-header"><a href="/vod/7002.html">wangguo劇</a></header></article></div>';
+  const realDetail = '<h1 class="page-title">wangguo劇</h1><div class="content__playlist"><a href="/play/7002-1.html">第1集</a><a href="/play/7002-2.html">第2集</a></div>';
+  return {
+    ...base,
+    responder(request) {
+      const url = request.url;
+      if (url.includes('/play/7002-1.html')) return html('<script>var player_aaaa = {"url":"' + base.streamUrl + '"}</script>');
+      if (url.endsWith('/vod/7002.html')) return html(realDetail);
+      return html(realCard);
+    }
+  };
+})();
 FIXTURES.faguo = maccmsFixture({
   source: 'faguo', categoryId: 'default', seriesId: '7003',
   detailPath: '/xzyxvd/7003.html', matchUrl: 'https://www.xzyx168.com/xzyxvd/7003.html',
@@ -340,11 +368,21 @@ FIXTURES.yeguo = {
       list: [{ video_id: 9001, title: '測試野果劇', episode_count: 2, cover: 'https://cdn.example.test/yg.jpg' }], total: 1, has_more: false
     });
     if (url.includes('/api/theater/exploreList')) return yeguoEnvelope({
-      list: [{ video_id: 9001, title: '野果劇', episode_count: 2, cover: 'https://cdn.example.test/yg.jpg' }], total: 1, has_more: false
+      list: [{ video_id: 9001, title: '野果劇', episode_count: 2, cover: 'https://cdn.example.test/yg.jpg' }], total: 1, has_more: false,
+      filters: [{ key: 'theme', title: '題材', options: [{ value: 7, name: '野果原創' }] }, { key: 'setting', title: '設定', options: [{ value: 23, name: '都市日常' }] }]
     });
     return json({ data: {} });
   }
 };
+
+test('yeguo：新 api.php host 與 filters 分類可用', async () => {
+  const { host, requests } = makeHost(FIXTURES.yeguo.responder);
+  const plugin = PLUGINS.yeguo.default(host);
+  const cats = await plugin.catalog.getCategories({ signal: {} });
+  assert.deepEqual(cats, [{ id: 'theme:7', label: '野果原創' }, { id: 'setting:23', label: '都市日常' }]);
+  assert.ok(requests.every(request => request.url.includes('yeguodj.com/api.php')));
+  assert.ok(requests.some(request => request.url.includes('/api/theater/exploreList')));
+});
 
 test('17 個外掛均可 import，且只 export meta 與 default', () => {
   for (const id of IDS) {
@@ -354,7 +392,7 @@ test('17 個外掛均可 import，且只 export meta 與 default', () => {
     assert.equal(typeof mod.default, 'function', id + ' default factory');
     assert.equal(mod.meta.id, 'zhenguojian.' + id, id + ' meta.id');
     assert.equal(mod.meta.protocol, 1, id + ' meta.protocol');
-    assert.equal(mod.meta.version, '0.5.0', id + ' meta.version');
+    assert.equal(mod.meta.version, '0.6.3', id + ' meta.version');
     const plugin = mod.default(createHost(() => ({})).host);
     for (const key of ['home', 'catalog', 'search', 'media']) {
       assert.ok(plugin[key], id + ' 缺少 ' + key);

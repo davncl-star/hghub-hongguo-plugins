@@ -1,6 +1,6 @@
 # HGhub 插件集收錄來源
 
-版本：v0.5.0。移植規則（使用者 2026-12-02 指示）：
+版本：v0.6.3。移植規則（使用者 2026-12-02 指示）：
 
 1. 黃果相關使用 CoderL98 版本；黃果視頻與黃果舊版暫緩。
 2. 限制級來源照樣加入。
@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（既有 4 + 新增 40 = 44）
+## 來源清單（既有 4 + 新增 38 = 42）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -31,8 +31,6 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.jpyy | 金牌影視 | CoderL98 | |
 | zhenguojian.madou | 麻豆 | CoderL98 | ✓ |
 | zhenguojian.pornhub | Pornhub | CoderL98 | ✓ |
-| zhenguojian.saohuo | 燒火電影 | CoderL98 | |
-| zhenguojian.tiantian | 天天影視 | CoderL98 | |
 | zhenguojian.wwgz | 農民影視 | CoderL98 | |
 | zhenguojian.xhamster | xHamster | CoderL98 | ✓ |
 | zhenguojian.xiaohys | xiaohys | CoderL98 | |
@@ -70,15 +68,17 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 - 真實宿主 QuickJS：`HGHUB_DEV_HOST=<dev_host.exe> node scripts/smoke-all.mjs [id...]`
 - Android 實機：插件放 `/sdcard/Android/data/com.hghub.player/files/hghub-hongguo/`，再從插件中心「選擇插件文件」逐檔导入；manifest 預覽只更新 index.json，不會取代已匯入的 plugin.js，更新時需 run-as 覆蓋 hpp/<plugin id>/plugin.js。
 
-## v0.5.0 驗證結果（2026-12-04）
+## v0.6.3 驗證結果（2026-12-04）
 
-- `node --test tests/*.test.mjs`：76/76 pass。
-- `node scripts/check-plugin.mjs`：44/44 contract check passed，exit 0。
+- `node --test tests/*.test.mjs`：84/84 pass。
+- `node scripts/check-plugin.mjs`：42/42 contract check passed，exit 0。
+- v0.6.3 dev_host：beabox 38 個分類；「黑丝」第一頁 20 筆、第二頁 20 筆且 ID 不重疊；首頁三區各 20 筆。
+- 實機驗收：使用者於 2026-12-04 在 neo 7 測試 v0.6.3，確認筆盒列表未發現問題。
 - v0.4.0 `scripts/smoke-all.mjs`（dev_host 真上游）：48 個插件全部 import=ok；36 個來源取得非空目錄，其餘為已知上游限制或 Timeout。
 - v0.4.0 四源修復 smoke：beabox cats=25 items=20、chaoliu cats=10 items=24、jinguoduanju cats=29 items=24、missav cats=37 items=10。
 - v0.4.0 封面 proxy 探測：beabox／chaoliu／missav／guanguo／huangdou／maoguo／piguo 均回真實圖片 magic。
 - v0.4.0 完整根因、修復與證據見 `FIXES-v040.md`，問題索引見 `TROUBLESHOOTING.md` 第 8 節。
-- v0.5.0 源碼修復（hanime 分類 fallback、beabox 標籤 fallback、saohuo 522 診斷、tiantian DNS 診斷）只有 unit test 與合約驗證；dev_host.exe 不在可見路徑，未重跑真上游煙測。
+- v0.6.3 筆盒：官方 37 個 home_tags 全部保留；實測最新頁有 32 個標籤零匹配，改用 `/vod/search` 後 37 個標籤都回 20 個唯一 ID。首頁三區並行、12 秒 timeout、不重試、站點與分類快取；詳見 `FIXES-v063.md`。
 
 ## v0.3.0 的「16 個未通過」現況（2026-12-02 → 2026-12-04）
 
@@ -90,16 +90,16 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | chaoliu | 上游占位頁 | 修復：詳細頁 href 由相對改絕對，parser 改用 `<div class='post'>` 錨點。dev_host cats=10 items=24，封面 200 image/jpeg。 |
 | missav | 上游 403／驗證 | 修復：鏡像降級 missav.fans/media 與中文／VR genre slug。dev_host cats=37 items=10，封面 200 image/jpeg。 |
 | huangdou | 舊域 DNS 失效 | 修復：主站改 hdaisp.com 並保留備援域。verify-run4 cats=6 items=20，封面 200 image/jpeg。 |
-| maoguo | 官方 API 验签失败 44010120 | 修復：官方驗簽失敗時降級公開代理 api.suyanw.cn。verify-run4 cats=1 items=10，封面 200 image/jpeg；代理為依賴風險。 |
+| maoguo | 官方 API 验签失败 42010120 | 修復：官方驗簽失敗時降級公開代理 api.suyanw.cn。verify-run4 cats=1 items=10，封面 200 image/jpeg；代理為依賴風險。 |
 | guanguo | 上游回空 | 修復：有效 subject 改為 全部／都市／重生／愛情，id 放寬到 32 位數字。verify-run4 cats=4 items=30，封面 200。 |
 | piguo | HTTP 496 PoW 挑戰 | 修復：CDNLah 指紋＋nonce PoW，純數字 href 與 img alt 標題。verify-run4 cats=9 items=48，封面 200 image/avif。 |
-| anfuns | 驗證／跳轉 | v0.5.0 依使用者要求刪除，不再收錄。 |
+| anfuns | 驗證／跳轉 | v0.6.2 依使用者要求刪除，不再收錄。 |
 | jdys | 驗證／跳轉 | 上游 302 到第三方 click-v4.plarclck.com；插件明確回非重試 `UPSTREAM_ERROR`，非插件邏輯缺陷。 |
-| aowu | DNS／連線 | v0.5.0 依使用者要求刪除，不再收錄。 |
-| hjkk | DNS／連線 | v0.5.0 依使用者要求刪除，不再收錄。 |
-| tiantian | DNS／連線 | v0.5.0 加明確 DNS 診斷；op.ysdqjs.cn 仍無法解析，無真實備用域名，不偽造。 |
-| duanjutt（短劇天堂） | 上游回空 | v0.5.0 依使用者要求刪除，不再收錄。 |
-| saohuo | HTTP 522 | v0.5.0 回明確 522/Cloudflare 診斷並標 retryable；上游仍不可用。 |
+| aowu | DNS／連線 | v0.6.2 依使用者要求刪除，不再收錄。 |
+| hjkk | DNS／連線 | v0.6.2 依使用者要求刪除，不再收錄。 |
+| tiantian | 已刪除 | v0.6.2 依使用者要求移除天天影視。 |
+| duanjutt（短劇天堂） | 上游回空 | v0.6.2 依使用者要求刪除，不再收錄。 |
+| saohuo | 已刪除 | v0.6.2 依使用者要求移除燒火電影。 |
 | xiaohys | 302 非 JSON | 上游回 302 且內容非合法 JSON；插件回 `UPSTREAM_CHANGED`，非重試。 |
 | yeguo | HTTP 404 | 上游介面不可用；插件回 `UPSTREAM_ERROR`，非重試。 |
 
@@ -111,9 +111,9 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | --- | --- | --- |
 | qingkong | NETWORK DNS 解析失敗 | 該時段 DNS 抖動；先前 MI 8 已實機驗證登入與播放。 |
 | jdys | 第三方廣告驗證 302 | 非重試上游錯誤，插件已明確回報。 |
-| tiantian | DNS／連線失敗 | op.ysdqjs.cn 無法解析；無真實備用域名。aowu/hjkk 已於 v0.5.0 刪除。 |
+| tiantian | 已刪除 | v0.6.2 依使用者要求移除天天影視。 |
 
-| saohuo | HTTP 522 | 上游暫時不可用。 |
+| saohuo | 已刪除 | v0.6.2 依使用者要求移除燒火電影。 |
 | xiaohys | HTTP 429／302，非合法 JSON | 上游限流／跳轉。 |
 | yeguo | HTTP 404 | 上游介面不可用。 |
 | huaguo | 最後一次 408 / Timeout | Xcdn 挑戰不穩定。 |

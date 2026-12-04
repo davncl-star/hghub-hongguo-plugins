@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.hanime',
   name: 'Hanime1',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   description: 'Hanime1：分类、搜索、详情与直链播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -89,11 +89,17 @@ export default function (hg) {
     return items;
   }
 
+  // 01:11 已验证 https://hanime1.com/ 回 200，真 nav 含「泡麵番」等分类。
   const FALLBACK_TABS = [
+    { id: '/search?genre=%E8%A3%9D%E7%95%AA', label: '裏番' },
+    { id: '/search?genre=%E6%B3%A1%E9%BA%BB%E7%95%AA', label: '泡麵番' },
     { id: '/search?genre=Motion%20Anime', label: 'Motion Anime' },
-    { id: '/search?genre=%E9%87%8C%E7%95%AA', label: '里番' },
-    { id: '/search?genre=3D', label: '3D' },
-    { id: '/search?genre=VR', label: 'VR' },
+    { id: '/search?genre=3DCG', label: '3DCG' },
+    { id: '/search?genre=2.5D', label: '2.5D' },
+    { id: '/search?genre=2D%E5%8B%95%E7%95%AB', label: '2D動畫' },
+    { id: '/search?genre=AI%E7%94%9F%E6%88%90', label: 'AI生成' },
+    { id: '/search?genre=MMD', label: 'MMD' },
+    { id: '/search?genre=Cosplay', label: 'Cosplay' },
   ];
 
   async function loadTabs(ctx) {

@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.maoguo',
   name: '貓果',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   kind: 'source',
   description: '貓果短劇（七猫）：目錄、搜尋、分集與播放',

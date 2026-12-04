@@ -4,18 +4,22 @@
 export const meta = {
   id: 'zhenguojian.yeguo',
   name: '野果',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   kind: 'source',
   description: '野果短劇：分類、劇集與播放來源',
   homepage: 'https://ygdj7.com',
-  defaultHeaders: { Referer: 'https://analyze.buxefaex.cc/', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' },
+  defaultHeaders: { Referer: 'https://www.yeguodj.com/', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' },
   timeouts: { read: 20, detail: 20, playback: 20 }
 };
 
-const SITE = 'https://analyze.buxefaex.cc';
+// 2026-12-04 17:20 實測：舊 api host analyze.buxefaex.cc 連線中斷、
+// analyze.ukbitjmg.cc 回 404；新前端 https://yeguodj.com/_nuxt/CnB5APlu.js
+// 的 hd() 指向 https://www.yeguodj.com/api.php，POST 表單可回加密 JSON。
+const SITE = 'https://www.yeguodj.com';
 const TRANSIT = 'https://ygdj7.com';
-const API = SITE;
+const API = SITE + '/api.php';
+const LEGACY_APIS = ['https://analyze.buxefaex.cc', 'https://analyze.ukbitjmg.cc'];
 const UA = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 const FILTER_FIELDS = ['theme', 'setting', 'background', 'time', 'recommend'];
 const FIELD_LABELS = { theme: '題材', setting: '設定', background: '背景', time: '年代', recommend: '推薦' };
@@ -142,7 +146,7 @@ export default function createPlugin(hg) {
       language: 'zh', via: 'pwa', oauth_id: SESSION_ID, trace_id: SESSION_ID, token: ''
     };
     for (const key of Object.keys(object(parameters))) values[key] = String(parameters[key]);
-    const isGet = route === '/api/home/contentOptions';
+    const isGet = false; // 新 api.php 端全部收 POST 表單
     const url = API + route + (isGet ? '?' + query(values) : '');
     const response = await hg.http.fetch({
       url, method: isGet ? 'GET' : 'POST',
@@ -278,7 +282,25 @@ export default function createPlugin(hg) {
       async getCategories(ctx) {
         if (ctx && ctx.signal) {
           try {
-            const data = await call('/api/home/contentOptions', {}, ctx);
+                    // 新站 exploreList 回 filters，優先使用；失敗再回落舊 contentOptions。
+        try {
+          const explore = await call('/api/theater/exploreList', { page: '1', limit: '1' }, ctx);
+          const fields = Array.isArray(explore.filters) ? explore.filters : [];
+          const categories = [], seen = new Set();
+          for (const field of fields) {
+            const key = text(field.key);
+            if (!FILTER_FIELDS.includes(key)) continue;
+            for (const opt of list(field.options)) {
+              const value = text(opt.value);
+              const label = truncate(text(opt.name || opt.label), 48);
+              const id = key + ':' + value;
+              if (!value || !label || seen.has(id)) continue;
+              seen.add(id); categories.push({ id, label });
+            }
+          }
+          if (categories.length) return categories;
+        } catch (error) { if (error && error.code === 'CANCELLED') throw error; }
+        const data = await call('/api/home/contentOptions', {}, ctx);
             const filters = object(object(data.video_filter));
             const categories = [], seen = new Set();
             for (const field of FILTER_FIELDS) {

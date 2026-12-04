@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCipheriv, createDecipheriv } from 'node:crypto';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { createHost, context } from './helpers.mjs';
 import beabox, { meta as beaboxMeta } from '../src/guoapp/beabox.js';
 import chaoliu, { meta as chaoliuMeta } from '../src/guoapp/chaoliu.js';
@@ -47,7 +48,7 @@ test('六個名稱空間都能 import 且 meta 符合合約', () => {
     const meta = METAS[id];
     assert.equal(meta.id, 'zhenguojian.' + id);
     assert.equal(meta.protocol, 1);
-    assert.equal(meta.version, '0.5.0');
+    assert.equal(meta.version, '0.6.3');
     assert.equal(meta.kind, 'source');
   }
 });
@@ -80,6 +81,127 @@ test('beabox：catalog / detail / playback 映射與 AES payload', async () => {
   assert.equal(playback.servers[0].id, 'beabox-app');
   assert.ok(requests.some(request => request.url.includes('/api/vod/latest')));
   assert.deepEqual(plugin.media.matchUrl({ url: 'https://bh4066.top/detail/bb1' }), { mediaId: 'beabox:bb1' });
+});
+
+test('beabox：home.getSections 與 catalog.getCategories 共用分類，不再只靠 home_tags', async () => {
+  const detail = { vodId: 'bb1', vodName: '動作片', vodPic: '/cover.jpg', vodClass: '動作,科幻', vodPlaySource: {} };
+  let configsCall = 0;
+  const { host } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') { configsCall++; return { data: { code: 200, data: {} } }; }
+    if (url.pathname === '/api/vod/latest') return { data: { code: 200, data: { list: [detail], totalPages: 1 } } };
+    if (url.pathname === '/api/vod/search') return { data: { code: 200, data: { list: [detail], totalPages: 1 } } };
+    return { status: 404, data: {} };
+  });
+  const plugin = beabox(host);
+  const sections = await plugin.home.getSections({}, context());
+  assert.equal(configsCall >= 1, true);
+  assert.ok(sections.items.some(section => section.id === '動作' || section.id === '科幻' || section.id === 'latest'));
+});
+
+test('beabox：host 自動解壓 gzip 後仍能取得 vodClass 陣列分類', async () => {
+  const detail = { vodId: 'gz1', vodName: 'gzip 片', vodPic: '/c.jpg', vodClass: ['黑丝', '制服'], vodPlaySource: {} };
+  const gz = gzipSync(Buffer.from(JSON.stringify({ code: 200, data: { total: 1, page: 1, limit: 20, totalPages: 1, data: [detail] } }), 'utf8'));
+  const { host } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') return { data: { code: 200, data: {} } };
+    if (url.pathname === '/api/vod/latest') return { data: gunzipSync(gz).toString('utf8') };
+    return { status: 404, data: {} };
+  });
+  const plugin = beabox(host);
+  const cats = await plugin.catalog.getCategories(context());
+  assert.ok(cats.some(c => c.id === '黑丝'), '需從 gzip 回應的 vodClass 取得分類');
+  assert.ok(cats.some(c => c.id === '制服'));
+});
+
+test('beabox：分類直接查上游搜尋，保留完整一頁並清洗 em 標籤', async () => {
+  const rows = [
+    { vodId: 'bbA', vodName: '<em>黑</em><em>丝</em> &amp; 制服', vodClass: ['<em>黑</em><em>丝</em>', '制服'], vodContent: 'A &amp; B' },
+    { vodId: 'bbA', vodName: '重複項目', vodClass: ['黑丝'] },
+    { vodId: 'bbB', vodName: '同一分類第二片', vodClass: ['黑丝'] }
+  ];
+  const { host, requests } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/vod/search') return { data: { code: 200, data: { list: rows, total: 1000, totalPages: 50 } } };
+    return { status: 404, data: {} };
+  });
+  const plugin = beabox(host);
+  const first = await plugin.catalog.list({ categoryId: '黑丝' }, context());
+  assert.deepEqual(first.items.map(item => item.id), ['beabox:bbA', 'beabox:bbB']);
+  assert.equal(first.items[0].title, '黑丝 & 制服');
+  assert.equal(first.items[0].description, 'A & B');
+  assert.deepEqual(first.items[0].tags, ['黑丝', '制服']);
+  assert.equal(first.total, 1000);
+  assert.equal(JSON.parse(first.next).page, 2);
+  const searchRequest = requests.find(request => new URL(request.url).pathname === '/api/vod/search');
+  assert.equal(searchRequest.url.includes('keyword=%E9%BB%91%E4%B8%9D'), true);
+  assert.equal(searchRequest.url.includes('sort=latest'), true);
+  assert.equal(requests.some(request => new URL(request.url).pathname === '/api/vod/latest'), false);
+  const second = await plugin.catalog.list({ categoryId: '黑丝', cursor: first.next }, context());
+  assert.equal(requests.filter(request => new URL(request.url).pathname === '/api/vod/search').at(-1).url.includes('page=2'), true);
+  assert.equal(second.total, 1000);
+});
+
+test('beabox：搜尋游標可連續取頁且不依賴記憶', async () => {
+  const { host, requests } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/vod/search') return { data: { code: 200, data: { list: [{ vodId: 's' + url.searchParams.get('page'), vodName: '搜尋結果', vodClass: [] }], total: 40, totalPages: 2 } } };
+    return { status: 404, data: {} };
+  });
+  const plugin = beabox(host);
+  const first = await plugin.search.search({ query: '關鍵詞' }, context());
+  assert.equal(first.items[0].id, 'beabox:s1');
+  assert.equal(first.total, 40);
+  const second = await plugin.search.search({ query: '關鍵詞', cursor: first.next }, context());
+  assert.equal(second.items[0].id, 'beabox:s2');
+  assert.equal(second.next, null);
+  const last = requests.filter(request => new URL(request.url).pathname === '/api/vod/search').at(-1);
+  assert.equal(new URL(last.url).searchParams.get('page'), '2');
+  assert.equal(new URL(last.url).searchParams.get('keyword'), '關鍵詞');
+});
+
+test('beabox：首頁三個分類並行請求，分類清單保留全部 37 個官方標籤', async () => {
+  const tags = Array.from({ length: 37 }, (_, index) => '標籤' + index);
+  let active = 0;
+  let maxActive = 0;
+  let configsCalls = 0;
+  const { host } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') { configsCalls++; return { data: { code: 200, data: { home_tags: tags.join(',') } } }; }
+    if (url.pathname === '/api/vod/search') {
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await new Promise(resolve => setTimeout(resolve, 15));
+      active--;
+      return { data: { code: 200, data: { list: [{ vodId: 'p' + url.searchParams.get('page'), vodName: url.searchParams.get('keyword'), vodClass: [] }], totalPages: 1 } } };
+    }
+    return { status: 404, data: {} };
+  });
+  const plugin = beabox(host);
+  const categories = await plugin.catalog.getCategories(context());
+  assert.equal(categories.length, 38);
+  assert.equal(categories.at(-1).id, '標籤36');
+  const sections = await plugin.home.getSections({}, context());
+  assert.equal(sections.items.length, 3);
+  assert.equal(maxActive, 3);
+  assert.equal(configsCalls, 1, '首頁應沿用分類快取，不重打 /configs');
+});
+
+test('beabox：storage 包裝值與寫入失敗不會拖慢或破壞列表', async () => {
+  const seen = [];
+  const { host } = withAES(async request => {
+    const url = new URL(request.url);
+    seen.push(request);
+    if (url.pathname === '/api/vod/latest') return { data: { code: 200, data: { list: [{ vodId: 'store1', vodName: '儲存範例', vodClass: [] }], totalPages: 1 } } };
+    return { status: 404, data: {} };
+  }, { storage: { 'guoapp.beabox.site': { t: 'string', v: 'https://bh4066.top' } } });
+  host.storage.set = async () => { throw new Error('storage unavailable'); };
+  const plugin = beabox(host);
+  const first = await plugin.catalog.list({ categoryId: '' }, context());
+  const second = await plugin.catalog.list({ categoryId: '' }, context());
+  assert.equal(first.items[0].id, 'beabox:store1');
+  assert.equal(second.items[0].id, 'beabox:store1');
+  assert.equal(seen.length, 2, '包裝網址應直接命中，且第二次沿用 activeSite');
 });
 
 test('beabox：封面 transformResource 解開 XOR data URL', () => {

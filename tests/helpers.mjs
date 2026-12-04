@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 
 export class PluginError extends Error {
   constructor(code, message, options = {}) {
@@ -31,7 +32,8 @@ export function createHost(handler, options = {}) {
       digest(algorithm, data) { return new Uint8Array(createHash(algorithm).update(data).digest()); },
       hmac(algorithm, key, data) { return new Uint8Array(createHmac(algorithm, key).update(data).digest()); },
       randomBytes(length) { return new Uint8Array(randomBytes(length)); },
-      randomUUID() { return randomUUID(); }
+      randomUUID() { return randomUUID(); },
+      sha256(data) { return new Uint8Array(createHash('sha256').update(data).digest()); }
     },
     codec: {
       base64Encode(data) { return Buffer.from(data).toString('base64'); },
@@ -39,14 +41,19 @@ export function createHost(handler, options = {}) {
       hexEncode(data) { return Buffer.from(data).toString('hex'); },
       hexDecode(value) { return new Uint8Array(Buffer.from(value, 'hex')); },
       utf8Encode(value) { return new TextEncoder().encode(value); },
-      utf8Decode(data) { return new TextDecoder().decode(data); }
+      utf8Decode(data) { return new TextDecoder().decode(data); },
+      gunzip(data) { return new Uint8Array(gunzipSync(Buffer.from(data))); }
     },
     http: {
       async fetch(request) {
         requests.push(request);
         const result = await handler(request);
         const status = result.status || 200;
-        const data = request.responseType === 'text' && typeof result.data !== 'string' ? JSON.stringify(result.data) : result.data;
+        let data = result.data;
+        if (request.responseType === 'arrayBuffer') {
+          if (typeof data === 'string') data = new TextEncoder().encode(data);
+          else if (!(data instanceof Uint8Array) && !(data instanceof ArrayBuffer)) data = new TextEncoder().encode(JSON.stringify(data));
+        } else if (typeof data !== 'string' && !(data instanceof Uint8Array) && !(data instanceof ArrayBuffer)) data = JSON.stringify(data);
         return { ok: status >= 200 && status < 300, status, url: request.url, headers: result.headers || {}, setCookies: [], data, fromCache: false };
       }
     },

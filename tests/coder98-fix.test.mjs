@@ -67,10 +67,11 @@ test('4kav：真卡片 .virow .NTMitem 解析出標題與 https 封面，舊 end
 test('hanime：改用 hanime1.com，導覽標籤與 .video-item-container 卡片可解析', async () => {
   const nav = doc({
     '#main-nav-home > a.nav-item': [
+      el({ href: '/search?genre=%E8%A3%9D%E7%95%AA' }, ' 裏番 '),
+      el({ href: '/search?genre=%E6%B3%A1%E9%BA%BB%E7%95%AA' }, ' 泡麵番 '),
       el({ href: '/search?genre=Motion%20Anime' }, ' Motion Anime '),
       el({ href: '/tag/x' }, '新番預告'),
       el({ href: '/tag/y' }, 'H漫畫'),
-      el({ href: '/tag/z' }, '里番'),
     ],
   });
   const card = el({}, '', {
@@ -86,7 +87,8 @@ test('hanime：改用 hanime1.com，導覽標籤與 .video-item-container 卡片
   let calls = 0;
   s.host.html.parse = () => (calls++ === 0 ? nav : page);
   const cats = await s.plugin.catalog.getCategories({}, ctx());
-  assert.deepEqual(cats.map((c) => c.label), ['Motion Anime', '里番']);
+  assert.deepEqual(cats.map((c) => c.label), ['裏番', '泡麵番', 'Motion Anime']);
+  assert.ok(cats.some((c) => c.label === '泡麵番'));
   assert.equal(s.requests[0].url, 'https://hanime1.com/');
   const { items } = await s.plugin.catalog.list({ categoryId: cats[0].id }, ctx());
   assert.equal(items.length, 1);

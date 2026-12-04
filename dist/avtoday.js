@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.avtoday',
   name: 'avtoday',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   description: 'avtoday：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',

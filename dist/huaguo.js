@@ -6,7 +6,7 @@ export const meta = {
   id: 'zhenguojian.huaguo',
   title: '花果',
   name: '花果',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   kind: 'source',
   description: '花果：短劇 maccms 網頁站源',
@@ -117,8 +117,9 @@ async function passXcdnChallenge(hg, ctx, timeoutMs) {
       responseType: 'json', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
     });
     if (!init.ok) return false;
-    const challenge = text(object(init.data).challenge);
-    const difficulty = Math.min(integer(object(init.data).difficulty) || 4, 8);
+    const initObj = typeof init.data === 'string' ? JSON.parse(init.data) : object(init.data);
+    const challenge = text(initObj.challenge);
+    const difficulty = Math.min(integer(initObj.difficulty) || 4, 8);
     if (!challenge) return false;
     // 純 JS SHA-256 避免每次 host IPC；每 128 次讓出事件迴圈，避免被 slice timeout 斬斷。
     const zeros = '0'.repeat(difficulty);

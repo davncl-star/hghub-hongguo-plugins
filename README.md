@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-44 條站源（v0.5.0）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+42 條站源（v0.6.3）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
@@ -21,7 +21,7 @@
 1. 建置：`npm run build`
 2. 將 `dist` 目錄整體傳到 Android 裝置。
 3. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
-4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 44 源按需逐檔導入。
+4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 42 源按需逐檔導入。
 5. 青空第一次播放前，從插件頁完成 WebView 登入。
 
 manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
@@ -61,14 +61,15 @@ npm run test:cenc-host
 - v0.2.2 回歸：32 個 unit tests、四源合約檢查、51cg 真實上游列表與封面 host 變換全過。
 - v0.3.0：58 個 unit tests、48 源合約檢查全過；真實上游 QuickJS 抽測見 `.out/smoke-*.txt`。多數新增來源可達，部分受限於上游 DNS／403／522／302 或站點改版，插件端無法修復。舊版的「16 源未通過」清單只適用 2026-12-02 時點，v0.4.0 現況見 `SOURCES.md`。
 - v0.4.0：80 個 unit tests、48/48 合約檢查全過；17 個來源的根因與修復見 `FIXES-v040.md`。48 個插件全部 import=ok，36 源取得非空目錄；其餘受限於上游 DNS／403／429／522／302、廣告跳轉或 PoW 挑戰，插件已明確回錯。全部分類名稱已移除「真果鑑·」前綴。
-- v0.5.0：依使用者要求移除 anfuns／aowu／duanjutt／hjkk 四源；76 個 unit tests、44/44 合約檢查全過。hanime 與 beabox 標籤分類加 fallback，saohuo 522 與 tiantian DNS 加明確診斷；改動見 `FIXES-v050.md`。dev_host.exe 不在可見路徑，本版未重跑真上游煙測，待實機檢查。
+- v0.6.2：再移除 saohuo／tiantian 兩源（42 源）；修復 yeguo 新 API host、wangguo 真站 DOM、hanime 泡麵番、beabox 主頁分類。80/80 unit tests、合約全過；改動見 `FIXES-v060.md`。真上游以 curl/Python 解密佐證；後續筆盒列表問題由 v0.6.3 修正並完成實機驗收。
+- v0.6.3：筆盒分類改打上游 `/vod/search`，不再用全域最新頁過濾；分類上限 24 → 64，首頁三區並行，補游標分頁與 HTML 清洗。84/84 unit tests、42/42 合約檢查；dev_host 實測 38 個分類、分類頁 20 筆。使用者於 2026-12-04 在 neo 7 實機測試後確認未發現問題。量化證據見 `FIXES-v063.md`。
 
 ## 文件
 
-- `SOURCES.md`：44 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
+- `SOURCES.md`：42 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
-- `FIXES-v050.md`：v0.5.0 四源移除與四源修復的源碼改動、證據與誠實邊界。
+- `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
 - `QINGKONG-TEST.md`：青空站源測試。
 - `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
 - `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。
@@ -82,8 +83,8 @@ npm run test:cenc-host
 
 https://github.com/davncl-star/hghub-hongguo-plugins
 
-可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；44 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；42 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 ## 分發
 
-`dist` 包含 44 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、FIXES-v040、FIXES-v050、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.5.0.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.5.0 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、FIXES-v040、FIXES-v050、FIXES-v060、FIXES-v061、FIXES-v062、FIXES-v063、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.3.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.3 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

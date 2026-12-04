@@ -2,7 +2,7 @@ globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetc
 export const meta = {
   id: 'zhenguojian.hdmoli',
   name: 'hdmoli',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   description: 'hdmoli：电影、剧集、动画分类、搜索、详情与播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',

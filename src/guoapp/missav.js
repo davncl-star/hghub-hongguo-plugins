@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',

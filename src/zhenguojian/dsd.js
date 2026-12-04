@@ -4,7 +4,7 @@
 export const meta = {
   id: 'zhenguojian.dsd',
   name: '帝果',
-  version: '0.5.0',
+  version: '0.6.3',
   protocol: 1,
   kind: 'source',
   description: '帝果：線上影片目錄、搜尋與播放來源',

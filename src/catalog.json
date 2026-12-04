@@ -1,5 +1,5 @@
 {
-  "version": "0.5.0",
+  "version": "0.6.3",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -112,20 +112,6 @@
       "file": "src/coder98/pornhub.js",
       "dist": "pornhub.js",
       "mature": true
-    },
-    {
-      "id": "zhenguojian.saohuo",
-      "name": "燒火電影",
-      "source": "coder98",
-      "file": "src/coder98/saohuo.js",
-      "dist": "saohuo.js"
-    },
-    {
-      "id": "zhenguojian.tiantian",
-      "name": "天天影視",
-      "source": "coder98",
-      "file": "src/coder98/tiantian.js",
-      "dist": "tiantian.js"
     },
     {
       "id": "zhenguojian.wwgz",
