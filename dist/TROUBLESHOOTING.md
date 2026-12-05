@@ -1,7 +1,7 @@
 # HGhub 真果鑑插件集：問題與修復記錄
 
 更新日期：2026-12-05
-適用版本：42 源插件集 v0.6.9／宿主 0.0.13
+適用版本：42 源插件集 v0.6.10／宿主 0.0.13
 裝置：MI 8（62e1d64c）、Neo 7（realme RMX5060）、Android 10、arm64-v8a、`com.hghub.player`
 
 本文件整理移植、建置、登入、播放與實機驗收期間遇到的問題。只記錄已有程式碼、測試或實機證據的結論；未定位的機制明確標為未定位。
@@ -293,3 +293,11 @@ A/B（同一工具鏈的 `dev_host.exe`，8 輪「6 併發 + 60 ms 後全取消�
 實機 60 張封面有 9 張失敗，其中大封面原始體 3.43 MB，單獨重試仍 502。根因是舊 transform 把整份 body 解密成 UTF-8 再做 regex／base64，在 MI 8 上觸發 transform 例外或超過 5 秒預算。v0.6.8 只 XOR 前 4096 bytes，並把 base64 本體分段轉 ASCII；首頁改 `Promise.allSettled`，詳情增加 60 秒快取，timeout 為 read／playback 25 秒、transform 10 秒。
 
 切源重下則是宿主圖片下載與卡片 session 綁定：卡片 release 會取消在飛下載，來不及寫入磁碟快取。host 0.0.12 增加 singleflight 與 detached session，同 key 只下載一次，卡片取消不影響背景下載。真上游實測第二張併發封面共用同一次下載，暖快取 24ms 回傳。完整證據與誠實邊界見 `FIXES-v068.md`。
+
+## 15. Y700 筆盒分類被 null 快取鎖死（2026-12-05，v0.6.10）
+
+- 現象：Y700 筆盒分類失敗，MI 8 正常；兩機 `beabox.js` 位元碼與版本完全相同。
+- 根因：Y700 storage 的 `guoapp.beabox.categories.tags` 是 `{at:1796472286700,v:null}`。共用 cache helper 在 TTL 內直接回傳 `null`，舊版筆盒又把上游失敗寫成 `null`，後續呼叫不再聯網。
+- 修正：loader 失敗直接拋錯且不寫快取；讀到舊 `null`／空陣列時立即清除並重試。
+- 實機佐證：只移除該 key 並重啟後，`/api/configs` 986ms／200、37 tags，首頁三個 `/vod/search` 全成功。
+- 回歸測試：舊 `null` 快取重試、失敗不寫 `null` 兩項；完整結果見 `FIXES-v0610.md`。

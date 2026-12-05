@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.wuguo',
   title: '伍果',
   name: '伍果',
-  version: '0.6.9',
+  version: '0.6.10',
   protocol: 1,
   kind: 'source',
   description: '伍果：短劇 maccms 網頁站源',

@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.xingguo',
   name: '星果',
-  version: '0.6.9',
+  version: '0.6.10',
   protocol: 1,
   kind: 'source',
   description: '星果短劇：標誌資源目錄、搜尋、章節列表與播放',

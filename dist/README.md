@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-42 條站源（v0.6.9）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+42 條站源（v0.6.10）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
@@ -72,14 +72,17 @@ npm run test:cenc-host
 - v0.6.6：修復切換到筆盒後「連續故障，已停止」—— `fetchRaw` 改為匿名 GET 才帶 cache，beabox 的 `/api/*` POST 恢復 `body`，避免宿主 runtime 連續 pump 失敗計數。91/91 unit tests、42/42 合約檢查；改動見 `FIXES-v066.md`。
 - v0.6.7：筆盒新增持久化診斷日誌（`guoapp.beabox.diag`，環形保留 150 筆、7 天 TTL），記錄請求、耗時、錯誤碼、入口呼叫與最近 5 筆上下文；插件設定可關閉。92/92 unit tests、42/42 合約檢查；改動見 `FIXES-v067.md`。
 - v0.6.8：筆盒大封面 transform 改為只解密前 4096 bytes 並分段轉 ASCII，首頁單標籤失敗不再拖垮全首頁，詳情 60 秒快取；宿主 0.0.12 增加圖片 singleflight 與 detached 下載。93/93 unit tests、42/42 合約檢查；真上游暖快取 24ms。改動見 `FIXES-v068.md`。
+- v0.6.9：AVToday 播放修正——`episodeId` 移除 `.html`、空 `m3u8_url` 回退簽名 MP4、列表改打 `/catalog` 並歸一化 `/*/` 路徑。98/98 unit tests、42/42 合約檢查；真上游 `/cht/video/DLDSS-592.html` 詳情成功、播放回 progressive MP4，HEAD 200。42 源同步 0.6.9。改動見 `FIXES-v069.md`；宿主 0.0.13 同步加入分類首頁每類 5 項、每源 3 併發與跨重啟 HTTP 緩存。
+- v0.6.10：Y700 筆盒分類修復——分類 loader 兩路來源都失敗時改拋 `UPSTREAM_ERROR`，不再把 `null` 寫進快取；讀到舊 `null`／空陣列立即 `invalidate('tags')` 後重試。104/104 unit tests、42/42 合約檢查；MI 8 與 Y700 實機均為 42 插件 v0.6.10，兩機筆盒分類各取回 38 筆（storage `at` 分別為 2026-12-05 21:07 與 20:35），Y700 舊插件組備份後刪除重建。改動見 `FIXES-v0610.md`。
 
 ## 文件
 
+- `PLUGIN-DEVELOPMENT.md`：結合 HGhub 0.0.13／HPP protocol 1 的插件開發手冊，含最小範例、資料模型、能力、快取、CENC、平台限制與驗收清單；完整範例見 [`examples/demo-source.js`](examples/demo-source.js)。
 - `SOURCES.md`：42 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
-- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法；`FIXES-v068.md`：筆盒縮圖／詳情修正與宿主圖片 singleflight。
+- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法；`FIXES-v068.md`：筆盒縮圖／詳情修正與宿主圖片 singleflight；`FIXES-v069.md`：AVToday 播放修正；`FIXES-v0610.md`：Y700 筆盒分類 null 快取修正。
 - `QINGKONG-TEST.md`：青空站源測試。
 - `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
 - `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。
@@ -99,4 +102,4 @@ https://github.com/davncl-star/hghub-hongguo-plugins
 
 ## 分發
 
-`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、FIXES-v040、FIXES-v050、FIXES-v060、FIXES-v061、FIXES-v062、FIXES-v063、FIXES-v064-cache、FIXES-v065、FIXES-v066、FIXES-v067、FIXES-v068、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.8.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.8 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.10-docs.zip` 是含插件開發手冊與範例的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.10 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

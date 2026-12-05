@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.hanime',
   name: 'Hanime1',
-  version: '0.6.9',
+  version: '0.6.10',
   protocol: 1,
   description: 'Hanime1：分类、搜索、详情与直链播放。',
   author: 'CoderL98/hghub-plugins (adapted)',

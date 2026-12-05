@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.jinguoduanju',
   name: '禁果短剧',
-  version: '0.6.9',
+  version: '0.6.10',
   protocol: 1,
   kind: 'source',
   description: '禁果短剧站源移植',

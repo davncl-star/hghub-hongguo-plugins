@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.niuguo',
   name: '牛果',
-  version: '0.6.9',
+  version: '0.6.10',
   protocol: 1,
   kind: 'source',
   description: '牛果短劇：/list、/detail 加密回傳與 jx 解析播放',

@@ -2,7 +2,7 @@ import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.9',
+  version: '0.6.10',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
@@ -448,10 +448,16 @@ export default function createPlugin(hg) {
             diag.record('cats.fallback', { rows: rowsOf(data).length, tags: tags.length });
             if (tags.length) return [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
           } catch (error) { lastCategoryError = String(error && error.details?.reason || error && error.message || error || ''); }
-          return null;
+          // 失敗不是「沒有分類」；拋錯讓本次呼叫結束，且不要把 null 寫進 30 分鐘快取。
+          pluginError(hg, 'UPSTREAM_ERROR', '笔盒標籤分類讀取失敗', { details: { reason: configError, latest: lastCategoryError } });
         };
-        const hit = await categoryCacheStore.get('tags', load, { maxAgeMs: CATEGORY_TTL_MS, swrMs: 0, ttlSec: 1800 });
-        if (Array.isArray(hit.value) && hit.value.length > 1) return hit.value.map(category => ({ ...category }));
+        const validCategories = value => Array.isArray(value) && value.length > 1;
+        let hit = await categoryCacheStore.get('tags', load, { maxAgeMs: CATEGORY_TTL_MS, swrMs: 0, ttlSec: 1800 });
+        if (validCategories(hit.value)) return hit.value.map(category => ({ ...category }));
+        // 相容舊版已寫入的 null／空陣列：清掉後立即重試，避免裝置必須等 TTL 或手動清緩存。
+        await categoryCacheStore.invalidate('tags');
+        hit = await categoryCacheStore.get('tags', load, { maxAgeMs: CATEGORY_TTL_MS, swrMs: 0, ttlSec: 1800 });
+        if (validCategories(hit.value)) return hit.value.map(category => ({ ...category }));
         pluginError(hg, 'UPSTREAM_ERROR', '笔盒標籤分類讀取失敗', { details: { reason: configError, latest: lastCategoryError } });
       },
       async list({ categoryId, cursor }, ctx) {

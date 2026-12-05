@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.4kav',
   name: '4k-av',
-  version: '0.6.9',
+  version: '0.6.10',
   protocol: 1,
   description: '4k-av 影视源：首页、分类、搜索、详情与直链播放。',
   author: 'CoderL98/hghub-plugins (adapted)',

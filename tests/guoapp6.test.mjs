@@ -48,7 +48,7 @@ test('六個名稱空間都能 import 且 meta 符合合約', () => {
     const meta = METAS[id];
     assert.equal(meta.id, 'zhenguojian.' + id);
     assert.equal(meta.protocol, 1);
-    assert.equal(meta.version, '0.6.9');
+    assert.equal(meta.version, '0.6.10');
     assert.equal(meta.kind, 'source');
   }
 });
@@ -222,6 +222,45 @@ test('beabox：storage 包裝值與寫入失敗不會拖慢或破壞列表', asy
   assert.equal(first.items[0].id, 'beabox:store1');
   assert.equal(second.items[0].id, 'beabox:store1');
   assert.equal(seen.length, 2, '包裝網址應直接命中，且第二次沿用 activeSite');
+});
+
+test('beabox：舊版 null 分類快取會立即清除並重試，不再鎖死 30 分鐘', async () => {
+  const cachedAt = Date.now();
+  const { host, storage } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') return { data: { code: 200, data: { home_tags: '動作,科幻' } } };
+    return { status: 404, data: {} };
+  }, { storage: {
+    'guoapp.beabox.site': { t: 'string', v: 'https://bh4066.top' },
+    'guoapp.beabox.categories.tags': { at: cachedAt, v: null }
+  } });
+  const plugin = beabox(host);
+  const categories = await plugin.catalog.getCategories(context());
+  assert.deepEqual(categories.map(category => category.id), ['all', '動作', '科幻']);
+  const saved = storage.get('guoapp.beabox.categories.tags');
+  assert.equal(Array.isArray(saved.v), true, '重試成功後應寫入有效分類而非 null');
+});
+
+test('beabox：分類載入失敗不寫入 null，下次呼叫會重新連上游', async () => {
+  let fail = true;
+  let configsCalls = 0;
+  const { host, storage } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') {
+      configsCalls++;
+      if (fail) return { status: 503, data: {} };
+      return { data: { code: 200, data: { home_tags: '動作,科幻' } } };
+    }
+    if (url.pathname === '/api/vod/latest' && fail) return { status: 503, data: {} };
+    return { status: 404, data: {} };
+  }, { storage: { 'guoapp.beabox.site': { t: 'string', v: 'https://bh4066.top' } } });
+  const plugin = beabox(host);
+  await assert.rejects(() => plugin.catalog.getCategories(context()), /笔盒標籤分類讀取失敗/);
+  assert.equal(storage.has('guoapp.beabox.categories.tags'), false, ' transient failure 不可寫入分類快取');
+  fail = false;
+  const categories = await plugin.catalog.getCategories(context());
+  assert.deepEqual(categories.map(category => category.id), ['all', '動作', '科幻']);
+  assert.equal(configsCalls >= 2, true, '恢復後必須再次請求 /configs');
 });
 
 test('beabox：封面 transformResource 解開 XOR data URL', () => {
