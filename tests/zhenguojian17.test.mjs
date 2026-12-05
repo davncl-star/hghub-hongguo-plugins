@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCipheriv, createDecipheriv } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createHost, context } from './helpers.mjs';
+
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 const IDS = [
   'huangdou', 'huangju', 'yeguo', 'dsd', 'guipian', 'hanxiaoquan',
@@ -392,7 +395,7 @@ test('17 個外掛均可 import，且只 export meta 與 default', () => {
     assert.equal(typeof mod.default, 'function', id + ' default factory');
     assert.equal(mod.meta.id, 'zhenguojian.' + id, id + ' meta.id');
     assert.equal(mod.meta.protocol, 1, id + ' meta.protocol');
-    assert.equal(mod.meta.version, '0.6.10', id + ' meta.version');
+    assert.equal(mod.meta.version, VERSION, id + ' meta.version');
     const plugin = mod.default(createHost(() => ({})).host);
     for (const key of ['home', 'catalog', 'search', 'media']) {
       assert.ok(plugin[key], id + ' 缺少 ' + key);

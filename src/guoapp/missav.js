@@ -2,7 +2,7 @@ import { stableImageRef } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',

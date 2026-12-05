@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.piguo',
   title: '皮果',
   name: '皮果',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   kind: 'source',
   description: '皮果：短劇 maccms 網頁站源',
@@ -26,7 +26,7 @@ const PROFILE = {
       return SITE + '/p/66/c/' + encodeURIComponent(c) + (page <= 1 ? '' : '?year=&page=' + page);
     },
   searchURL(keyword) { return SITE + '/q/' + encodeURIComponent(keyword) + '?page=1'; },
-  detailPaths: ["/movie/{id}","/p/66/d/{id}"]
+  detailPaths: ["/{id}","/p/66/d/{id}","/movie/{id}"]
 };
 const SITE = PROFILE.base;
 // 上游公開頁面使用的通用瀏覽器 UA，不是使用者憑證。
@@ -140,22 +140,15 @@ async function passCdnlahChallenge(hg, html, ctx, timeoutMs) {
       responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
     });
     if (!fpResponse.ok && fpResponse.status !== 204) return false;
-    const base = hg.codec.utf8Encode(seed);
-    const buffer = new Uint8Array(base.length + 16);
-    buffer.set(base);
-    const wholeBytes = Math.floor(difficulty / 2), oddNibble = difficulty % 2;
+    // difficulty 4 約需 6.5 萬次 SHA-256；必須用同檔純 JS 實作，逐次 host IPC 會拖到逾時。
+    const prefix = '0'.repeat(difficulty);
     let counter = 0, nonce = '', found = false;
     while (counter < 2000000) {
       counter++;
       nonce = counter.toString(16);
       while (nonce.length < 16) nonce = '0' + nonce;
-      for (let j = 0; j < 16; j++) buffer[base.length + j] = nonce.charCodeAt(j);
-      const digest = hg.crypto.digest('sha256', buffer);
-      let matches = true;
-      for (let k = 0; k < wholeBytes; k++) if (digest[k] !== 0) { matches = false; break; }
-      if (matches && oddNibble && ((digest[wholeBytes] >> 4) & 0xf) !== 0) matches = false;
-      if (matches) { found = true; break; }
-      if (counter % 500 === 0) await Promise.resolve();
+      if (sha256Hex(hg, seed + nonce).slice(0, difficulty) === prefix) { found = true; break; }
+      if (counter % 2048 === 0) await Promise.resolve();
     }
     if (!found) return false;
     const form = {
@@ -304,19 +297,26 @@ function cardsFrom(html) {
   }
   return items;
 }
-function episodeLinks(html, pageURL) {
-  const blocks = containerBlocks(html, PLAYLIST_CLASSES);
-  const source = blocks.length ? blocks.flatMap(block => anchors(block)) : anchors(html).filter(row => PLAY_LINK.test(row.href));
-  const episodes = [], seen = new Set();
-  for (const row of source) {
-    if (!PLAY_LINK.test(row.href)) continue;
-    const title = cleanTitle(tagText(row.tag));
-    if (!title || /APP|下载/i.test(title)) continue;
+function episodeLinks(html, pageURL, seriesID) {
+  // 新版詳情頁的分集是 /{id}/{集數}/{線路} 這種路徑，例如 /644371/2/96；
+  // 同一集會有多個線路（96/85/94），只留第一個。
+  const episodePath = seriesID ? new RegExp('(?:^|/)' + seriesID + '/(\\d{1,6})(?:/\\d+)?/*$') : null;
+  const rows = anchors(html);
+  const byNumber = new Map();
+  for (const row of rows) {
+    const pathMatch = episodePath ? episodePath.exec(row.href) : null;
+    if (!pathMatch && !PLAY_LINK.test(row.href)) continue;
+    const label = cleanTitle(tagText(row.tag));
+    if (!pathMatch && label && /APP|下载/i.test(label)) continue;
     const href = absoluteURL(row.href, pageURL);
-    if (!href || seen.has(href)) continue;
-    seen.add(href);
-    episodes.push({ index: episodes.length + 1, number: episodeNumber(title, episodes.length + 1), title: truncate(title, 256), url: href });
+    if (!href) continue;
+    const number = pathMatch ? integer(pathMatch[1]) : episodeNumber(label, byNumber.size + 1);
+    if (!(number > 0) || byNumber.has(number)) continue;
+    const title = pathMatch ? (label && /^\d+$/.test(label) ? '第' + number + '集' : label || '第' + number + '集') : label;
+    byNumber.set(number, { index: 0, number, title: truncate(title, 256), url: href });
   }
+  const episodes = [...byNumber.values()].sort((a, b) => a.number - b.number);
+  episodes.forEach((episode, at) => { episode.index = at + 1; });
   return episodes;
 }
 function decodeUnicode(value) {
@@ -328,6 +328,7 @@ function decodeUnicode(value) {
 function playerURL(body) {
   const data = /player_aaaa\s*=\s*(\{[\s\S]*?\})\s*<\/script>/i.exec(body);
   const fields = [
+    /<source\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/i.exec(body),
     data && /"url"\s*:\s*"([^"]+)"/i.exec(data[1]),
     /\$\.url\s*=\s*"([^"]+)"/i.exec(body),
     /"url"\s*:\s*"([^"]+\.(?:m3u8|mp4)[^"]*)"/i.exec(body),
@@ -359,7 +360,9 @@ export default function createPlugin(hg) {
       headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
       responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs,
       maxBytes: 8 * 1024 * 1024, retry: 1,
-      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+      // CDNLah 的通行證靠 Set-Cookie（__cdnlah_fp / _chg_ab）傳遞；credentials:'omit' 會丟棄
+      // 這些 Cookie，導致解完挑戰後重試仍被 496，畫面永遠只有骨架卡。
+      credentials: 'include'
     });
     let response = await request();
     const body = text(response.data);
@@ -388,7 +391,7 @@ export default function createPlugin(hg) {
         lastError = error;
         continue;
       }
-      const episodes = episodeLinks(html, url);
+      const episodes = episodeLinks(html, url, seriesID);
       if (!episodes.length) { lastError = new Error('未解析到分集列表'); continue; }
       const metaTag = regexExec(/<meta\b[^>]*name\s*=\s*["']description["'][^>]*>/i, html)?.[0];
       const title = cleanTitle(firstText(

@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.faguo',
   title: '发果',
   name: '发果',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   kind: 'source',
   description: '发果：短劇 maccms 網頁站源',
@@ -26,15 +26,16 @@ const PROFILE = {
       return SITE + category.split('zmn')[0] + page + 'zmn.html';
     },
   searchURL(keyword) { return SITE + '/xzyxvc/' + encodeURIComponent(keyword) + '-wdyswzqun1num.html'; },
-  detailPaths: ["/xzyxvd/{id}.html","/detail/{id}.html","/voddetail/{id}.html"]
+  detailPaths: ["/fastplay/{id}m1.html","/xzyxvd/{id}.html","/detail/{id}.html","/voddetail/{id}.html"]
 };
 const SITE = PROFILE.base;
 // 上游公開頁面使用的通用瀏覽器 UA，不是使用者憑證。
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-const CARD_CLASSES = ['col-lg-2', 'col-xl-2', 'module-item', 'module-poster-item', 'public-list-box', 'videoBox', 'detail-list-item', 'col-md-6', 'col-6', 'listItem', 'FeaturedList_featuredItem', 'BrowseList_listItem', 'SecondList_secondListItem', 'vodlist__item', 'v_list', 'entry-wrapper', 'TagBookList_tagItem'];
+// 2026-12 起該站對桌面 UA 一律回 403（nginx，body 0 byte），只有行動版 UA 會拿到頁面。
+const UA = 'Mozilla/5.0 (Linux; Android 13; 22081212C) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const CARD_CLASSES = ['col-lg-2', 'col-xl-2', 'module-item', 'module-poster-item', 'public-list-box', 'videoBox', 'detail-list-item', 'col-md-6', 'col-6', 'listItem', 'FeaturedList_featuredItem', 'BrowseList_listItem', 'SecondList_secondListItem', 'vodlist__item', 'v_list', 'entry-wrapper', 'TagBookList_tagItem', 'brocade-karst-anemometer'];
 const PLAYLIST_CLASSES = ['content__playlist', 'playlink', 'pcDrama_catalogItem', 'catalogItem', 'playlist', 'tab-pane', 'playList'];
 const REMARK_CLASSES = ['meta-post-type2', 'imagelabel', 'module-item-note', 'pic-text', 'lastChapter', 'SecondList_totalChapterNum', 'SecondList_bookType'];
-const DETAIL_LINK = /(?:voddetail|zywdetail|zywview|xzyxvd|xzyxvt|detail|vod|show|drama|movie|tv|p\/66\/d)\//i;
+const DETAIL_LINK = /(?:voddetail|zywdetail|zywview|xzyxvd|xzyxvt|fastplay|detail|vod|show|drama|movie|tv|p\/66\/d)\//i;
 const PLAY_LINK = /(?:^|\/)(?:vod\/)?play\/|\/vodplay\/|\/drama-play|episode_id=/i;
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -70,7 +71,7 @@ function cleanTitle(raw) {
   let out = stripTags(raw);
   const cut = /^([\s\S]*?)\s+(?:-\s|_ )/.exec(out);
   if (cut) out = cut[1].trim();
-  for (const suffix of ['在线观看', '免费观看', '高清完整版', '完整版', '全集', '在线播放', '高清', '免费']) {
+  for (const suffix of ['终结版免费播放', '免费播放', '在线观看', '免费观看', '高清完整版', '完整版', '全集', '在线播放', '高清', '免费']) {
     while (out.length > suffix.length && out.endsWith(suffix)) out = out.slice(0, -suffix.length).trim();
   }
   out = out.replace(/^[-_|·—\s]+|[-_|·—\s]+$/g, '');
@@ -90,6 +91,9 @@ function sourceIDFromURL(link) {
     queryID = parsed.searchParams.get('id') || '';
   } catch {}
   if (numericID(queryID)) return queryID;
+  // 新版詳情/播放連結是 /fastplay/60350823m1.html，數字 id 後面黏著 m1。
+  const fastplay = /\/fastplay\/(\d+)(?:m\d+)?\.html/i.exec(path);
+  if (fastplay) return fastplay[1];
   const parts = path.replace(/\.html$/i, '').split('/').filter(Boolean);
   for (let index = parts.length - 1; index >= 0; index--) {
     if (numericID(parts[index])) return parts[index];
@@ -116,7 +120,7 @@ function blockAround(html, index) {
 }
 function containerBlocks(html, classes) {
   const escaped = classes.map(name => name.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('|');
-  const pattern = new RegExp('<(li|div)\\b[^>]*class="[^"]*(?:' + escaped + ')[^"]*"[^>]*>[\\s\\S]*?<\\/\\1>', 'gi');
+  const pattern = new RegExp('<(li|div|article)\\b[^>]*class="[^"]*(?:' + escaped + ')[^"]*"[^>]*>[\\s\\S]*?<\\/\\1>', 'gi');
   const out = [];
   let match;
   while ((match = pattern.exec(html))) out.push(match[0]);
@@ -186,7 +190,15 @@ function decodeUnicode(value) {
     return Number.isFinite(code) ? String.fromCodePoint(code) : hex;
   });
 }
-function playerURL(body) {
+function playerURL(body, hg) {
+  // 新版播放頁把 m3u8 以 base64 放在 data-umbra-source（不是 player_aaaa）。
+  const umbra = /data-umbra-source\s*=\s*(["'])([^"']+)\1/i.exec(body);
+  if (umbra) {
+    try {
+      const decoded = hg && hg.codec ? hg.codec.utf8Decode(hg.codec.base64Decode(umbra[2])) : '';
+      if (/^https?:\/\//i.test(decoded)) return decoded;
+    } catch {}
+  }
   const data = /player_aaaa\s*=\s*(\{[\s\S]*?\})\s*<\/script>/i.exec(body);
   const fields = [
     data && /"url"\s*:\s*"([^"]+)"/i.exec(data[1]),
@@ -245,9 +257,13 @@ export default function createPlugin(hg) {
         continue;
       }
       const episodes = episodeLinks(html, url);
-      if (!episodes.length) { lastError = new Error('未解析到分集列表'); continue; }
+      // 新版詳情頁是單檔播放器：沒有分集清單，只有一個 data-umbra-source（base64 的 m3u8）。
+      const singleVideo = !episodes.length && /data-umbra-source\s*=/i.test(html);
+      if (!episodes.length && !singleVideo) { lastError = new Error('未解析到分集列表'); continue; }
+      const episodeList = episodes.length ? episodes : [{ index: 1, number: 1, title: '全集', url }];
       const metaTag = regexExec(/<meta\b[^>]*name\s*=\s*["']description["'][^>]*>/i, html)?.[0];
       const title = cleanTitle(firstText(
+        regexExec(/<h1\b[^>]*id\s*=\s*["']umbra-video-title["'][^>]*>([\s\S]*?)<\/h1>/i, html)?.[0],
         classText(html, ['module-info-heading', 'detail-title', 'video-info-title', 'page-title']),
         regexExec(/<title\b[^>]*>([\s\S]*?)<\/title>/i, html)?.[0]
       ));
@@ -268,7 +284,7 @@ export default function createPlugin(hg) {
       const category = truncate(classText(html, ['module-info-tag-link', 'detail-tag', 'video-info-actor']), 256);
       const item = { id: PROFILE.source + ':' + seriesID, title: truncate(title, 256), type: 'series', description, category: category || '短剧' };
       if (cover) item.cover = { url: cover, headers: { Referer: SITE + '/' } };
-      return { item, episodes };
+      return { item, episodes: episodeList };
     }
     pluginError(hg, 'UPSTREAM_CHANGED', PROFILE.name + '詳情無法解析' + (lastError ? '：' + text(lastError.message).slice(0, 120) : ''));
   }
@@ -343,7 +359,7 @@ export default function createPlugin(hg) {
         const episode = episodes.find(row => row.number === parsed.number);
         if (!episode) pluginError(hg, 'UPSTREAM_CHANGED', PROFILE.name + ' 找不到指定分集');
         const body = await fetchText(episode.url, ctx);
-        const address = normalizePlaybackURL(playerURL(body));
+        const address = normalizePlaybackURL(playerURL(body, hg));
         if (!/^https?:\/\//i.test(address)) pluginError(hg, 'UPSTREAM_CHANGED', PROFILE.name + ' 未返回播放位址');
         return {
           streams: [{ url: address, format: /\.m3u8(?:[?#]|$)/i.test(address) ? 'hls' : 'progressive', headers: { Referer: episode.url, 'User-Agent': UA } }],

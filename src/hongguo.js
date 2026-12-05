@@ -2,7 +2,7 @@ import { createCache } from './_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.hongguo',
   name: '紅果',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   kind: 'source',
   description: '紅果真人劇、漫劇與 AI 劇來源',

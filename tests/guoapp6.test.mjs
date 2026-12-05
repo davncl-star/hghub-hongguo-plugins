@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCipheriv, createDecipheriv } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
+import { readFileSync } from 'node:fs';
 import { createHost, context } from './helpers.mjs';
+
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 import beabox, { meta as beaboxMeta } from '../src/guoapp/beabox.js';
 import chaoliu, { meta as chaoliuMeta } from '../src/guoapp/chaoliu.js';
 import heitao, { meta as heitaoMeta } from '../src/guoapp/heitao.js';
@@ -48,7 +51,7 @@ test('六個名稱空間都能 import 且 meta 符合合約', () => {
     const meta = METAS[id];
     assert.equal(meta.id, 'zhenguojian.' + id);
     assert.equal(meta.protocol, 1);
-    assert.equal(meta.version, '0.6.10');
+    assert.equal(meta.version, VERSION);
     assert.equal(meta.kind, 'source');
   }
 });

@@ -2,7 +2,7 @@ import { createCache, stableImageRef } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.jinguoduanju',
   name: '禁果短剧',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   kind: 'source',
   description: '禁果短剧站源移植',

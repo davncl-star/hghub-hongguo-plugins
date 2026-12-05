@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.pornhub',
   name: 'Pornhub',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   description: 'Pornhub：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',

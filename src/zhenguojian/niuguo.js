@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.niuguo',
   name: '牛果',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   kind: 'source',
   description: '牛果短劇：/list、/detail 加密回傳與 jx 解析播放',
@@ -16,12 +16,14 @@ const PARSE_BASES = ['http://ccs.jshh.gzbaoxian.com', 'http://101.42.92.211:5560
 const TYPE_ID = '5';
 const DEFAULT_ORDER = '最新';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+// 上游 type_id 語意已實測：1=电影、2=电视剧、3=综艺、4=动漫、5=短剧。
+// class 參數是子分類（''=全部），不是主分類，帶主分類 id 會被上游當成空結果。
 const CATEGORIES = [
-  { id: '1', label: '短剧' },
-  { id: '2', label: '电影' },
-  { id: '3', label: '电视剧' },
+  { id: '1', label: '电影' },
+  { id: '2', label: '电视剧' },
+  { id: '3', label: '综艺' },
   { id: '4', label: '动漫' },
-  { id: '5', label: '综艺' }
+  { id: '5', label: '短剧' }
 ];
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
@@ -240,22 +242,33 @@ function mapDrama(node, base) {
   return item;
 }
 function episodesFrom(node) {
-  const episodes = [], seen = new Set();
+  // 上游一個分集常有多個線路：部分 player 直接給 https m3u8，部分只給 jx 解析 id。
+  // jx 端點常整批失效，因此同一 index 要優先保留可直連的位址。
+  const byIndex = new Map();
+  const lines = [];
   const append = (title, internal) => {
     internal = text(internal);
     if (!internal) return;
-    const index = episodeNumber(title, episodes.length + 1);
-    if (seen.has(index)) return;
-    seen.add(index);
-    episodes.push({ index, title: truncate(text(title) || ('第' + index + '集'), 256), internal });
+    const index = episodeNumber(title, byIndex.size + 1);
+    const direct = /^https?:\/\//i.test(internal);
+    lines.push({ title: text(title), internal, direct });
+    const previous = byIndex.get(index);
+    if (!previous) {
+      byIndex.set(index, { index, title: truncate(text(title) || ('第' + index + '集'), 256), internal, direct });
+      return;
+    }
+    // https 直連優先於 http，也優先於需要 jx 解析的內部 id
+    const better = (direct && !previous.direct) || (/^https:/i.test(internal) && !/^https:/i.test(previous.internal) && previous.direct);
+    if (better) { previous.internal = internal; previous.direct = direct; }
   };
-  for (const source of list(node.sources)) {
+  const sourceList = list(node.sources);
+  for (const source of sourceList) {
     for (const entry of list(object(source).episodes)) {
       const row = object(entry);
       append(findString(row, ['name', 'title']), findString(row, ['url', 'playUrl']));
     }
   }
-  if (!episodes.length) {
+  if (!byIndex.size) {
     for (const raw of list(node.vod_play_url)) {
       for (const line of text(raw).split('#')) {
         const at = line.indexOf('$');
@@ -263,8 +276,17 @@ function episodesFrom(node) {
       }
     }
   }
-  episodes.sort((a, b) => a.index - b.index);
-  return episodes;
+  // 電影類內容每個線路各一段，標題是「搶先／高清中字」這類線路名而非集數，
+  // 這時應合併成單一「全集」，否則會出現十幾個假分集。
+  const movieLike = sourceList.length > 1
+    && sourceList.every(source => list(object(source).episodes).length === 1)
+    && lines.length > 1 && !lines.some(line => /[0-9]/.test(line.title));
+  if (movieLike) {
+    const pick = lines.find(line => /^https:/i.test(line.internal)) || lines[0];
+    return [{ index: 1, title: '全集', internal: pick.internal }];
+  }
+  const episodes = [...byIndex.values()].sort((a, b) => a.index - b.index);
+  return episodes.map(({ index, title, internal }) => ({ index, title, internal }));
 }
 
 export default function createPlugin(hg) {
@@ -285,8 +307,8 @@ export default function createPlugin(hg) {
   }
   async function catalog(page, category, keyword, ctx) {
     const data = await fetchData('/list', {
-      area: '', class: category, order: DEFAULT_ORDER, page: String(page),
-      state: '', type_id: TYPE_ID, wd: keyword, year: ''
+      area: '', class: '', order: DEFAULT_ORDER, page: String(page),
+      state: '', type_id: category || TYPE_ID, wd: keyword, year: ''
     }, ctx);
     const items = [], seen = new Set();
     for (const entry of catalogRows(data)) {
@@ -307,16 +329,30 @@ export default function createPlugin(hg) {
     return result;
   }
   async function resolveStream(internalID, ctx) {
+    // 詳情裡的線路若已是絕對位址，直接用，不必再過 jx 解析。
+    if (/^https?:\/\//i.test(internalID)) {
+      return {
+        streams: [{ url: internalID, format: /\.m3u8(?:[?#]|$)/i.test(internalID) ? 'hls' : 'progressive', headers: { Referer: SITE + '/', 'User-Agent': UA } }],
+        servers: [{ id: 'main', label: '主線路' }]
+      };
+    }
     let lastCode = 'UPSTREAM_ERROR';
     for (const base of PARSE_BASES) {
       for (const script of ['qy.php', 'dj.php']) {
         cancelled(hg, ctx);
         const url = base + '/jx/' + script + '?url=' + encodeURIComponent(internalID);
-        const response = await hg.http.fetch({
-          url, headers: { 'User-Agent': UA, Accept: '*/*', Referer: base + '/' },
-          responseType: 'text', signal: ctx.signal, timeoutMs: 15000, maxBytes: 2 * 1024 * 1024, retry: 0,
-          credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
-    });
+        let response;
+        try {
+          response = await hg.http.fetch({
+            url, headers: { 'User-Agent': UA, Accept: '*/*', Referer: base + '/' },
+            responseType: 'text', signal: ctx.signal, timeoutMs: 15000, maxBytes: 2 * 1024 * 1024, retry: 0,
+            credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+          });
+        } catch (error) {
+          lastCode = object(error).code === 'CANCELLED' ? 'CANCELLED' : 'UPSTREAM_ERROR';
+          if (lastCode === 'CANCELLED') throw error;
+          continue;
+        }
         if (!response.ok) { lastCode = 'UPSTREAM_ERROR'; continue; }
         let data;
         try { data = JSON.parse(text(response.data)); } catch { lastCode = 'UPSTREAM_CHANGED'; continue; }
@@ -328,7 +364,7 @@ export default function createPlugin(hg) {
         };
       }
     }
-    pluginError(hg, lastCode, '牛果未返回有效播放位址');
+    pluginError(hg, lastCode, '牛果線上解析服務已停用（jx 端點 DNS 或連線失敗），此片暫時無法播放');
   }
 
   return {

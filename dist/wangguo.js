@@ -126,7 +126,7 @@ export const meta = {
   id: 'zhenguojian.wangguo',
   title: '网果',
   name: '网果',
-  version: '0.6.10',
+  version: '0.6.11',
   protocol: 1,
   kind: 'source',
   description: '网果：短劇 maccms 網頁站源',
@@ -288,12 +288,16 @@ function cardsFrom(html) {
   return items;
 }
 function episodeLinks(html, pageURL) {
+  // 單檔劇的詳情頁只有「立即播放」一顆按鈕（/play/<id>-1-1.html），
+  // 且常被外層 container 包住；blocks 命中但沒有播放錨點時必須整頁重找。
   const blocks = containerBlocks(html, PLAYLIST_CLASSES);
-  const source = blocks.length ? blocks.flatMap(block => anchors(block)) : anchors(html).filter(row => PLAY_LINK.test(row.href));
+  const inBlocks = blocks.flatMap(block => anchors(block));
+  const source = inBlocks.some(row => PLAY_LINK.test(row.href)) ? inBlocks : anchors(html).filter(row => PLAY_LINK.test(row.href));
   const episodes = [], seen = new Set();
   for (const row of source) {
     if (!PLAY_LINK.test(row.href)) continue;
-    const title = cleanTitle(tagText(row.tag));
+    const rawTitle = cleanTitle(tagText(row.tag));
+    const title = /立即播放/.test(rawTitle) ? '全集' : rawTitle;
     if (!title || /APP|下载/i.test(title)) continue;
     const href = absoluteURL(row.href, pageURL);
     if (!href || seen.has(href)) continue;
