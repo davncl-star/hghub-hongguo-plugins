@@ -1,0 +1,3177 @@
+diff --git a/README.md b/README.md
+index 92b7b95..52fdbb9 100644
+--- a/README.md
++++ b/README.md
+@@ -21,7 +21,7 @@ HGhub 将浏览、搜索、播放和个人片库放在同一个应用中。通
+ ## 核心体验
+ 
+ - **沉浸式播放**：桌面与移动端界面，配合手势和播放控制，在面板中查看详情、选集与评论。
+-- **多来源浏览与搜索**：推荐、分类筛选和聚合搜索，支持按来源查看结果，并保留本地搜索历史。
++- **多来源浏览与搜索**：推荐、分类筛选和聚合搜索，支持按来源查看结果，并保留本地搜索历史。插件主页的每个分类先显示最新 5 项，点击分类查看完整列表。
+ - **灵活的播放选择**：支持 HLS 与普通视频，切换线路、清晰度和解析器，也可搜索其他来源继续观看。
+ - **自己的片库**：管理本地收藏、观看历史与续播进度；支持追更，以及将插件提供的云端列表导入本地收藏。
+ - **按需扩展**：通过文件、网址或插件列表导入内容源与解析器，检查更新，并在更新失败时恢复上一可用版本。
+@@ -37,6 +37,8 @@ HGhub 将浏览、搜索、播放和个人片库放在同一个应用中。通
+ 2. 选择插件文件、粘贴代码，或输入插件／列表网址；确认安装并启用。
+ 3. 从首页、搜索或分类找到内容，开始播放。需要切换首页来源时，可在设置中选择。
+ 
++列表、分类、HTTP 响应和封面会缓存在应用内部存储；关闭并重启 HGhub 后仍可复用。可在 **设置 → 本地数据 → 缓存** 查看占用并清理，清理不会删除收藏、观看记录、登录状态或设置。
++
+ HGhub 维护播放器与插件接口，第三方内容的可用性由相应来源决定。
+ 
+ ## 文档
+diff --git a/docs/developers/status.md b/docs/developers/status.md
+index a9922d8..6fa1f23 100644
+--- a/docs/developers/status.md
++++ b/docs/developers/status.md
+@@ -7,7 +7,7 @@
+ | 单文件/列表/URL 导入 | 已实现 | Rust 与 Windows UI；Android 单文件实测 |
+ | 订阅与自动更新 | 已实现 | 冷却、手动旁路、播放延后回归 |
+ | 独立运行时与取消 | 核心已实现 | 并发/中断/共享 Promise；模块顶层检查与工厂各自 5 秒总预算、1 秒同步片段及取消初始化有真实 QuickJS 回归；内部桥不向插件暴露 |
+-| HTTP/Cookie/存储 | 核心已实现 | 网络策略（含允许的 IPv4 与受限 IPv6 混合 DNS）、缓存、配额和持久化回归；未在实际 Tauri 窗口验证此网络环境 |
++| HTTP/Cookie/存储 | 核心已实现 | 网络策略（含允许的 IPv4 与受限 IPv6 混合 DNS）、跨重启持久化缓存、配额和清理回归；dev_host 真上游验证跨进程命中，未在实际 Tauri 窗口验证此网络环境 |
+ | 内容能力与本地片库 | 已接入 UI | 生产界面虚构源完整集成 25 组通过 |
+ | 启动与浏览偏好 | 已接入 UI | 启动页面、首页自动播放、空来源选择、分类卡片列数；所选历史删除保留收藏与其他来源进度。专项入口 `--preferences` 与 Rust `content_library`，非全平台设备验收 |
+ | MP4/HLS/解析器 | 核心已实现 | Range、密钥、资源归属与取消回归 |
+@@ -20,9 +20,10 @@
+ | 调度 | API 与媒体核心已实现 | 匿名 GET 按插件及每跳有效请求合并、独立取消/超时；每插件 API 6、同主机 4，媒体/图片 6/2，许可覆盖响应体；当前播放打断预取并阻止新预取插队。真实 HTTP 并发与媒体优先级回归通过；下载未支持 |
+ | HTML 内存 | 数量/输入有界 | 尚未合并计入 64 MiB 堆预算 |
+ | 日志与卸载 | 核心已实现 | 所有日志入口共用速率/字节/环形上限，读取时显示丢弃数量；健康上下文同步 dispose 最多 1 秒，抛错/超时不阻止停用，真实宿主专项通过 |
+-| 自检/日志导出/占用与清理 | 尚缺 | 日志读取可用，文件导出待接入 |
++| 自检/日志导出/占用与清理 | 缓存统计与清理已接入 | 设置 → 本地数据可查看并清理 HTTP／图片缓存；日志读取可用，文件导出待接入 |
+ | Android 相对列表 | 已接入目录授权，设备待验收 | 系统目录选择后按名称解析子路径；路径单测及 Rust 选装、身份、取消回归；单文件授权不扩大到兄弟文件 |
+ | WebView 登录 | Windows、受支持的 Android 已接入 | 用户已在两端验证真实站点登录。Windows 可在登录后点窗口顶部的“关闭”返回插件，Android 模拟器保留数据重装后仍可显示账号昵称。两端另有原生同源隔离测试，认证表单、取消和预算暂停有离线回归覆盖 |
++| ClearKey CENC MP4 | 扩展支持 | 固定 8/16 字节 IV、无 subsample；真实 HEVC/AAC fixture 已解密并由 FFmpeg 解码，Android 实机待验收 |
+ | DASH/ASS | 可选未支持 | 不声明这些特性 |
+ | 跨端/后台 | 未完成 | Windows 浏览器、Android 导入及单部真实 MP4 播放有证据 |
+ 
+diff --git a/docs/plugin-protocol/05-content-model.md b/docs/plugin-protocol/05-content-model.md
+index de45a77..1a6fa2e 100644
+--- a/docs/plugin-protocol/05-content-model.md
++++ b/docs/plugin-protocol/05-content-model.md
+@@ -75,6 +75,10 @@ interface Author {
+ }
+ ```
+ 
++## 3.1 首頁推薦分區排版
++
++`home.getSections` 返回的 Section 若 `layout: "row"`，宿主在推薦分區（`hpp-home-source`）固定以每行最多 2 張卡片呈現，避免窄畫面一次擠太多項目；此規則只作用於推薦分區，不影響分類、搜尋等其他 row 版面。
++
+ ## 4. 详情（`MediaDetail`）
+ 
+ 在 `MediaItem` 的基础上增加：
+diff --git a/docs/plugin-protocol/09-media-transport.md b/docs/plugin-protocol/09-media-transport.md
+index 5594aec..30cdfb0 100644
+--- a/docs/plugin-protocol/09-media-transport.md
++++ b/docs/plugin-protocol/09-media-transport.md
+@@ -83,6 +83,12 @@ DASH 为可选特性 `format.dash`：只有播放器、MPD 子资源寻址和宿
+ 本地地址必须区分这些区间，并移除或重写清单中的原始 BYTERANGE，使播放器不会在解密输出上再套一次密文偏移。
+ 无法做到时返回 UNSUPPORTED。
+ 
++## 4.1 ClearKey CENC 普通 MP4（扩展）
++
++直接流可声明 `decryption: { scheme: "cenc", key: "<32 字符十六进制 AES-128 key>" }`。宿主在提供完整普通影片前解析 MP4 sample table，使用每 sample 的 8/16 字节 IV 做 AES-128-CTR，并把 encryption signalling box 改为 free 后再交给播放器。
++
++目前支持固定 IV 长度、无 subsample 的 cenc scheme；不支持 cbcs/cens、可变 IV 表与跨 range 密码状态。CENC 资源使用独立 128 MiB 缓冲预算，并绕过未解密媒体缓存。插件应在 `meta.requires` 声明 `{ type: "feature", name: "cenc" }`。
++
+ ## 5. 有效期与播放恢复
+ 
+ - 对活跃播放/下载会话，在最早 expiresAt 到期前按宿主策略刷新；没有声明有效期时，401/403、
+diff --git a/docs/releases/v0.0.13.md b/docs/releases/v0.0.13.md
+new file mode 100644
+index 0000000..8872197
+--- /dev/null
++++ b/docs/releases/v0.0.13.md
+@@ -0,0 +1,29 @@
++# HGhub 0.0.13
++
++日期：2026-12-05
++
++## 分类首页
++
++- 插件主页每个分类最多请求并显示最新 5 项；完整列表在分类页加载。
++- 分类预览按插件与修订版本使用 FIFO lane，每个插件最多 3 个并发请求，避免分类过多时挤爆 runtime 队列。
++- 分类树与 metadata 增加前端缓存；metadata 以 2 MiB 上限写入 localStorage，关闭并重启后可恢复未过期结果。
++
++## HTTP 与图片缓存
++
++- 匿名 GET 的合格 HTTP 响应持久化到各插件内部目录的 `http-cache.json`，关闭并重启后继续命中。
++- 缓存遵循响应 TTL，最长保留 7 天；总配额 8 MiB，按最旧到期时间驱逐。
++- 代理配置代次持久化到 `proxy.json`，相同配置重启不会使磁盘缓存失效。
++- 图片缓存继续使用 30 天磁盘缓存；缓存键加入插件修订版本，清理与写入使用代次和 IO 锁，避免清理后旧在飞请求回填。
++- 设置 → 本地数据显示 HTTP／图片缓存占用，并提供清理按钮；清理保留收藏、观看记录、登录状态和设置。
++
++## 插件与播放
++
++- AVToday 播放解析修正作品编号中的 `.html` 后缀，兼容单双引号和空变量；优先使用非空 `video_link` MP4，否则回退 `m3u8_url` HLS。
++- 插件卸载通知的同步片段上限改为 1 秒，避免超时 dispose 阻塞停用。
++
++## 验证
++
++- 前端单元测试 4/4；生产前端构建通过。
++- HPP Rust 单元测试 36/36。
++- 真上游 AVToday：目录 16 项、详情成功、MP4 HEAD 200；HTTP 缓存 1 项／44,108 bytes，重启后仍为 1 项且首项一致；清理后内存与磁盘均为 0。
++- 插件单元测试 98/98；42 源合约检查 42/42。
+diff --git a/package.json b/package.json
+index 3b29307..32699e6 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "huangguo-client",
+   "private": true,
+-  "version": "0.0.6",
++  "version": "0.0.13",
+   "license": "PolyForm-Noncommercial-1.0.0",
+   "type": "module",
+   "scripts": {
+@@ -14,6 +14,7 @@
+     "test:plugins": "cargo build --manifest-path src-tauri/crates/hpp/Cargo.toml --example dev_host && node scripts/test-plugins.mjs",
+     "test:experience": "cargo build --manifest-path src-tauri/crates/hpp/Cargo.toml --example dev_host && node scripts/test-plugins.mjs --experience",
+     "test:frontend": "cargo build --manifest-path src-tauri/crates/hpp/Cargo.toml --example dev_host && node scripts/test-plugins.mjs --frontend",
++    "test:frontend-unit": "node --experimental-test-module-mocks --test tests/*.test.ts",
+     "tauri": "tauri",
+     "app:dev": "tauri dev",
+     "app:build": "tauri build",
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index c3dc23b..93056fe 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -25,10 +25,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0"
+ dependencies = [
+  "cfg-if",
+- "cipher",
++ "cipher 0.4.4",
+  "cpufeatures 0.2.17",
+ ]
+ 
++[[package]]
++name = "aes"
++version = "0.9.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc0fc36d7440d015b45468ba08a21e80e056ebbd014c611c6298bb7503e04bd1"
++dependencies = [
++ "cipher 0.5.2",
++ "cpubits",
++ "cpufeatures 0.3.1",
++]
++
+ [[package]]
+ name = "aes-gcm"
+ version = "0.10.3"
+@@ -36,8 +47,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1"
+ dependencies = [
+  "aead",
+- "aes",
+- "cipher",
++ "aes 0.8.4",
++ "cipher 0.4.4",
+  "ctr",
+  "ghash",
+  "subtle",
+@@ -582,7 +593,7 @@ version = "0.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "26b52a9543ae338f279b96b0b9fed9c8093744685043739079ce85cd58f289a6"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -673,7 +684,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
+ dependencies = [
+  "crypto-common 0.1.7",
+- "inout",
++ "inout 0.1.4",
++]
++
++[[package]]
++name = "cipher"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
++dependencies = [
++ "crypto-common 0.2.2",
++ "inout 0.2.6",
+ ]
+ 
+ [[package]]
+@@ -941,7 +962,7 @@ version = "0.9.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0369ee1ad671834580515889b80f2ea915f23b8be8d0daa4bbaf2ac5c7590835"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -1851,7 +1872,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+ name = "hghub-hpp"
+ version = "0.0.1"
+ dependencies = [
+- "aes",
++ "aes 0.8.4",
+  "aes-gcm",
+  "axum",
+  "base64 0.22.1",
+@@ -1862,6 +1883,7 @@ dependencies = [
+  "encoding_rs",
+  "futures-util",
+  "hmac 0.12.1",
++ "iso-cenc",
+  "jni",
+  "md-5",
+  "ndk-context",
+@@ -1957,7 +1979,7 @@ checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
+ 
+ [[package]]
+ name = "huangguo-client"
+-version = "0.0.6"
++version = "0.0.13"
+ dependencies = [
+  "futures-util",
+  "hghub-hpp",
+@@ -2238,6 +2260,15 @@ dependencies = [
+  "generic-array",
+ ]
+ 
++[[package]]
++name = "inout"
++version = "0.2.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3a580c13f0ffc335ef42dd3f6b1a41b726051c5e1656d9a3aa6fddb3c5dfbbf9"
++dependencies = [
++ "hybrid-array",
++]
++
+ [[package]]
+ name = "ipnet"
+ version = "2.12.2"
+@@ -2263,6 +2294,16 @@ dependencies = [
+  "once_cell",
+ ]
+ 
++[[package]]
++name = "iso-cenc"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "210805ac4a49e1443d9d2373256f2c84d32e146a7e6ee00f741d4a478cf3e33f"
++dependencies = [
++ "aes 0.9.4",
++ "thiserror 2.0.21",
++]
++
+ [[package]]
+ name = "itertools"
+ version = "0.13.0"
+diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
+index 6e47de8..96a428e 100644
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -1,6 +1,6 @@
+ [package]
+ name = "huangguo-client"
+-version = "0.0.6"
++version = "0.0.13"
+ description = "HGhub · 插件视频播放器"
+ authors = ["HGhub"]
+ license = "PolyForm-Noncommercial-1.0.0"
+diff --git a/src-tauri/android/LoginWebViewActivity.kt b/src-tauri/android/LoginWebViewActivity.kt
+index f6998f5..5503453 100644
+--- a/src-tauri/android/LoginWebViewActivity.kt
++++ b/src-tauri/android/LoginWebViewActivity.kt
+@@ -24,6 +24,8 @@ class LoginWebViewActivity : Activity() {
+     private lateinit var start: Uri
+     private var prefix: Uri? = null
+     private lateinit var required: List<String>
++    private var storageKey: String? = null
++    private var storageReady = false
+     private lateinit var session: String
+     private lateinit var owner: IBinder
+     private val ownerLost = IBinder.DeathRecipient { runOnUiThread { finish() } }
+@@ -54,6 +56,7 @@ class LoginWebViewActivity : Activity() {
+         prefix = if (conditions.isNull("urlPrefix")) null else Uri.parse(conditions.getString("urlPrefix"))
+         val names = conditions.getJSONArray("cookieNames")
+         required = List(names.length()) { names.getString(it) }
++        storageKey = if (conditions.isNull("localStorageKey")) null else conditions.getString("localStorageKey")
+         title = if (request.isNull("title")) "网页登录" else request.getString("title")
+         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; fitsSystemWindows = true }
+@@ -93,7 +96,16 @@ class LoginWebViewActivity : Activity() {
+             if (closing || isFinishing) return
+             try {
+                 val raw = web.url
+-                if (raw != null && inspect(Uri.parse(raw))) return
++                if (raw != null) {
++                    val key = storageKey
++                    if (key != null && !storageReady) {
++                        val safe = org.json.JSONObject.quote(key)
++                        web.evaluateJavascript("(function(){try{return localStorage.getItem($safe)!==null?'1':'0'}catch(e){return '0'}})()") { found ->
++                            if (found.contains("1")) { storageReady = true; runOnUiThread { inspect(Uri.parse(raw)) } }
++                        }
++                    }
++                    if (storageReady || key == null) { if (inspect(Uri.parse(raw))) return }
++                }
+             } catch (error: Exception) {
+                 end(RESULT_FIRST_USER); return
+             }
+@@ -108,13 +120,21 @@ class LoginWebViewActivity : Activity() {
+         val lines = CookieManagerCompat.getCookieInfo(CookieManager.getInstance(), page.toString())
+             .filterNot { line -> line.split(';').drop(1).any { it.trim().equals("partitioned", ignoreCase = true) } }
+         if (lines.isEmpty() && navigations < 2 && page == start) return false
+-        if (!required.all { name -> lines.any { it.substringBefore('=') == name } }) return false
++        if (storageKey != null) { if (!storageReady) return false } else if (!required.all { name -> lines.any { it.substringBefore('=') == name } }) return false
+         val cookies = JSONArray()
+         for (line in lines) cookies.put(cookieSnapshot(line, page.host!!))
+-        // Large cookie jars exceed the Activity result Binder limit. Pass only the result code
+-        // through Android, with the payload in an app-private, per-session file.
+-        File(cacheDir, "hpp-login-$session.json").writeText(JSONObject().put("finalUrl", page.toString()).put("cookies", cookies).toString())
+-        end(RESULT_OK)
++        // Capture optional localStorage session tokens used by sites that authenticate via Bearer.
++        val key = storageKey ?: "sorani_auth_token"
++        val keys = org.json.JSONArray().put(key).put("sorani_guest_key")
++        val script = "(function(){try{var o={};var ks=" + keys.toString() + ";for(var i=0;i<ks.length;i++){var v=localStorage.getItem(ks[i]);if(v)o[ks[i]]=v}return JSON.stringify(o)}catch(e){return '{}'}})()"
++        web.evaluateJavascript(script) { raw ->
++            val storage = JSONObject()
++            try { val parsed = org.json.JSONTokener(raw).nextValue(); if (parsed is String) { val obj = JSONObject(parsed); for (k in obj.keys()) storage.put(k, obj.getString(k)) } } catch (_: Exception) {}
++            val payload = JSONObject().put("finalUrl", page.toString()).put("cookies", cookies)
++            if (storage.length() > 0) payload.put("localStorage", storage)
++            File(cacheDir, "hpp-login-$session.json").writeText(payload.toString())
++            runOnUiThread { end(RESULT_OK) }
++        }
+         return true
+     }
+     private fun end(code: Int) {
+diff --git a/src-tauri/crates/hpp/Cargo.lock b/src-tauri/crates/hpp/Cargo.lock
+index c26b688..5456195 100644
+--- a/src-tauri/crates/hpp/Cargo.lock
++++ b/src-tauri/crates/hpp/Cargo.lock
+@@ -25,10 +25,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b169f7a6d4742236a0a00c541b845991d0ac43e546831af1249753ab4c3aa3a0"
+ dependencies = [
+  "cfg-if",
+- "cipher",
++ "cipher 0.4.4",
+  "cpufeatures 0.2.17",
+ ]
+ 
++[[package]]
++name = "aes"
++version = "0.9.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc0fc36d7440d015b45468ba08a21e80e056ebbd014c611c6298bb7503e04bd1"
++dependencies = [
++ "cipher 0.5.2",
++ "cpubits",
++ "cpufeatures 0.3.1",
++]
++
+ [[package]]
+ name = "aes-gcm"
+ version = "0.10.3"
+@@ -36,8 +47,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "831010a0f742e1209b3bcea8fab6a8e149051ba6099432c8cb2cc117dec3ead1"
+ dependencies = [
+  "aead",
+- "aes",
+- "cipher",
++ "aes 0.8.4",
++ "cipher 0.4.4",
+  "ctr",
+  "ghash",
+  "subtle",
+@@ -295,7 +306,7 @@ version = "0.1.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "26b52a9543ae338f279b96b0b9fed9c8093744685043739079ce85cd58f289a6"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -353,7 +364,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
+ dependencies = [
+  "crypto-common 0.1.7",
+- "inout",
++ "inout 0.1.4",
++]
++
++[[package]]
++name = "cipher"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
++dependencies = [
++ "crypto-common 0.2.2",
++ "inout 0.2.6",
+ ]
+ 
+ [[package]]
+@@ -557,7 +578,7 @@ version = "0.9.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "0369ee1ad671834580515889b80f2ea915f23b8be8d0daa4bbaf2ac5c7590835"
+ dependencies = [
+- "cipher",
++ "cipher 0.4.4",
+ ]
+ 
+ [[package]]
+@@ -880,7 +901,7 @@ dependencies = [
+ name = "hghub-hpp"
+ version = "0.0.1"
+ dependencies = [
+- "aes",
++ "aes 0.8.4",
+  "aes-gcm",
+  "axum",
+  "base64 0.22.1",
+@@ -891,6 +912,7 @@ dependencies = [
+  "encoding_rs",
+  "futures-util",
+  "hmac 0.12.1",
++ "iso-cenc",
+  "jni",
+  "md-5",
+  "ndk-context",
+@@ -1186,12 +1208,31 @@ dependencies = [
+  "generic-array",
+ ]
+ 
++[[package]]
++name = "inout"
++version = "0.2.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3a580c13f0ffc335ef42dd3f6b1a41b726051c5e1656d9a3aa6fddb3c5dfbbf9"
++dependencies = [
++ "hybrid-array",
++]
++
+ [[package]]
+ name = "ipnet"
+ version = "2.12.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0"
+ 
++[[package]]
++name = "iso-cenc"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "210805ac4a49e1443d9d2373256f2c84d32e146a7e6ee00f741d4a478cf3e33f"
++dependencies = [
++ "aes 0.9.4",
++ "thiserror 2.0.21",
++]
++
+ [[package]]
+ name = "itertools"
+ version = "0.13.0"
+diff --git a/src-tauri/crates/hpp/Cargo.toml b/src-tauri/crates/hpp/Cargo.toml
+index a115dcf..51d8870 100644
+--- a/src-tauri/crates/hpp/Cargo.toml
++++ b/src-tauri/crates/hpp/Cargo.toml
+@@ -24,6 +24,7 @@ hmac = "0.12"
+ aes = "0.8"
+ cbc = { version = "0.1", features = ["alloc"] }
+ ctr = "0.9"
++iso-cenc = "0.1.1"
+ aes-gcm = "0.10"
+ rand = "0.8"
+ rsa = { version = "0.10", features = ["pkcs1v15"] }
+diff --git a/src-tauri/crates/hpp/src/ipc.rs b/src-tauri/crates/hpp/src/ipc.rs
+index f6a3c24..e56eee6 100644
+--- a/src-tauri/crates/hpp/src/ipc.rs
++++ b/src-tauri/crates/hpp/src/ipc.rs
+@@ -29,6 +29,8 @@ pub async fn dispatch(
+         return manager.library.operation(action, p);
+     }
+     let value = match action.as_str() {
++        "cache.stats" => manager.cache_stats().await,
++        "cache.clear" => json!(manager.clear_cache().await?),
+         "host.media.configure" => json!({"changed": manager.configure_media(
+             serde_json::from_value(p.clone()).map_err(|_| PluginError::invalid("播放能力格式无效"))?
+         ).await?}),
+@@ -220,7 +222,8 @@ pub async fn dispatch(
+                     text(p, "requestId")?.into(),
+                     method == "auth.submit",
+                 )
+-                .await?.json()
++                .await?
++                .json()
+         }
+         "call" => {
+             manager
+@@ -265,7 +268,17 @@ pub async fn dispatch(
+                 )
+                 .await?
+         ),
+-        "media.refresh" => json!(manager.refresh_media(text(p, "sessionId")?, p["version"].as_u64().ok_or_else(|| PluginError::invalid("缺少媒体版本"))?, text(p, "requestId")?.into()).await?),
++        "media.refresh" => json!(
++            manager
++                .refresh_media(
++                    text(p, "sessionId")?,
++                    p["version"]
++                        .as_u64()
++                        .ok_or_else(|| PluginError::invalid("缺少媒体版本"))?,
++                    text(p, "requestId")?.into()
++                )
++                .await?
++        ),
+         "media.preload" => {
+             manager
+                 .preload_media(
+diff --git a/src-tauri/crates/hpp/src/lib.rs b/src-tauri/crates/hpp/src/lib.rs
+index 8ed90dc..2e084dc 100644
+--- a/src-tauri/crates/hpp/src/lib.rs
++++ b/src-tauri/crates/hpp/src/lib.rs
+@@ -1,6 +1,6 @@
+ //! HGhub Plugin Protocol host. No content providers or upstream-specific code.
+-mod content;
+ pub mod capabilities;
++mod content;
+ pub mod error;
+ mod forms;
+ pub mod ipc;
+@@ -10,8 +10,8 @@ pub mod media;
+ pub mod model;
+ mod native;
+ mod network;
+-pub mod proxy;
+ pub mod network_policy;
++pub mod proxy;
+ mod resolver_preferences;
+ mod runtime;
+ mod store;
+diff --git a/src-tauri/crates/hpp/src/library.rs b/src-tauri/crates/hpp/src/library.rs
+index 34d3e09..61022e1 100644
+--- a/src-tauri/crates/hpp/src/library.rs
++++ b/src-tauri/crates/hpp/src/library.rs
+@@ -194,16 +194,21 @@ impl Library {
+                 Value::Null
+             }
+             "history.remove" => {
+-                let items = p["items"].as_array()
++                let items = p["items"]
++                    .as_array()
+                     .ok_or_else(|| PluginError::invalid("items 必须为作品数组"))?;
+                 if items.is_empty() || items.len() > 500 {
+                     return Err(PluginError::invalid("一次选择 1–500 部作品"));
+                 }
+-                let selected = items.iter().map(|item| {
+-                    Ok(key(&[ident(item, "pluginId")?, ident(item, "mediaId")?]))
+-                }).collect::<Result<BTreeSet<_>>>()?;
++                let selected = items
++                    .iter()
++                    .map(|item| Ok(key(&[ident(item, "pluginId")?, ident(item, "mediaId")?])))
++                    .collect::<Result<BTreeSet<_>>>()?;
+                 data.progress.retain(|_, progress| {
+-                    !selected.contains(&key(&[progress["pluginId"].as_str().unwrap(), progress["mediaId"].as_str().unwrap()]))
++                    !selected.contains(&key(&[
++                        progress["pluginId"].as_str().unwrap(),
++                        progress["mediaId"].as_str().unwrap(),
++                    ]))
+                 });
+                 for k in selected {
+                     if let Some(entry) = data.entries.get_mut(&k) {
+diff --git a/src-tauri/crates/hpp/src/manager.rs b/src-tauri/crates/hpp/src/manager.rs
+index 92a42c6..0dcbe7e 100644
+--- a/src-tauri/crates/hpp/src/manager.rs
++++ b/src-tauri/crates/hpp/src/manager.rs
+@@ -84,6 +84,32 @@ impl PluginManager {
+     pub fn open(root: PathBuf) -> Result<Self> {
+         Self::with_mode(root, None)
+     }
++    /// Root data directory (`<app data>/hpp`); caches live beside the plugin folders.
++    pub(crate) fn root(&self) -> &std::path::Path {
++        &self.root
++    }
++    pub async fn cache_stats(&self) -> Value {
++        let plugins = self.plugins.read().await.values().cloned().collect::<Vec<_>>();
++        let mut entries = 0u64;
++        let mut bytes = 0u64;
++        for plugin in plugins {
++            let installed = plugin.lock().await;
++            let stats = installed.network.cache_stats();
++            entries += stats["entries"].as_u64().unwrap_or(0);
++            bytes += stats["bytes"].as_u64().unwrap_or(0);
++        }
++        let image = crate::media::cache_stats(&self.root);
++        json!({"httpEntries": entries, "httpBytes": bytes, "imageEntries": image["entries"], "imageBytes": image["bytes"]})
++    }
++    pub async fn clear_cache(&self) -> Result<Value> {
++        let plugins = self.plugins.read().await.values().cloned().collect::<Vec<_>>();
++        for plugin in plugins {
++            plugin.lock().await.network.clear_cache()?;
++        }
++        self.sessions.clear_preload_cache();
++        self.sessions.clear_image_cache(&self.root)?;
++        Ok(self.cache_stats().await)
++    }
+     pub fn with_mode(root: PathBuf, strict: Option<bool>) -> Result<Self> {
+         std::fs::create_dir_all(&root)?;
+         let cooldown: Arc<Mutex<HashMap<String, Instant>>> = Default::default();
+@@ -247,7 +273,7 @@ impl PluginManager {
+             let supported = match r.r#type.as_str() {
+                 "feature" if r.name == "webview" => self.web_login.is_some(),
+                 "api" if r.name == "webview.open" => self.web_login.is_some(),
+-                "feature" => r.name == "charset.legacy",
++                "feature" => r.name == "charset.legacy" || r.name == "cenc",
+                 "api" => [
+                     "http.fetch",
+                     "storage.get",
+@@ -680,7 +706,8 @@ impl PluginManager {
+         params: Transfer,
+         request_id: String,
+     ) -> Result<Transfer> {
+-        self.call_scoped(id, method, params, request_id, false).await
++        self.call_scoped(id, method, params, request_id, false)
++            .await
+     }
+     pub(crate) async fn call_scoped(
+         &self,
+diff --git a/src-tauri/crates/hpp/src/media.rs b/src-tauri/crates/hpp/src/media.rs
+index da5847a..2f7ac6b 100644
+--- a/src-tauri/crates/hpp/src/media.rs
++++ b/src-tauri/crates/hpp/src/media.rs
+@@ -19,7 +19,7 @@ use serde_json::{json, Value};
+ use std::{
+     collections::{BTreeMap, HashMap},
+     sync::{
+-        atomic::{AtomicBool, AtomicUsize, Ordering},
++        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
+         Arc, Mutex, Weak,
+     },
+     time::Duration,
+@@ -27,10 +27,15 @@ use std::{
+ use tokio_util::sync::CancellationToken;
+ 
+ const MAX_RESOURCE: usize = 8 * 1024 * 1024;
++const MAX_CENC_RESOURCE: usize = 128 * 1024 * 1024;
+ static MEDIA_TRANSFERS: once_cell::sync::Lazy<Arc<tokio::sync::Semaphore>> =
+     once_cell::sync::Lazy::new(|| Arc::new(tokio::sync::Semaphore::new(6)));
+ static IMAGE_TRANSFERS: once_cell::sync::Lazy<Arc<tokio::sync::Semaphore>> =
+-    once_cell::sync::Lazy::new(|| Arc::new(tokio::sync::Semaphore::new(2)));
++    once_cell::sync::Lazy::new(|| Arc::new(tokio::sync::Semaphore::new(6)));
++pub fn cache_stats(root: &std::path::Path) -> Value { image_cache::stats(root) }
++pub fn clear_cache(root: &std::path::Path) -> Result<()> { image_cache::clear(root) }
++
++mod cenc;
+ mod preload;
+ mod refresh;
+ mod subtitles;
+@@ -43,6 +48,8 @@ pub struct MediaSessions {
+     foreground: Arc<AtomicUsize>,
+     refreshing: Mutex<HashMap<String, tokio::sync::watch::Sender<Option<Result<PreparedMedia>>>>>,
+     refresh_waiters: Mutex<HashMap<String, CancellationToken>>,
++    image_flights:
++        Mutex<HashMap<String, Weak<tokio::sync::watch::Sender<Option<image_cache::FlightResult>>>>>,
+ }
+ struct Foreground(Arc<AtomicUsize>);
+ impl Drop for Foreground {
+@@ -69,6 +76,7 @@ struct Resource {
+     kind: String,
+     subtitle_format: Option<String>,
+     transforms: Value,
++    decryption: Value,
+     credential_origin: String,
+ }
+ #[derive(Clone, Serialize)]
+@@ -128,6 +136,15 @@ impl MediaSessions {
+         }
+         Ok(())
+     }
++    pub fn clear_preload_cache(&self) {
++        for session in self.sessions.lock().unwrap().values() {
++            session.cache.clear();
++        }
++    }
++    pub fn clear_image_cache(&self, root: &std::path::Path) -> Result<()> {
++        self.image_flights.lock().unwrap().clear();
++        image_cache::clear(root)
++    }
+     pub fn cancel_preload(&self, id: &str) {
+         if let Some(s) = self.sessions.lock().unwrap().get(id) {
+             s.cache.cancel();
+@@ -261,6 +278,7 @@ fn resource(provider: &str, stream: &Value, headers: Value, kind: &str) -> Resul
+         kind: kind.into(),
+         subtitle_format: (kind == "subtitle").then(|| stream["format"].as_str().unwrap().into()),
+         transforms: stream["transforms"].clone(),
++        decryption: stream["decryption"].clone(),
+     })
+ }
+ fn matches(pattern: &str, value: &str) -> bool {
+@@ -794,6 +812,19 @@ async fn serve_resource(
+             .get(index)
+             .cloned()
+             .ok_or_else(|| PluginError::new("NOT_FOUND", "媒体资源不存在"))?;
++        let image_key = if resource.kind == "image" && method != Method::HEAD {
++            Some(image_cache::key(&resource, &session.providers[&resource.provider].1))
++        } else {
++            None
++        };
++        if let Some(key) = image_key.as_deref() {
++            if let Some(response) = image_cache::hit(manager.root(), key, &method).await {
++                return Ok(response);
++            }
++        }
++        if let Some(key) = image_key.as_deref() {
++            return Ok(image_cache::load(&manager, &session, resource, key).await?.into_response());
++        }
+         let (gate, foreground) = if resource.kind == "image" {
+             (&*IMAGE_TRANSFERS, None)
+         } else {
+@@ -809,7 +840,30 @@ async fn serve_resource(
+             _ = session.cancel.cancelled() => return Err(PluginError::cancelled()),
+             value = gate.clone().acquire_owned() => value.map_err(|_| PluginError::cancelled())?,
+         };
+-        let response = proxy(&manager, &session, &id, resource, method, headers).await?;
++        let response = proxy(&manager, &session, &id, resource, method.clone(), headers).await?;
++        if let Some(key) = image_key.as_deref() {
++            let (mut parts, body) = response.into_parts();
++            let bytes = axum::body::to_bytes(body, MAX_RESOURCE)
++                .await
++                .map_err(|_| PluginError::internal("图片读取失败"))?;
++            let content_type = parts
++                .headers
++                .get(axum::http::header::CONTENT_TYPE)
++                .and_then(|v| v.to_str().ok())
++                .map(|v| v.to_string());
++            if parts.status == StatusCode::OK
++                && bytes.len() <= image_cache::MAX_BYTES
++                && content_type.as_deref().is_some_and(|v| v.starts_with("image/"))
++            {
++                image_cache::store(manager.root(), key, content_type.as_deref(), &bytes);
++            }
++            parts.headers.remove(axum::http::header::CONTENT_LENGTH);
++            parts.headers.insert(
++                axum::http::header::CONTENT_LENGTH,
++                axum::http::HeaderValue::from_str(&bytes.len().to_string()).unwrap(),
++            );
++            return Ok(Response::from_parts(parts, Body::from(bytes)));
++        }
+         let (parts, body) = response.into_parts();
+         // Keep the permit for the streamed body, not only until response headers.
+         let stream = body.into_data_stream().map(move |chunk| {
+@@ -841,10 +895,28 @@ async fn proxy(
+     method: Method,
+     incoming: HeaderMap,
+ ) -> Result<Response<Body>> {
+-    if let Some(response) = preload::cached(manager, session, id, &r, &method, &incoming).await? {
+-        return Ok(response);
++    let cenc = r.kind == "media" && r.decryption["scheme"] == "cenc";
++    if !cenc {
++        if let Some(response) =
++            preload::cached(manager, session, id, &r, &method, &incoming).await?
++        {
++            return Ok(response);
++        }
+     }
+-    proxy_upstream(manager, session, id, r, method, incoming, MAX_RESOURCE).await
++    proxy_upstream(
++        manager,
++        session,
++        id,
++        r,
++        method,
++        incoming,
++        if cenc {
++            MAX_CENC_RESOURCE
++        } else {
++            MAX_RESOURCE
++        },
++    )
++    .await
+ }
+ async fn proxy_upstream(
+     manager: &Arc<PluginManager>,
+@@ -857,8 +929,11 @@ async fn proxy_upstream(
+ ) -> Result<Response<Body>> {
+     let network = &session.providers[&r.provider].0;
+     let transform = r.transforms.get(&r.kind).filter(|v| !v.is_null());
+-    let buffered =
+-        r.kind == "playlist" || r.subtitle_format.as_deref() == Some("srt") || transform.is_some();
++    let cenc = r.kind == "media" && r.decryption["scheme"] == "cenc";
++    let buffered = r.kind == "playlist"
++        || r.subtitle_format.as_deref() == Some("srt")
++        || transform.is_some()
++        || cenc;
+     let mut headers = network::headers(&r.headers)?;
+     if origin(&r.url)? != r.credential_origin {
+         headers.remove("authorization");
+@@ -939,6 +1014,13 @@ async fn proxy_upstream(
+         .and_then(|v| v.to_str().ok())
+         .unwrap_or("application/octet-stream")
+         .to_string();
++    if cenc {
++        let key = r.decryption["key"]
++            .as_str()
++            .ok_or_else(|| PluginError::invalid("CENC 資源缺少 key"))?;
++        cenc::decrypt_mp4(&mut data, key)?;
++        content_type = "video/mp4".into();
++    }
+     if let Some(t) = transform {
+         match t["type"].as_str() {
+             Some("aes-cbc") => {
+@@ -1120,3 +1202,258 @@ fn rewrite_hls(
+     }
+     Ok(output)
+ }
++
++/// Disk cache for prepared image assets. Thumbnails are immutable for a given
++/// provider URL + request environment, so a byte cache removes the repeated
++/// upstream downloads caused by every card remount.
++mod image_cache {
++    use super::*;
++    use sha2::{Digest, Sha256};
++    use std::path::{Path, PathBuf};
++    use std::sync::atomic::{AtomicUsize, Ordering};
++    use std::time::{Duration, SystemTime};
++
++    pub const MAX_BYTES: usize = 4 * 1024 * 1024;
++    const BUDGET: u64 = 256 * 1024 * 1024;
++    const TTL: Duration = Duration::from_secs(30 * 24 * 3600);
++    static WRITES: AtomicUsize = AtomicUsize::new(0);
++    static GENERATION: AtomicU64 = AtomicU64::new(0);
++    static IO_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
++
++    #[derive(Clone)]
++    pub struct ImageResponse {
++        pub status: StatusCode,
++        pub content_type: String,
++        pub bytes: Vec<u8>,
++    }
++    impl ImageResponse {
++        pub fn into_response(self) -> Response<Body> {
++            Response::builder()
++                .status(self.status)
++                .header("content-type", self.content_type)
++                .header("content-length", self.bytes.len())
++                .body(Body::from(self.bytes))
++                .unwrap()
++        }
++    }
++    pub type FlightResult = std::result::Result<ImageResponse, PluginError>;
++
++    /// Share one upstream download/transform for every concurrent consumer of an image.
++    /// The fetch is detached from the requesting card session: navigating away must not
++    /// cancel the shared work before it can populate the persistent cache.
++    pub async fn load(
++        manager: &Arc<PluginManager>,
++        session: &Arc<Session>,
++        resource: Resource,
++        key: &str,
++    ) -> FlightResult {
++        let generation = GENERATION.load(Ordering::Acquire);
++        let flight = {
++            let mut all = manager.sessions.image_flights.lock().unwrap();
++            if let Some(existing) = all.get(key).and_then(Weak::upgrade) {
++                existing
++            } else {
++                let cell = Arc::new(tokio::sync::watch::channel(None).0);
++                all.insert(key.to_string(), Arc::downgrade(&cell));
++                let task_manager = manager.clone();
++                let detached = Arc::new(Session {
++                    version: session.version,
++                    refresh_input: None,
++                    prepared: Mutex::new(None),
++                    playback: AtomicBool::new(false),
++                    providers: session.providers.clone(),
++                    cancel: manager.sessions.shutdown.child_token(),
++                    resources: Mutex::new(vec![]),
++                    expires_at: None,
++                    cache: Default::default(),
++                });
++                let task_key = key.to_string();
++                let task_cell = cell.clone();
++                tokio::spawn(async move {
++                    let result = async {
++                        let _permit = IMAGE_TRANSFERS
++                            .clone()
++                            .acquire_owned()
++                            .await
++                            .map_err(|_| PluginError::cancelled())?;
++                        let provider = resource.provider.clone();
++                        let response = proxy(
++                            &task_manager,
++                            &detached,
++                            &provider,
++                            resource,
++                            Method::GET,
++                            HeaderMap::new(),
++                        )
++                        .await?;
++                        let (parts, body) = response.into_parts();
++                        let bytes = axum::body::to_bytes(body, MAX_RESOURCE)
++                            .await
++                            .map_err(|_| PluginError::internal("图片读取失败"))?;
++                        let content_type = parts
++                            .headers
++                            .get(axum::http::header::CONTENT_TYPE)
++                            .and_then(|v| v.to_str().ok())
++                            .unwrap_or("application/octet-stream")
++                            .to_string();
++                        if parts.status == StatusCode::OK
++                            && bytes.len() <= MAX_BYTES
++                            && content_type.starts_with("image/")
++                        {
++                            store_generation(task_manager.root(), &task_key, Some(&content_type), &bytes, generation);
++                        }
++                        Ok(ImageResponse {
++                            status: parts.status,
++                            content_type,
++                            bytes: bytes.to_vec(),
++                        })
++                    }
++                    .await;
++                    task_cell.send_replace(Some(result));
++                    let mut all = task_manager.sessions.image_flights.lock().unwrap();
++                    if all.get(&task_key).is_some_and(|current| current.ptr_eq(&Arc::downgrade(&task_cell))) {
++                        all.remove(&task_key);
++                    }
++                });
++                cell
++            }
++        };
++        let mut receiver = flight.subscribe();
++        loop {
++            if let Some(value) = receiver.borrow_and_update().clone() {
++                return value;
++            }
++            tokio::select! {
++                _ = session.cancel.cancelled() => return Err(PluginError::cancelled()),
++                changed = receiver.changed() => {
++                    if changed.is_err() {
++                        return Err(PluginError::internal("图片下载中断"));
++                    }
++                }
++            }
++        }
++    }
++
++    pub fn key(r: &Resource, revision: &str) -> String {
++        let mut h = Sha256::new();
++        h.update(r.provider.as_bytes());
++        h.update([0u8]);
++        h.update(revision.as_bytes());
++        h.update([0u8]);
++        h.update(r.url.as_bytes());
++        h.update([0u8]);
++        h.update(r.headers.to_string().as_bytes());
++        h.update([0u8]);
++        h.update(r.transforms.to_string().as_bytes());
++        format!("{:x}", h.finalize())
++    }
++    fn dir(root: &Path, key: &str) -> PathBuf {
++        root.join("cache").join("images").join(&key[..2])
++    }
++    pub async fn hit(root: &Path, key: &str, method: &Method) -> Option<Response<Body>> {
++        let d = dir(root, key);
++        let bin = d.join(format!("{key}.img"));
++        let meta = tokio::fs::metadata(&bin).await.ok()?;
++        if meta.len() == 0 || meta.len() as usize > MAX_BYTES {
++            return None;
++        }
++        if let Ok(modified) = meta.modified() {
++            if SystemTime::now()
++                .duration_since(modified)
++                .map(|age| age > TTL)
++                .unwrap_or(false)
++            {
++                return None;
++            }
++        }
++        let bytes = tokio::fs::read(&bin).await.ok()?;
++        let content_type = tokio::fs::read_to_string(d.join(format!("{key}.ct")))
++            .await
++            .ok()?;
++        let body = if *method == Method::HEAD {
++            Body::empty()
++        } else {
++            Body::from(bytes.clone())
++        };
++        Response::builder()
++            .status(StatusCode::OK)
++            .header("content-type", content_type.trim())
++            .header("content-length", bytes.len().to_string())
++            .header("cache-control", "public, max-age=86400, immutable")
++            .body(body)
++            .ok()
++    }
++    pub fn store(root: &Path, key: &str, content_type: Option<&str>, bytes: &[u8]) {
++        store_generation(root, key, content_type, bytes, GENERATION.load(Ordering::Acquire));
++    }
++    fn store_generation(root: &Path, key: &str, content_type: Option<&str>, bytes: &[u8], generation: u64) {
++        let _io = IO_LOCK.lock().unwrap();
++        if GENERATION.load(Ordering::Acquire) != generation { return; }
++        let d = dir(root, key);
++        if std::fs::create_dir_all(&d).is_err() { return; }
++        let tmp = d.join(format!("{key}.tmp"));
++        if std::fs::write(&tmp, bytes).is_err() { return; }
++        if std::fs::rename(&tmp, d.join(format!("{key}.img"))).is_err() {
++            let _ = std::fs::remove_file(&tmp);
++            return;
++        }
++        if let Some(ct) = content_type {
++            let _ = std::fs::write(d.join(format!("{key}.ct")), ct);
++        }
++        if WRITES.fetch_add(1, Ordering::Relaxed) % 64 == 0 {
++            let root = root.to_path_buf();
++            tokio::task::spawn_blocking(move || {
++                let base = root.join("cache").join("images");
++                let mut files = Vec::new();
++                scan(&base, &mut files);
++                let total: u64 = files.iter().map(|(_, size, _)| *size).sum();
++                if total <= BUDGET {
++                    return;
++                }
++                files.sort_by_key(|(time, _, _)| *time);
++                let mut left = total;
++                for (_, size, path) in files {
++                    if left <= BUDGET * 3 / 4 {
++                        break;
++                    }
++                    if std::fs::remove_file(&path).is_ok() {
++                        left = left.saturating_sub(size);
++                        let ct = path.with_extension("ct");
++                        let _ = std::fs::remove_file(ct);
++                    }
++                }
++            });
++        }
++    }
++    pub fn stats(root: &Path) -> Value {
++        let mut files = Vec::new();
++        scan(&root.join("cache").join("images"), &mut files);
++        json!({"entries": files.len(), "bytes": files.iter().map(|(_, size, _)| *size).sum::<u64>()})
++    }
++    pub fn clear(root: &Path) -> Result<()> {
++        let _io = IO_LOCK.lock().unwrap();
++        GENERATION.fetch_add(1, Ordering::AcqRel);
++        let base = root.join("cache").join("images");
++        match std::fs::remove_dir_all(&base) {
++            Ok(()) => Ok(()),
++            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
++            Err(e) => Err(e.into()),
++        }
++    }
++    fn scan(dir: &Path, out: &mut Vec<(SystemTime, u64, PathBuf)>) {
++        let Ok(entries) = std::fs::read_dir(dir) else {
++            return;
++        };
++        for entry in entries.flatten() {
++            let path = entry.path();
++            if path.is_dir() {
++                scan(&path, out);
++            } else if path.extension().and_then(|v| v.to_str()) == Some("img") {
++                if let Ok(meta) = entry.metadata() {
++                    let time = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
++                    out.push((time, meta.len(), path));
++                }
++            }
++        }
++    }
++}
+diff --git a/src-tauri/crates/hpp/src/media/cenc.rs b/src-tauri/crates/hpp/src/media/cenc.rs
+new file mode 100644
+index 0000000..9e93116
+--- /dev/null
++++ b/src-tauri/crates/hpp/src/media/cenc.rs
+@@ -0,0 +1,436 @@
++//! Minimal ClearKey CENC MP4 decryption for progressive resources.
++//! Supports per-sample 8/16-byte IVs without subsamples. Signalling boxes are
++//! changed to free in place so chunk offsets remain valid.
++
++use crate::PluginError;
++use iso_cenc::{decrypt_cenc, iv_from_8, Pattern};
++
++const MAX_TRACKS: usize = 16;
++const MAX_SAMPLES: usize = 2_000_000;
++
++#[derive(Clone, Copy, Debug)]
++struct Box {
++    start: usize,
++    size: usize,
++    kind: [u8; 4],
++}
++impl Box {
++    fn payload_start(self) -> usize {
++        self.start + 8
++    }
++    fn end(self) -> usize {
++        self.start + self.size
++    }
++}
++
++#[derive(Debug, Default)]
++pub struct DecryptStats {
++    pub tracks: usize,
++    pub samples: usize,
++}
++
++fn invalid(message: impl Into<String>) -> PluginError {
++    PluginError::new("UNSUPPORTED", message)
++}
++fn u32be(data: &[u8], at: usize) -> Result<u32, PluginError> {
++    let b = data
++        .get(at..at + 4)
++        .ok_or_else(|| invalid("CENC MP4 field truncated"))?;
++    Ok(u32::from_be_bytes([b[0], b[1], b[2], b[3]]))
++}
++fn u64be(data: &[u8], at: usize) -> Result<u64, PluginError> {
++    let b = data
++        .get(at..at + 8)
++        .ok_or_else(|| invalid("CENC MP4 field truncated"))?;
++    let mut out = [0u8; 8];
++    out.copy_from_slice(b);
++    Ok(u64::from_be_bytes(out))
++}
++fn boxes(data: &[u8], start: usize, end: usize) -> Result<Vec<Box>, PluginError> {
++    let mut out = Vec::new();
++    let mut at = start;
++    while at + 8 <= end {
++        let raw = u32be(data, at)? as usize;
++        let kind: [u8; 4] = data
++            .get(at + 4..at + 8)
++            .ok_or_else(|| invalid("CENC box header truncated"))?
++            .try_into()
++            .unwrap();
++        let size = match raw {
++            0 => end - at,
++            1 => u64be(data, at + 8)?
++                .try_into()
++                .map_err(|_| invalid("CENC box too large"))?,
++            value => value,
++        };
++        if size < 8 || at.checked_add(size).is_none_or(|v| v > end) {
++            return Err(invalid("CENC box boundary invalid"));
++        }
++        out.push(Box {
++            start: at,
++            size,
++            kind,
++        });
++        at += size;
++    }
++    Ok(out)
++}
++fn child(data: &[u8], parent: Box, kind: &[u8; 4]) -> Result<Option<Box>, PluginError> {
++    Ok(boxes(data, parent.payload_start(), parent.end())?
++        .into_iter()
++        .find(|v| &v.kind == kind))
++}
++fn find_nested(data: &[u8], parent: Box, kind: &[u8; 4]) -> Result<Option<Box>, PluginError> {
++    let mut at = parent.payload_start();
++    while at + 8 <= parent.end() {
++        if data.get(at + 4..at + 8) == Some(kind) {
++            let size = u32be(data, at)? as usize;
++            if size >= 8 && at + size <= parent.end() {
++                return Ok(Some(Box {
++                    start: at,
++                    size,
++                    kind: *kind,
++                }));
++            }
++        }
++        at += 1;
++    }
++    Ok(None)
++}
++fn set_kind(data: &mut [u8], item: Box, kind: &[u8; 4]) {
++    data[item.start + 4..item.start + 8].copy_from_slice(kind);
++}
++fn sanitize_sample_entries(data: &mut [u8], stsd: Box) -> Result<usize, PluginError> {
++    let mut at = stsd.payload_start() + 8;
++    let count = u32be(data, stsd.payload_start() + 4)? as usize;
++    let mut changed = 0;
++    for _ in 0..count {
++        let entry = boxes(data, at, stsd.end())?
++            .into_iter()
++            .next()
++            .ok_or_else(|| invalid("CENC stsd missing entry"))?;
++        if let Some(sinf) = find_nested(data, entry, b"sinf")? {
++            let frma =
++                child(data, sinf, b"frma")?.ok_or_else(|| invalid("CENC sinf missing frma"))?;
++            let original: [u8; 4] = data
++                .get(frma.payload_start()..frma.payload_start() + 4)
++                .ok_or_else(|| invalid("CENC frma truncated"))?
++                .try_into()
++                .unwrap();
++            set_kind(data, entry, &original);
++            set_kind(data, sinf, b"free");
++            changed += 1;
++        }
++        at = entry.end();
++    }
++    Ok(changed)
++}
++fn sample_sizes(data: &[u8], stsz: Box) -> Result<Vec<u32>, PluginError> {
++    let fixed = u32be(data, stsz.payload_start() + 4)?;
++    let count = u32be(data, stsz.payload_start() + 8)? as usize;
++    if count > MAX_SAMPLES {
++        return Err(invalid("CENC sample count too large"));
++    }
++    if fixed != 0 {
++        return Ok(vec![fixed; count]);
++    }
++    let start = stsz.payload_start() + 12;
++    let end = start
++        .checked_add(
++            count
++                .checked_mul(4)
++                .ok_or_else(|| invalid("CENC stsz too large"))?,
++        )
++        .ok_or_else(|| invalid("CENC stsz too large"))?;
++    if end > stsz.end() {
++        return Err(invalid("CENC stsz truncated"));
++    }
++    Ok((start..end)
++        .step_by(4)
++        .map(|at| u32be(data, at))
++        .collect::<Result<_, _>>()?)
++}
++#[derive(Clone, Copy)]
++struct StscEntry {
++    first_chunk: u32,
++    samples_per_chunk: u32,
++}
++fn stsc_entries(data: &[u8], stsc: Box) -> Result<Vec<StscEntry>, PluginError> {
++    let count = u32be(data, stsc.payload_start() + 4)? as usize;
++    let start = stsc.payload_start() + 8;
++    let end = start
++        .checked_add(
++            count
++                .checked_mul(12)
++                .ok_or_else(|| invalid("CENC stsc too large"))?,
++        )
++        .ok_or_else(|| invalid("CENC stsc too large"))?;
++    if end > stsc.end() {
++        return Err(invalid("CENC stsc truncated"));
++    }
++    let mut out = Vec::with_capacity(count);
++    for at in (start..end).step_by(12) {
++        out.push(StscEntry {
++            first_chunk: u32be(data, at)?,
++            samples_per_chunk: u32be(data, at + 4)?,
++        });
++    }
++    if out.is_empty() {
++        return Err(invalid("CENC stsc empty"));
++    }
++    Ok(out)
++}
++fn chunk_offsets(data: &[u8], stco: Box) -> Result<Vec<u64>, PluginError> {
++    let count = u32be(data, stco.payload_start() + 4)? as usize;
++    let start = stco.payload_start() + 8;
++    let width = if stco.kind == *b"co64" { 8 } else { 4 };
++    let end = start
++        .checked_add(
++            count
++                .checked_mul(width)
++                .ok_or_else(|| invalid("CENC stco too large"))?,
++        )
++        .ok_or_else(|| invalid("CENC stco too large"))?;
++    if end > stco.end() {
++        return Err(invalid("CENC stco truncated"));
++    }
++    let mut out = Vec::with_capacity(count);
++    for i in 0..count {
++        let at = start + i * width;
++        out.push(if width == 8 {
++            u64be(data, at)?
++        } else {
++            u64::from(u32be(data, at)?)
++        });
++    }
++    Ok(out)
++}
++fn iv_size(data: &[u8], saiz: Box) -> Result<usize, PluginError> {
++    let size = *data
++        .get(saiz.payload_start() + 4)
++        .ok_or_else(|| invalid("CENC saiz truncated"))? as usize;
++    if size == 8 || size == 16 {
++        Ok(size)
++    } else {
++        Err(invalid("CENC only supports fixed 8/16-byte IV"))
++    }
++}
++fn sample_ivs(data: &[u8], senc: Box, size: usize) -> Result<Vec<[u8; 16]>, PluginError> {
++    let flags = u32be(data, senc.payload_start())?;
++    if flags & 2 != 0 {
++        return Err(invalid("CENC subsamples not supported"));
++    }
++    let count = u32be(data, senc.payload_start() + 4)? as usize;
++    if count > MAX_SAMPLES {
++        return Err(invalid("CENC sample count too large"));
++    }
++    let start = senc.payload_start() + 8;
++    let end = start
++        .checked_add(
++            count
++                .checked_mul(size)
++                .ok_or_else(|| invalid("CENC IV table too large"))?,
++        )
++        .ok_or_else(|| invalid("CENC IV table too large"))?;
++    if end > senc.end() {
++        return Err(invalid("CENC senc truncated"));
++    }
++    let mut out = Vec::with_capacity(count);
++    for i in 0..count {
++        let at = start + i * size;
++        let raw = data
++            .get(at..at + size)
++            .ok_or_else(|| invalid("CENC IV truncated"))?;
++        out.push(if size == 8 {
++            let mut v = [0u8; 8];
++            v.copy_from_slice(raw);
++            iv_from_8(&v)
++        } else {
++            let mut v = [0u8; 16];
++            v.copy_from_slice(raw);
++            v
++        });
++    }
++    Ok(out)
++}
++fn free_encryption_boxes(data: &mut [u8], stbl: Box) -> Result<(), PluginError> {
++    for item in boxes(data, stbl.payload_start(), stbl.end())? {
++        match &item.kind {
++            b"senc" | b"saiz" | b"saio" => set_kind(data, item, b"free"),
++            b"sgpd" | b"sbgp"
++                if data.get(item.payload_start() + 4..item.payload_start() + 8)
++                    == Some(b"seig") =>
++            {
++                set_kind(data, item, b"free")
++            }
++            _ => {}
++        }
++    }
++    Ok(())
++}
++fn decrypt_track(data: &mut [u8], trak: Box, key: &[u8; 16]) -> Result<usize, PluginError> {
++    let mdia = child(data, trak, b"mdia")?.ok_or_else(|| invalid("CENC trak missing mdia"))?;
++    let minf = child(data, mdia, b"minf")?.ok_or_else(|| invalid("CENC mdia missing minf"))?;
++    let stbl = child(data, minf, b"stbl")?.ok_or_else(|| invalid("CENC minf missing stbl"))?;
++    let senc = match child(data, stbl, b"senc")? {
++        Some(v) => v,
++        None => return Ok(0),
++    };
++    let saiz = child(data, stbl, b"saiz")?.ok_or_else(|| invalid("CENC missing saiz"))?;
++    let stsd = child(data, stbl, b"stsd")?.ok_or_else(|| invalid("CENC missing stsd"))?;
++    let stsz = child(data, stbl, b"stsz")?.ok_or_else(|| invalid("CENC missing stsz"))?;
++    let stsc = child(data, stbl, b"stsc")?.ok_or_else(|| invalid("CENC missing stsc"))?;
++    let stco = child(data, stbl, b"stco")?
++        .or(child(data, stbl, b"co64")?)
++        .ok_or_else(|| invalid("CENC missing stco/co64"))?;
++    let ivs = sample_ivs(data, senc, iv_size(data, saiz)?)?;
++    let sizes = sample_sizes(data, stsz)?;
++    if ivs.len() != sizes.len() {
++        return Err(invalid("CENC IV and sample counts differ"));
++    }
++    let mapping = stsc_entries(data, stsc)?;
++    let offsets = chunk_offsets(data, stco)?;
++    let mut sample_index = 0;
++    let mut map_index = 0;
++    for (chunk_index, chunk_offset) in offsets.into_iter().enumerate() {
++        let chunk_number = chunk_index as u32 + 1;
++        while map_index + 1 < mapping.len() && mapping[map_index + 1].first_chunk <= chunk_number {
++            map_index += 1;
++        }
++        let mut within = chunk_offset;
++        for _ in 0..mapping[map_index].samples_per_chunk {
++            if sample_index >= sizes.len() {
++                return Err(invalid("CENC chunk samples exceed stsz"));
++            }
++            let size = sizes[sample_index] as usize;
++            let start =
++                usize::try_from(within).map_err(|_| invalid("CENC sample address out of range"))?;
++            let end = start
++                .checked_add(size)
++                .ok_or_else(|| invalid("CENC sample address overflow"))?;
++            let target = data
++                .get_mut(start..end)
++                .ok_or_else(|| invalid("CENC sample outside file"))?;
++            decrypt_cenc(key, &ivs[sample_index], Pattern::NONE, target, &[])
++                .map_err(|_| invalid("CENC AES-CTR decryption failed"))?;
++            within += size as u64;
++            sample_index += 1;
++        }
++    }
++    if sample_index != sizes.len() {
++        return Err(invalid("CENC chunks do not cover all samples"));
++    }
++    sanitize_sample_entries(data, stsd)?;
++    free_encryption_boxes(data, stbl)?;
++    Ok(sample_index)
++}
++pub fn decrypt_mp4(data: &mut [u8], key_hex: &str) -> Result<DecryptStats, PluginError> {
++    if key_hex.len() != 32 || !key_hex.bytes().all(|v| v.is_ascii_hexdigit()) {
++        return Err(invalid("CENC key must be 32 hex characters"));
++    }
++    let mut key = [0u8; 16];
++    for i in 0..16 {
++        key[i] = u8::from_str_radix(&key_hex[i * 2..i * 2 + 2], 16)
++            .map_err(|_| invalid("CENC key invalid"))?;
++    }
++    let moov = boxes(data, 0, data.len())?
++        .into_iter()
++        .find(|v| v.kind == *b"moov")
++        .ok_or_else(|| invalid("CENC MP4 missing moov"))?;
++    let tracks = boxes(data, moov.payload_start(), moov.end())?
++        .into_iter()
++        .filter(|v| v.kind == *b"trak")
++        .collect::<Vec<_>>();
++    if tracks.is_empty() || tracks.len() > MAX_TRACKS {
++        return Err(invalid("CENC track count invalid"));
++    }
++    let mut stats = DecryptStats::default();
++    for trak in tracks {
++        let count = decrypt_track(data, trak, &key)?;
++        if count > 0 {
++            stats.tracks += 1;
++            stats.samples += count;
++        }
++    }
++    if stats.tracks == 0 {
++        return Err(invalid("CENC MP4 has no decryptable track"));
++    }
++    Ok(stats)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    fn make_box(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
++        let mut out = ((payload.len() + 8) as u32).to_be_bytes().to_vec();
++        out.extend_from_slice(kind);
++        out.extend_from_slice(payload);
++        out
++    }
++    fn full_box(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
++        let mut body = 0u32.to_be_bytes().to_vec();
++        body.extend_from_slice(payload);
++        make_box(kind, &body)
++    }
++    #[test]
++    fn synthetic_cenc_sample_decrypts() {
++        use iso_cenc::encrypt_cenc;
++        let key = [0x11u8; 16];
++        let iv8 = [0x22u8; 8];
++        let iv = iv_from_8(&iv8);
++        let plain = vec![0x5au8; 37];
++        let mut encrypted = plain.clone();
++        encrypt_cenc(&key, &iv, Pattern::NONE, &mut encrypted, &[]).unwrap();
++        let sinf = make_box(b"sinf", &make_box(b"frma", b"avc1"));
++        let mut entry = vec![0u8; 86];
++        entry[4..8].copy_from_slice(b"encv");
++        entry.extend_from_slice(&sinf);
++        let stsd_payload = [0, 0, 0, 1]
++            .iter()
++            .chain(entry.iter())
++            .copied()
++            .collect::<Vec<_>>();
++        let stsd = full_box(b"stsd", &stsd_payload);
++        let stts = full_box(b"stts", &[0, 0, 0, 0]);
++        let stsc = full_box(b"stsc", &[0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]);
++        let mut stsz_payload = 0u32.to_be_bytes().to_vec();
++        stsz_payload.extend_from_slice(&1u32.to_be_bytes());
++        stsz_payload.extend_from_slice(&(plain.len() as u32).to_be_bytes());
++        let stsz = full_box(b"stsz", &stsz_payload);
++        let stco = full_box(b"stco", &[0, 0, 0, 1, 0, 0, 0, 0]);
++        let mut senc_payload = 1u32.to_be_bytes().to_vec();
++        senc_payload.extend_from_slice(&iv8);
++        let senc = full_box(b"senc", &senc_payload);
++        let saiz = full_box(b"saiz", &[8, 0, 0, 0, 1]);
++        let saio = full_box(b"saio", &[0, 0, 0, 1, 0, 0, 0, 0]);
++        let mut stbl = Vec::new();
++        for item in [stsd, stts, stsc, stsz, stco, senc, saiz, saio] {
++            stbl.extend_from_slice(&item);
++        }
++        let trak = make_box(
++            b"trak",
++            &make_box(b"mdia", &make_box(b"minf", &make_box(b"stbl", &stbl))),
++        );
++        let mut moov = make_box(b"moov", &trak);
++        let stco_value = moov.windows(4).position(|v| v == b"stco").unwrap() + 12;
++        let mdat_payload = moov.len() + 8;
++        moov[stco_value..stco_value + 4].copy_from_slice(&(mdat_payload as u32).to_be_bytes());
++        let mut data = moov;
++        data.extend_from_slice(&make_box(b"mdat", &encrypted));
++        let stats = decrypt_mp4(&mut data, "11111111111111111111111111111111").unwrap();
++        assert_eq!((stats.tracks, stats.samples), (1, 1));
++        assert_eq!(&data[mdat_payload..], &plain);
++        assert!(data.windows(4).any(|v| v == b"avc1"));
++    }
++    #[test]
++    fn real_fixture_when_provided() {
++        let Ok(path) = std::env::var("HGHUB_CENC_FIXTURE") else {
++            return;
++        };
++        let key = std::env::var("HGHUB_CENC_KEY").expect("HGHUB_CENC_KEY");
++        let mut data = std::fs::read(path).unwrap();
++        let stats = decrypt_mp4(&mut data, &key).unwrap();
++        assert!(stats.tracks >= 2);
++        std::fs::write(std::env::var("HGHUB_CENC_OUTPUT").unwrap(), &data).unwrap();
++    }
++}
+diff --git a/src-tauri/crates/hpp/src/media/preload.rs b/src-tauri/crates/hpp/src/media/preload.rs
+index 15d0172..407d9fb 100644
+--- a/src-tauri/crates/hpp/src/media/preload.rs
++++ b/src-tauri/crates/hpp/src/media/preload.rs
+@@ -24,6 +24,9 @@ pub(super) struct Cache {
+     cancel: Mutex<Option<CancellationToken>>,
+ }
+ impl Cache {
++    pub(super) fn clear(&self) {
++        self.entries.lock().unwrap().clear();
++    }
+     pub(super) fn cancel(&self) {
+         if let Some(token) = self.cancel.lock().unwrap().take() {
+             token.cancel();
+@@ -417,7 +420,15 @@ impl PluginManager {
+ // Parse only rewritten local references; no upstream URL or credential crosses IPC.
+ // Unsupported byte-range playlists are left to normal playback rather than warmed incorrectly.
+ fn plan(text: &str, position: f64) -> (Vec<usize>, Vec<(usize, Option<String>)>) {
+-    let id = |raw: &str| raw.trim().split('?').next()?.rsplit('/').next()?.parse::<usize>().ok();
++    let id = |raw: &str| {
++        raw.trim()
++            .split('?')
++            .next()?
++            .rsplit('/')
++            .next()?
++            .parse::<usize>()
++            .ok()
++    };
+     let uri = regex::Regex::new(r#"URI="([^"]*)""#).unwrap();
+     let attr = |line: &str| uri.captures(line).and_then(|c| id(&c[1]));
+     let mut playlists = vec![];
+diff --git a/src-tauri/crates/hpp/src/model.rs b/src-tauri/crates/hpp/src/model.rs
+index b46398a..fb46bf6 100644
+--- a/src-tauri/crates/hpp/src/model.rs
++++ b/src-tauri/crates/hpp/src/model.rs
+@@ -484,6 +484,18 @@ pub fn playback(v: Value, http: bool, resolver: bool) -> Result<Value> {
+         {
+             return Err(PluginError::internal("无效视频编码"));
+         }
++        if let Some(value) = s.remove("decryption") {
++            let mut decryption = object(value)?;
++            if decryption.get("scheme").and_then(Value::as_str) != Some("cenc") {
++                return Err(PluginError::internal("不支持的媒体解密方案"));
++            }
++            let key = required(&decryption, "key")?;
++            if key.len() != 32 || !key.bytes().all(|b| b.is_ascii_hexdigit()) {
++                return Err(PluginError::internal("CENC key 必须为 32 字元十六進位"));
++            }
++            keep(&mut decryption, &["scheme", "key"]);
++            s.insert("decryption".into(), Value::Object(decryption));
++        }
+         keep(
+             &mut s,
+             &[
+@@ -499,6 +511,7 @@ pub fn playback(v: Value, http: bool, resolver: bool) -> Result<Value> {
+                 "headers",
+                 "resolverId",
+                 "transforms",
++                "decryption",
+                 "external",
+             ],
+         );
+diff --git a/src-tauri/crates/hpp/src/native.rs b/src-tauri/crates/hpp/src/native.rs
+index 6b5cbc8..d6c8b7e 100644
+--- a/src-tauri/crates/hpp/src/native.rs
++++ b/src-tauri/crates/hpp/src/native.rs
+@@ -44,7 +44,12 @@ impl Native {
+                 json!({"platform":if cfg!(target_os="windows"){"windows"}else if cfg!(target_os="macos"){"macos"}else if cfg!(target_os="android"){"android"}else if cfg!(target_os="ios"){"ios"}else{"linux"}})
+             }
+             "log" => {
+-                self.logs.lock().unwrap().push(v["level"].as_str().unwrap(), v["text"].as_str().unwrap(), scope, None);
++                self.logs.lock().unwrap().push(
++                    v["level"].as_str().unwrap(),
++                    v["text"].as_str().unwrap(),
++                    scope,
++                    None,
++                );
+                 Value::Null
+             }
+             "codec.utf8Encode" => return Ok(Transfer::Bytes(string("text")?.into_bytes())),
+diff --git a/src-tauri/crates/hpp/src/network.rs b/src-tauri/crates/hpp/src/network.rs
+index ce9c495..0b88db5 100644
+--- a/src-tauri/crates/hpp/src/network.rs
++++ b/src-tauri/crates/hpp/src/network.rs
+@@ -12,9 +12,12 @@ use reqwest::{
+ use serde::{Deserialize, Serialize};
+ use serde_json::{json, Value};
+ use std::{
+-    collections::HashMap,
++    collections::{BTreeMap, HashMap},
+     path::PathBuf,
+-    sync::{Arc, Mutex, Weak},
++    sync::{
++        atomic::{AtomicU64, Ordering},
++        Arc, Mutex, Weak,
++    },
+     time::{Duration, Instant},
+ };
+ use tokio_util::sync::CancellationToken;
+@@ -68,18 +71,24 @@ pub struct Network {
+     hosts: Mutex<HashMap<String, Weak<tokio::sync::Semaphore>>>,
+     inflight: Mutex<HashMap<String, Arc<api::Flight>>>,
+     rate: Mutex<(f64, Instant)>,
+-    cache: Mutex<HashMap<String, CachedResponse>>,
++    cache: Mutex<BTreeMap<String, CachedResponse>>,
++    cache_path: PathBuf,
++    cache_epoch: AtomicU64,
+     clients: tokio::sync::Mutex<HashMap<String, (Instant, reqwest::Client)>>,
+     pub cooldown: Arc<Mutex<HashMap<String, Instant>>>,
+ }
+ #[derive(Clone)]
+ struct RedactedSetCookie;
+ 
++#[derive(Clone, Serialize, Deserialize)]
+ struct CachedResponse {
+     value: Transfer,
+-    expires: Instant,
++    expires: u64,
+     bytes: usize,
+ }
++
++const CACHE_LIMIT: usize = 8 * 1024 * 1024;
++const STALE_LIMIT_MS: u64 = 7 * 24 * 60 * 60 * 1000;
+ impl Network {
+     pub fn new(
+         meta: Meta,
+@@ -88,6 +97,7 @@ impl Network {
+         cooldown: Arc<Mutex<HashMap<String, Instant>>>,
+     ) -> Result<Self> {
+         let jar_path = dir.join("cookies.json");
++        let cache_path = dir.join("http-cache.json");
+         let jar = if jar_path.exists() {
+             #[derive(Deserialize)]
+             #[serde(untagged)]
+@@ -116,11 +126,57 @@ impl Network {
+             hosts: Default::default(),
+             inflight: Default::default(),
+             rate: Mutex::new((15.0, Instant::now())),
+-            cache: Mutex::new(HashMap::new()),
++            cache: Mutex::new(Self::load_cache(&cache_path)),
++            cache_path,
++            cache_epoch: AtomicU64::new(0),
+             clients: Default::default(),
+             cooldown,
+         })
+     }
++    fn load_cache(path: &std::path::Path) -> BTreeMap<String, CachedResponse> {
++        let Ok(bytes) = std::fs::read(path) else {
++            return BTreeMap::new();
++        };
++        let Ok(mut cache) = serde_json::from_slice::<BTreeMap<String, CachedResponse>>(&bytes)
++        else {
++            return BTreeMap::new();
++        };
++        let current = now();
++        let generation = format!("{}:", crate::proxy::generation());
++        cache.retain(|key, entry| {
++            key.starts_with(&generation) && entry.expires.saturating_add(STALE_LIMIT_MS) > current
++        });
++        while cache.values().map(|entry| entry.bytes).sum::<usize>() > CACHE_LIMIT {
++            let oldest = cache
++                .iter()
++                .min_by_key(|(_, entry)| entry.expires)
++                .map(|(key, _)| key.clone());
++            if let Some(key) = oldest {
++                cache.remove(&key);
++            }
++        }
++        cache
++    }
++    fn save_cache(&self, cache: &BTreeMap<String, CachedResponse>) -> Result<()> {
++        let encoded =
++            serde_json::to_vec(cache).map_err(|_| PluginError::internal("无法保存 HTTP 缓存"))?;
++        atomic_write(&self.cache_path, &encoded)
++    }
++
++    pub fn cache_stats(&self) -> serde_json::Value {
++        let cache = self.cache.lock().unwrap();
++        serde_json::json!({
++            "entries": cache.len(),
++            "bytes": cache.values().map(|entry| entry.bytes).sum::<usize>(),
++        })
++    }
++
++    pub fn clear_cache(&self) -> Result<()> {
++        self.cache_epoch.fetch_add(1, Ordering::AcqRel);
++        let mut cache = self.cache.lock().unwrap();
++        cache.clear();
++        self.save_cache(&cache)
++    }
+     pub fn strict(&self) -> bool {
+         self.strict_override
+             .unwrap_or_else(network_policy::strict_security)
+@@ -514,13 +570,15 @@ impl Network {
+             );
+         }
+         let key = format!("{}:{}", crate::proxy::generation(), key);
++        let cache_epoch = self.cache_epoch.load(Ordering::Acquire);
+         let mut old = None;
+         if eligible {
++            let current = now();
+             if let Some(entry) = self.cache.lock().unwrap().get(&key) {
+-                if entry.expires > Instant::now() {
++                if entry.expires > current {
+                     return Ok(cached(entry.value.clone()));
+                 }
+-                if Instant::now().duration_since(entry.expires).as_secs_f64() <= stale {
++                if (current.saturating_sub(entry.expires) as f64) / 1000.0 <= stale {
+                     old = Some(entry.value.clone());
+                 }
+             }
+@@ -581,12 +639,18 @@ impl Network {
+                         let bytes = serde_json::to_vec(value)
+                             .map(|v| v.len())
+                             .unwrap_or(usize::MAX);
+-                        if bytes <= 8 * 1024 * 1024 && ttl > 0.0 {
++                        if bytes <= CACHE_LIMIT && ttl > 0.0 {
+                             let mut cache = self.cache.lock().unwrap();
++                            if self.cache_epoch.load(Ordering::Acquire) != cache_epoch {
++                                return result.map(|(value, _)| value);
++                            }
++                            let current = now();
++                            cache.retain(|_, entry| {
++                                entry.expires.saturating_add(STALE_LIMIT_MS) > current
++                            });
+                             cache.remove(&key);
+-                            while !cache.is_empty()
+-                                && cache.values().map(|e| e.bytes).sum::<usize>() + bytes
+-                                    > 8 * 1024 * 1024
++                            while cache.values().map(|e| e.bytes).sum::<usize>() + bytes
++                                > CACHE_LIMIT
+                             {
+                                 let oldest = cache
+                                     .iter()
+@@ -599,10 +663,11 @@ impl Network {
+                                 key,
+                                 CachedResponse {
+                                     value: value.clone(),
+-                                    expires: Instant::now() + Duration::from_secs_f64(ttl),
++                                    expires: current.saturating_add((ttl * 1000.0) as u64),
+                                     bytes,
+                                 },
+                             );
++                            let _ = self.save_cache(&cache);
+                         }
+                     }
+                 }
+@@ -789,3 +854,78 @@ pub fn headers(v: &Value) -> Result<HeaderMap> {
+ mod scheduling_tests;
+ #[cfg(test)]
+ mod web_login_tests;
++
++#[cfg(test)]
++mod cache_tests {
++    use super::*;
++
++    fn network(dir: &std::path::Path) -> Network {
++        let meta = Meta::parse(json!({
++            "id": "fixture.cache",
++            "name": "缓存测试",
++            "version": "1.0.0",
++            "protocol": 1
++        }))
++        .unwrap();
++        Network::new(meta, dir.to_path_buf(), Some(false), Default::default()).unwrap()
++    }
++
++    #[test]
++    fn cache_survives_restart_and_clear_is_persistent() {
++        let dir = tempfile::tempdir().unwrap();
++        let first = network(dir.path());
++        let key = format!("{}:request", crate::proxy::generation());
++        let value = Transfer::from_json(json!({"ok": true, "data": {"count": 1}}));
++        let bytes = serde_json::to_vec(&value).unwrap().len();
++        first.cache.lock().unwrap().insert(
++            key.clone(),
++            CachedResponse {
++                value,
++                expires: now() + 60_000,
++                bytes,
++            },
++        );
++        first.save_cache(&first.cache.lock().unwrap()).unwrap();
++
++        let restarted = network(dir.path());
++        assert_eq!(
++            restarted.cache_stats(),
++            json!({"entries": 1, "bytes": bytes})
++        );
++        assert_eq!(
++            restarted.cache.lock().unwrap()[&key].value.json()["data"]["count"],
++            1
++        );
++        restarted.clear_cache().unwrap();
++        assert_eq!(restarted.cache_stats(), json!({"entries": 0, "bytes": 0}));
++        assert_eq!(
++            network(dir.path()).cache_stats(),
++            json!({"entries": 0, "bytes": 0})
++        );
++    }
++
++    #[test]
++    fn cache_ignores_expired_and_other_generation_entries() {
++        let dir = tempfile::tempdir().unwrap();
++        let first = network(dir.path());
++        let mut cache = BTreeMap::new();
++        for (key, expires) in [
++            (format!("{}:expired", crate::proxy::generation()), 0),
++            ("999:other".to_string(), now() + 60_000),
++        ] {
++            cache.insert(
++                key,
++                CachedResponse {
++                    value: Transfer::Null,
++                    expires,
++                    bytes: 1,
++                },
++            );
++        }
++        first.save_cache(&cache).unwrap();
++        assert_eq!(
++            network(dir.path()).cache_stats(),
++            json!({"entries": 0, "bytes": 0})
++        );
++    }
++}
+diff --git a/src-tauri/crates/hpp/src/prelude.js b/src-tauri/crates/hpp/src/prelude.js
+index 2197bee..1f8cbcd 100644
+--- a/src-tauri/crates/hpp/src/prelude.js
++++ b/src-tauri/crates/hpp/src/prelude.js
+@@ -201,7 +201,7 @@
+     dispose(){for(const id of [...scopes.keys()])clean(id);current=null;if(typeof plugin?.dispose==="function")plugin.dispose();},
+     pack,unpack
+   };
+-  function configEnv(meta,media,webLogin){return {protocol:"1.0.0-dev",app:{name:"HGhub",version:"0.0.1"},plugin:{id:meta.id,version:meta.version},platform:sync("env",{}).platform,locale:"zh-CN",features:webLogin?["charset.legacy","webview"]:["charset.legacy"],media};}
++  function configEnv(meta,media,webLogin){return {protocol:"1.0.0-dev",app:{name:"HGhub",version:"0.0.1"},plugin:{id:meta.id,version:meta.version},platform:sync("env",{}).platform,locale:"zh-CN",features:webLogin?["charset.legacy","webview","cenc"]:["charset.legacy","cenc"],media};}
+   function structuredClone(v){return unpack(pack(v));}
+   Object.assign(globalThis,{AbortSignal,AbortController,TextEncoder,TextDecoder,URL,URLSearchParams,setTimeout,clearTimeout,structuredClone,
+     queueMicrotask:fn=>Promise.resolve().then(fn),
+diff --git a/src-tauri/crates/hpp/src/proxy.rs b/src-tauri/crates/hpp/src/proxy.rs
+index 2a64662..c3c9cca 100644
+--- a/src-tauri/crates/hpp/src/proxy.rs
++++ b/src-tauri/crates/hpp/src/proxy.rs
+@@ -89,14 +89,24 @@ impl Config {
+ struct State {
+     config: Config,
+     path: Option<PathBuf>,
++    generation: u64,
+ }
+ 
+ impl State {
+     fn bind(&mut self, dir: &Path) {
+         let path = dir.join("proxy.json");
+-        self.config = std::fs::read_to_string(&path)
+-            .map(|text| Config::decode(&text))
+-            .unwrap_or_default();
++        let (config, generation) = match std::fs::read_to_string(&path) {
++            Ok(text) => {
++                let generation = serde_json::from_str::<Value>(&text)
++                    .ok()
++                    .and_then(|value| value.get("generation").and_then(Value::as_u64))
++                    .unwrap_or(0);
++                (Config::decode(&text), generation)
++            }
++            Err(_) => (Config::default(), 0),
++        };
++        self.config = config;
++        self.generation = generation;
+         self.path = Some(path);
+     }
+ 
+@@ -108,17 +118,26 @@ impl State {
+             self.config.url.clone()
+         };
+         let path = self.path.as_ref().ok_or("代理设置尚未初始化")?;
++        let next = Config { mode, url };
++        let generation = if next == self.config {
++            self.generation
++        } else {
++            self.generation.wrapping_add(1)
++        };
+         write_atomic(
+             path,
+-            &json!({"mode": mode.as_str(), "url": url}).to_string(),
++            &json!({"mode": mode.as_str(), "url": next.url, "generation": generation}).to_string(),
+         )?;
+-        self.config = Config { mode, url };
++        self.config = next;
++        self.generation = generation;
+         Ok(())
+     }
+ }
+ 
+ static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+-pub(crate) fn generation() -> u64 { GENERATION.load(std::sync::atomic::Ordering::Acquire) }
++pub(crate) fn generation() -> u64 {
++    GENERATION.load(std::sync::atomic::Ordering::Acquire)
++}
+ 
+ static STATE: Lazy<RwLock<State>> = Lazy::new(|| RwLock::new(State::default()));
+ 
+@@ -140,14 +159,14 @@ pub fn custom_url() -> Option<String> {
+ pub fn bind(dir: &Path) {
+     if let Ok(mut state) = STATE.write() {
+         state.bind(dir);
++        GENERATION.store(state.generation, std::sync::atomic::Ordering::Release);
+     }
+ }
+ 
+ pub fn set(mode: &str, url: &str) -> Result<Value, String> {
+     let mut state = STATE.write().map_err(|_| "代理设置锁失败")?;
+-    let previous = state.config.clone();
+     state.set(mode, url)?;
+-    if state.config != previous { GENERATION.fetch_add(1, std::sync::atomic::Ordering::AcqRel); }
++    GENERATION.store(state.generation, std::sync::atomic::Ordering::Release);
+     Ok(json!({"mode": state.config.mode.as_str(), "url": state.config.url}))
+ }
+ 
+@@ -158,15 +177,22 @@ pub fn get() -> Value {
+ 
+ /// Construct a route per request so changes apply to existing provider instances.
+ /// Reqwest handles Windows/macOS fixed proxies, environment variables and NO_PROXY.
+-pub(crate) fn configure(builder: reqwest::ClientBuilder, config: &Config) -> Result<reqwest::ClientBuilder, String> {
++pub(crate) fn configure(
++    builder: reqwest::ClientBuilder,
++    config: &Config,
++) -> Result<reqwest::ClientBuilder, String> {
+     let explicit = match config.mode {
+         Mode::Off => return Ok(builder.no_proxy()),
+         Mode::Custom => Some(config.url.clone()),
+-        Mode::System => std::env::var("HGHUB_PROXY").ok().filter(|s| !s.trim().is_empty())
++        Mode::System => std::env::var("HGHUB_PROXY")
++            .ok()
++            .filter(|s| !s.trim().is_empty())
+             .or_else(platform_proxy),
+     };
+     match explicit {
+-        Some(url) => Ok(builder.no_proxy().proxy(reqwest::Proxy::all(url).map_err(|_| "代理配置无效")?)),
++        Some(url) => Ok(builder
++            .no_proxy()
++            .proxy(reqwest::Proxy::all(url).map_err(|_| "代理配置无效")?)),
+         None => Ok(builder),
+     }
+ }
+@@ -181,33 +207,79 @@ fn platform_proxy() -> Option<String> {
+     let result = (|| -> jni::errors::Result<Option<String>> {
+         let get = |env: &mut jni::JNIEnv, key: &str| -> jni::errors::Result<String> {
+             let key = JObject::from(env.new_string(key)?);
+-            let value = env.call_static_method("java/lang/System", "getProperty", "(Ljava/lang/String;)Ljava/lang/String;", &[JValue::Object(&key)])?.l()?;
+-            if value.is_null() { return Ok(String::new()); }
++            let value = env
++                .call_static_method(
++                    "java/lang/System",
++                    "getProperty",
++                    "(Ljava/lang/String;)Ljava/lang/String;",
++                    &[JValue::Object(&key)],
++                )?
++                .l()?;
++            if value.is_null() {
++                return Ok(String::new());
++            }
+             Ok(env.get_string(&JString::from(value))?.into())
+         };
+         let host = get(&mut env, "http.proxyHost")?;
+         let port = get(&mut env, "http.proxyPort")?;
+-        if host.is_empty() || port.parse::<u16>().ok().filter(|v| *v > 0).is_none() { return Ok(None); }
+-        let host = if host.contains(':') && !host.starts_with('[') { format!("[{host}]") } else { host };
++        if host.is_empty() || port.parse::<u16>().ok().filter(|v| *v > 0).is_none() {
++            return Ok(None);
++        }
++        let host = if host.contains(':') && !host.starts_with('[') {
++            format!("[{host}]")
++        } else {
++            host
++        };
+         Ok(Some(format!("http://{host}:{port}")))
+     })();
+-    if env.exception_check().unwrap_or(false) { let _ = env.exception_clear(); }
++    if env.exception_check().unwrap_or(false) {
++        let _ = env.exception_clear();
++    }
+     result.ok().flatten()
+ }
+ 
+ #[cfg(target_os = "linux")]
+ fn platform_proxy() -> Option<String> {
+-    if ["HTTP_PROXY","HTTPS_PROXY","ALL_PROXY","http_proxy","https_proxy","all_proxy"].iter().any(|k| std::env::var(k).is_ok_and(|v| !v.is_empty())) { return None; }
++    if [
++        "HTTP_PROXY",
++        "HTTPS_PROXY",
++        "ALL_PROXY",
++        "http_proxy",
++        "https_proxy",
++        "all_proxy",
++    ]
++    .iter()
++    .any(|k| std::env::var(k).is_ok_and(|v| !v.is_empty()))
++    {
++        return None;
++    }
+     fn setting(schema: &str, key: &str) -> Option<String> {
+-        let out = std::process::Command::new("gsettings").args(["get",schema,key]).output().ok()?;
+-        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).trim().trim_matches('\'').to_string())
++        let out = std::process::Command::new("gsettings")
++            .args(["get", schema, key])
++            .output()
++            .ok()?;
++        out.status.success().then(|| {
++            String::from_utf8_lossy(&out.stdout)
++                .trim()
++                .trim_matches('\'')
++                .to_string()
++        })
++    }
++    if setting("org.gnome.system.proxy", "mode").as_deref() != Some("manual") {
++        return None;
+     }
+-    if setting("org.gnome.system.proxy", "mode").as_deref() != Some("manual") { return None; }
+-    for (schema, scheme) in [("org.gnome.system.proxy.http","http"),("org.gnome.system.proxy.socks","socks5")] {
+-        let host = setting(schema,"host").unwrap_or_default();
+-        let port = setting(schema,"port").unwrap_or_default();
+-        if !host.is_empty() && port.parse::<u16>().ok().filter(|n|*n>0).is_some() {
+-            let host = if host.contains(':') { format!("[{host}]") } else {host};
++    for (schema, scheme) in [
++        ("org.gnome.system.proxy.http", "http"),
++        ("org.gnome.system.proxy.socks", "socks5"),
++    ] {
++        let host = setting(schema, "host").unwrap_or_default();
++        let port = setting(schema, "port").unwrap_or_default();
++        if !host.is_empty() && port.parse::<u16>().ok().filter(|n| *n > 0).is_some() {
++            let host = if host.contains(':') {
++                format!("[{host}]")
++            } else {
++                host
++            };
+             return Some(format!("{scheme}://{host}:{port}"));
+         }
+     }
+@@ -215,13 +287,20 @@ fn platform_proxy() -> Option<String> {
+ }
+ 
+ #[cfg(not(any(target_os = "android", target_os = "linux")))]
+-fn platform_proxy() -> Option<String> { None }
++fn platform_proxy() -> Option<String> {
++    None
++}
+ 
+ pub(crate) fn connection_error(error: &reqwest::Error) -> &'static str {
+-    if error.is_timeout() { "连接超时，请检查代理与网络" }
+-    else if error.is_connect() { "无法连接代理或目标服务器，请检查地址、认证与网络" }
+-    else if error.is_body() || error.is_decode() { "服务器响应读取失败" }
+-    else { "HTTP 请求失败" }
++    if error.is_timeout() {
++        "连接超时，请检查代理与网络"
++    } else if error.is_connect() {
++        "无法连接代理或目标服务器，请检查地址、认证与网络"
++    } else if error.is_body() || error.is_decode() {
++        "服务器响应读取失败"
++    } else {
++        "HTTP 请求失败"
++    }
+ }
+ 
+ pub async fn probe(mode: &str, url: &str, target: &str) -> Result<Value, String> {
+@@ -352,11 +431,19 @@ mod tests {
+                 loop {
+                     let mut chunk = [0; 1024];
+                     let count = socket.read(&mut chunk).await.unwrap();
+-                    if count == 0 { break; }
++                    if count == 0 {
++                        break;
++                    }
+                     bytes.extend_from_slice(&chunk[..count]);
+-                    if bytes.windows(4).any(|v| v == b"\r\n\r\n") { break; }
++                    if bytes.windows(4).any(|v| v == b"\r\n\r\n") {
++                        break;
++                    }
+                 }
+-                let response = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
++                let response = format!(
++                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
++                    body.len(),
++                    body
++                );
+                 socket.write_all(response.as_bytes()).await.unwrap();
+                 String::from_utf8(bytes).unwrap()
+             });
+@@ -364,17 +451,40 @@ mod tests {
+         }
+         let (proxy_address, proxy_request) = endpoint("proxy response").await;
+         let custom = Config::for_test("custom", &proxy_address).unwrap();
+-        let client = configure(reqwest::Client::builder(), &custom).unwrap().build().unwrap();
+-        let result = client.get("http://upstream.invalid/video").timeout(std::time::Duration::from_secs(3)).send().await.unwrap();
++        let client = configure(reqwest::Client::builder(), &custom)
++            .unwrap()
++            .build()
++            .unwrap();
++        let result = client
++            .get("http://upstream.invalid/video")
++            .timeout(std::time::Duration::from_secs(3))
++            .send()
++            .await
++            .unwrap();
+         assert_eq!(result.text().await.unwrap(), "proxy response");
+-        assert!(proxy_request.await.unwrap().starts_with("GET http://upstream.invalid/video HTTP/1.1"));
++        assert!(proxy_request
++            .await
++            .unwrap()
++            .starts_with("GET http://upstream.invalid/video HTTP/1.1"));
+ 
+         let (origin, origin_request) = endpoint("direct response").await;
+-        let builder = reqwest::Client::builder().proxy(reqwest::Proxy::all("http://127.0.0.1:1").unwrap());
+-        let client = configure(builder, &Config::for_test("off", "").unwrap()).unwrap().build().unwrap();
+-        let result = client.get(format!("{origin}/cover")).timeout(std::time::Duration::from_secs(3)).send().await.unwrap();
++        let builder =
++            reqwest::Client::builder().proxy(reqwest::Proxy::all("http://127.0.0.1:1").unwrap());
++        let client = configure(builder, &Config::for_test("off", "").unwrap())
++            .unwrap()
++            .build()
++            .unwrap();
++        let result = client
++            .get(format!("{origin}/cover"))
++            .timeout(std::time::Duration::from_secs(3))
++            .send()
++            .await
++            .unwrap();
+         assert_eq!(result.text().await.unwrap(), "direct response");
+-        assert!(origin_request.await.unwrap().starts_with("GET /cover HTTP/1.1"));
++        assert!(origin_request
++            .await
++            .unwrap()
++            .starts_with("GET /cover HTTP/1.1"));
+     }
+ 
+     fn temp_dir() -> PathBuf {
+@@ -425,7 +535,10 @@ mod tests {
+         let mut restarted = State::default();
+         restarted.bind(&dir);
+         assert!(state.config == restarted.config);
++        assert_eq!(state.generation, restarted.generation);
++        assert_eq!(restarted.generation, 1);
+         restarted.set("off", "").unwrap();
++        assert_eq!(restarted.generation, 2);
+         assert_eq!(restarted.config.mode, Mode::Off);
+         assert_eq!(restarted.config.url, "http://127.0.0.1:7897");
+         #[cfg(unix)]
+diff --git a/src-tauri/crates/hpp/src/runtime.rs b/src-tauri/crates/hpp/src/runtime.rs
+index c705c1b..fdd3d7d 100644
+--- a/src-tauri/crates/hpp/src/runtime.rs
++++ b/src-tauri/crates/hpp/src/runtime.rs
+@@ -65,7 +65,12 @@ impl Engine {
+             let owner = owner.clone();
+             let interrupted = interrupted.clone();
+             runtime.set_interrupt_handler(Some(Box::new(move || {
+-                let stop = slice.borrow().elapsed() > Duration::from_secs(1)
++                let slice_limit = if disposing.get() {
++                    Duration::from_secs(1)
++                } else {
++                    Duration::from_secs(12)
++                };
++                let stop = slice.borrow().elapsed() > slice_limit
+                     || !disposing.get()
+                         && (shutdown.load(Ordering::Relaxed)
+                             || initialization_deadline
+@@ -383,6 +388,7 @@ struct Call {
+     method: String,
+     params: Transfer,
+     deadline: Instant,
++    queued_at: Instant,
+     user_auth: bool,
+     web_wait: Option<Instant>,
+     cancel: CancellationToken,
+@@ -493,8 +499,12 @@ impl Worker {
+                                                         let unix = now() + call.deadline.saturating_duration_since(Instant::now()).as_millis() as u64;
+                                                         let _ = engine.invoke("setDeadline", (owner, unix));
+                                                     }
+-                                                    result.and_then(|result| request.commit(result, &network))
+-                                                        .map(|url| Transfer::from_json(json!({"finalUrl":url})))
++                                                    result
++                                                        .and_then(|result| {
++                                                            let storage = result.local_storage.clone();
++                                                            request.commit(result, &network).map(|url| (url, storage))
++                                                        })
++                                                        .map(|(url, storage)| Transfer::from_json(json!({"finalUrl":url,"localStorage":storage})))
+                                                 }
+                                             };
+                                             let _ = engine.invoke("deliver", (id, response(result)));
+@@ -521,7 +531,13 @@ impl Worker {
+                             let e = if c.cancel.is_cancelled() {
+                                 PluginError::cancelled()
+                             } else {
+-                                PluginError::timeout()
++                                {
++                                    let mut error = PluginError::timeout();
++                                    error.details = Some(
++                                        json!({ "method": c.method, "phase": "running", "elapsedMs": c.queued_at.elapsed().as_millis() as u64 }),
++                                    );
++                                    error
++                                }
+                             };
+                             c.cancel.cancel();
+                             let _ = engine.invoke("cancel", (id.clone(),));
+@@ -539,7 +555,13 @@ impl Worker {
+                             let e = if c.cancel.is_cancelled() {
+                                 PluginError::cancelled()
+                             } else {
+-                                PluginError::timeout()
++                                {
++                                    let mut error = PluginError::timeout();
++                                    error.details = Some(
++                                        json!({ "method": c.method, "phase": "queued", "elapsedMs": c.queued_at.elapsed().as_millis() as u64 }),
++                                    );
++                                    error
++                                }
+                             };
+                             let _ = c.reply.send(Err(e));
+                             continue;
+@@ -567,6 +589,16 @@ impl Worker {
+                     let pump = engine.pump();
+                     if pump.is_err() || engine.interrupted.load(Ordering::Relaxed) {
+                         let owner = engine.owner.borrow().clone();
++                        // The engine aborts a job when the caller cancels the request that is
++                        // running. That is the caller walking away, not a plugin fault, so it
++                        // must not count toward the consecutive-failure stop.
++                        let cancelled_owner =
++                            calls.get(&owner).is_some_and(|c| c.cancel.is_cancelled())
++                                || token_map
++                                    .lock()
++                                    .unwrap()
++                                    .get(&owner)
++                                    .is_some_and(CancellationToken::is_cancelled);
+                         let reason = pump.err().unwrap_or_else(PluginError::timeout);
+                         for (id, c) in calls.drain() {
+                             let e = if id == owner {
+@@ -586,7 +618,9 @@ impl Worker {
+                             t.cancel();
+                         }
+                         generation += 1;
+-                        failures += 1;
++                        if !cancelled_owner {
++                            failures += 1;
++                        }
+                         if failures >= 3 {
+                             let error = PluginError::internal(
+                                 "运行时连续故障，已停止；请重试或重新启用插件",
+@@ -857,6 +891,7 @@ impl Worker {
+                 method,
+                 params,
+                 deadline: Instant::now() + budget,
++                queued_at: Instant::now(),
+                 user_auth,
+                 web_wait: None,
+                 cancel,
+diff --git a/src-tauri/crates/hpp/src/web_login.rs b/src-tauri/crates/hpp/src/web_login.rs
+index 535f931..87d4bb5 100644
+--- a/src-tauri/crates/hpp/src/web_login.rs
++++ b/src-tauri/crates/hpp/src/web_login.rs
+@@ -12,6 +12,9 @@ pub struct LoginConditions {
+     pub url_prefix: Option<String>,
+     #[serde(default)]
+     pub cookie_names: Vec<String>,
++    /// Complete when a localStorage key exists on the start origin.
++    #[serde(default)]
++    pub local_storage_key: Option<String>,
+ }
+ #[derive(Deserialize, Serialize)]
+ #[serde(rename_all = "camelCase")]
+@@ -32,6 +35,9 @@ pub struct LoginCompletion {
+     pub final_url: String,
+     /// First-party session granted to the application. Only the network layer consumes it.
+     pub cookies: Vec<Value>,
++    /// Optional localStorage snapshot from a site whose session lives in web storage.
++    #[serde(default)]
++    pub local_storage: std::collections::BTreeMap<String, String>,
+ }
+ 
+ /// Register only after platform capability checks. Implementations close their window on
+@@ -62,7 +68,9 @@ impl LoginRequest {
+                 .cookie_names
+                 .iter()
+                 .any(|s| s.is_empty() || s.chars().any(|c| c.is_control() || ";= ".contains(c)))
+-            || (request.done_when.url_prefix.is_none() && request.done_when.cookie_names.is_empty())
++            || (request.done_when.url_prefix.is_none()
++                && request.done_when.cookie_names.is_empty()
++                && request.done_when.local_storage_key.is_none())
+         {
+             return Err(PluginError::invalid(
+                 "网页登录需要有效的 HTTPS 地址、完成条件和超时",
+diff --git a/src-tauri/crates/hpp/tests/content_library.rs b/src-tauri/crates/hpp/tests/content_library.rs
+index 96a1aed..658b27a 100644
+--- a/src-tauri/crates/hpp/tests/content_library.rs
++++ b/src-tauri/crates/hpp/tests/content_library.rs
+@@ -9,32 +9,62 @@ fn selected_history_removal_preserves_other_sources_and_favorites() {
+     for plugin in ["a", "b"] {
+         library.operation("put", &json!({"pluginId":plugin,"item":{"id":"same","title":plugin},"favorite":true,"tracking":true})).unwrap();
+         for playlist in [None, Some("p1"), Some("p2")] {
+-            let mut progress = json!({"pluginId":plugin,"mediaId":"same","episodeId":"episode","positionSec":42});
+-            if let Some(id) = playlist { progress["playlistId"] = json!(id); }
++            let mut progress =
++                json!({"pluginId":plugin,"mediaId":"same","episodeId":"episode","positionSec":42});
++            if let Some(id) = playlist {
++                progress["playlistId"] = json!(id);
++            }
+             library.operation("progress.set", &progress).unwrap();
+         }
+     }
+     library.operation("sources.link", &json!({"from":{"pluginId":"a","item":{"id":"same","title":"a"}},"to":{"pluginId":"b","item":{"id":"same","title":"b"}}})).unwrap();
+     let before = std::fs::read(&path).unwrap();
+-    for items in [json!([]), json!([{"pluginId":"a","mediaId":"same"},{"pluginId":"b","mediaId":""}]), json!([{"pluginId":"a"}]), json!(vec![json!({"pluginId":"a","mediaId":"same"});501])] {
+-        assert!(library.operation("history.remove", &json!({"items":items})).is_err());
++    for items in [
++        json!([]),
++        json!([{"pluginId":"a","mediaId":"same"},{"pluginId":"b","mediaId":""}]),
++        json!([{"pluginId":"a"}]),
++        json!(vec![json!({"pluginId":"a","mediaId":"same"}); 501]),
++    ] {
++        assert!(library
++            .operation("history.remove", &json!({"items":items}))
++            .is_err());
+         assert_eq!(std::fs::read(&path).unwrap(), before);
+     }
+-    library.operation("history.remove", &json!({"items":[{"pluginId":"a","mediaId":"same"}]})).unwrap();
++    library
++        .operation(
++            "history.remove",
++            &json!({"items":[{"pluginId":"a","mediaId":"same"}]}),
++        )
++        .unwrap();
+     drop(library);
+     let library = Library::open(path).unwrap();
+     for plugin in ["a", "b"] {
+-        let entry = library.operation("get", &json!({"pluginId":plugin,"mediaId":"same"})).unwrap();
++        let entry = library
++            .operation("get", &json!({"pluginId":plugin,"mediaId":"same"}))
++            .unwrap();
+         assert_eq!(entry["favorite"], true);
+         assert_eq!(entry["tracking"], true);
+         assert_eq!(entry.get("lastProgress").is_some(), plugin == "b");
+         for playlist in [None, Some("p1"), Some("p2")] {
+             let mut params = json!({"pluginId":plugin,"mediaId":"same","episodeId":"episode"});
+-            if let Some(id) = playlist { params["playlistId"] = json!(id); }
+-            assert_eq!(library.operation("progress.get", &params).unwrap().is_null(), plugin == "a");
++            if let Some(id) = playlist {
++                params["playlistId"] = json!(id);
++            }
++            assert_eq!(
++                library
++                    .operation("progress.get", &params)
++                    .unwrap()
++                    .is_null(),
++                plugin == "a"
++            );
+         }
+     }
+-    assert_eq!(library.operation("sources.get", &json!({"pluginId":"a","mediaId":"same"})).unwrap()[0]["pluginId"], "b");
++    assert_eq!(
++        library
++            .operation("sources.get", &json!({"pluginId":"a","mediaId":"same"}))
++            .unwrap()[0]["pluginId"],
++        "b"
++    );
+ }
+ 
+ #[test]
+diff --git a/src-tauri/crates/hpp/tests/media_scheduling.rs b/src-tauri/crates/hpp/tests/media_scheduling.rs
+index 02b82fd..2e77418 100644
+--- a/src-tauri/crates/hpp/tests/media_scheduling.rs
++++ b/src-tauri/crates/hpp/tests/media_scheduling.rs
+@@ -173,10 +173,22 @@ resolvePlayback({{mediaId}}){{return {{streams:[{{url:'{base}/'+mediaId,format:'
+         18
+     );
+     let mut last_body = client.get(&play.url).send().await.unwrap();
+-    assert_eq!(last_body.chunk().await.unwrap().unwrap(), b"first".as_slice());
++    assert_eq!(
++        last_body.chunk().await.unwrap().unwrap(),
++        b"first".as_slice()
++    );
+     let weak = Arc::downgrade(&manager);
+     drop(manager);
+-    assert!(weak.upgrade().is_none(), "streamed body must not keep the entire host alive");
+-    assert!(tokio::time::timeout(Duration::from_secs(1), last_body.chunk()).await.unwrap().unwrap().is_none());
++    assert!(
++        weak.upgrade().is_none(),
++        "streamed body must not keep the entire host alive"
++    );
++    assert!(
++        tokio::time::timeout(Duration::from_secs(1), last_body.chunk())
++            .await
++            .unwrap()
++            .unwrap()
++            .is_none()
++    );
+     server.abort();
+ }
+diff --git a/src-tauri/src/commands.rs b/src-tauri/src/commands.rs
+index 117af16..11dd9d4 100644
+--- a/src-tauri/src/commands.rs
++++ b/src-tauri/src/commands.rs
+@@ -7,8 +7,17 @@ pub struct OrientationPlugin(pub tauri::plugin::PluginHandle<tauri::Wry>);
+ 
+ #[cfg(target_os = "android")]
+ #[tauri::command]
+-pub async fn set_orientation(landscape: bool, plugin: tauri::State<'_, OrientationPlugin>) -> Result<(), String> {
+-    plugin.0.run_mobile_plugin_async::<()>("setOrientation", serde_json::json!({"landscape": landscape})).await
++pub async fn set_orientation(
++    landscape: bool,
++    plugin: tauri::State<'_, OrientationPlugin>,
++) -> Result<(), String> {
++    plugin
++        .0
++        .run_mobile_plugin_async::<()>(
++            "setOrientation",
++            serde_json::json!({"landscape": landscape}),
++        )
++        .await
+         .map_err(|error| error.to_string())
+ }
+ 
+@@ -43,5 +52,7 @@ pub fn open_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+ #[tauri::command]
+ pub fn open_external_media(app: tauri::AppHandle, url: String) -> Result<(), String> {
+     hghub_hpp::model::url(&url, true, true).map_err(|e| e.message)?;
+-    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
++    app.opener()
++        .open_url(url, None::<&str>)
++        .map_err(|e| e.to_string())
+ }
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 96fb2ef..b8ebcb3 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -1,3 +1,7 @@
++#[cfg(target_os = "android")]
++mod android_documents;
++#[cfg(target_os = "android")]
++mod android_login;
+ mod commands;
+ mod logging;
+ #[cfg(target_os = "macos")]
+@@ -8,28 +12,32 @@ mod plugins;
+ mod window_state;
+ #[cfg(target_os = "windows")]
+ mod windows_login;
+-#[cfg(target_os = "android")]
+-mod android_login;
+-#[cfg(target_os = "android")]
+-mod android_documents;
+ use tauri::Manager;
+ #[cfg_attr(mobile, tauri::mobile_entry_point)]
+ pub fn run() {
+     let builder = tauri::Builder::default();
+     #[cfg(target_os = "android")]
+-    let builder = builder.plugin(tauri::plugin::Builder::<tauri::Wry, ()>::new("web-login")
+-        .setup(|app, api| {
+-            let handle = api.register_android_plugin("com.hghub.player", "LoginWebViewPlugin")?;
+-            app.manage(android_login::AndroidLogin(handle));
+-            Ok(())
+-        }).build());
++    let builder = builder.plugin(
++        tauri::plugin::Builder::<tauri::Wry, ()>::new("web-login")
++            .setup(|app, api| {
++                let handle =
++                    api.register_android_plugin("com.hghub.player", "LoginWebViewPlugin")?;
++                app.manage(android_login::AndroidLogin(handle));
++                Ok(())
++            })
++            .build(),
++    );
+     #[cfg(target_os = "android")]
+-    let builder = builder.plugin(tauri::plugin::Builder::<tauri::Wry, ()>::new("plugin-documents")
+-        .setup(|app, api| {
+-            let handle = api.register_android_plugin("com.hghub.player", "PluginDocumentsPlugin")?;
+-            app.manage(android_documents::AndroidDocuments(handle));
+-            Ok(())
+-        }).build());
++    let builder = builder.plugin(
++        tauri::plugin::Builder::<tauri::Wry, ()>::new("plugin-documents")
++            .setup(|app, api| {
++                let handle =
++                    api.register_android_plugin("com.hghub.player", "PluginDocumentsPlugin")?;
++                app.manage(android_documents::AndroidDocuments(handle));
++                Ok(())
++            })
++            .build(),
++    );
+     builder
+         .plugin(tauri_plugin_dialog::init())
+         .plugin(tauri_plugin_fs::init())
+@@ -38,7 +46,8 @@ pub fn run() {
+                 .setup(|app, api| {
+                     #[cfg(target_os = "android")]
+                     {
+-                        let handle = api.register_android_plugin("com.hghub.player", "OrientationPlugin")?;
++                        let handle =
++                            api.register_android_plugin("com.hghub.player", "OrientationPlugin")?;
+                         app.manage(commands::OrientationPlugin(handle));
+                     }
+                     #[cfg(not(target_os = "android"))]
+@@ -87,7 +96,9 @@ pub fn run() {
+         .expect("error while building HGhub")
+         .run(|app, event| {
+             #[cfg(desktop)]
+-            if matches!(event, tauri::RunEvent::ExitRequested { .. }) { window_state::save(app); }
++            if matches!(event, tauri::RunEvent::ExitRequested { .. }) {
++                window_state::save(app);
++            }
+             #[cfg(mobile)]
+             let _ = (app, event);
+         });
+diff --git a/src-tauri/src/macos_titlebar.rs b/src-tauri/src/macos_titlebar.rs
+index eaa1a63..f5b5815 100644
+--- a/src-tauri/src/macos_titlebar.rs
++++ b/src-tauri/src/macos_titlebar.rs
+@@ -90,8 +90,10 @@ pub fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
+     let metrics = MainThreadMarker::new().and_then(measure_buttons);
+     if let Some(metrics) = metrics {
+         let x = config.traffic_light_position.as_ref().map_or(14.0, |p| p.x);
+-        builder = builder
+-            .traffic_light_position(LogicalPosition::new(x, centered_y(metrics, TITLEBAR_HEIGHT)));
++        builder = builder.traffic_light_position(LogicalPosition::new(
++            x,
++            centered_y(metrics, TITLEBAR_HEIGHT),
++        ));
+     }
+     builder.build()?;
+     Ok(())
+@@ -104,16 +106,31 @@ mod tests {
+     #[test]
+     fn centers_buttons_in_titlebar() {
+         // macOS 27 实测：按钮 14pt，默认标题栏 32pt，按钮距底 9pt
+-        let measured = ButtonMetrics { height: 14.0, bottom: 9.0 };
++        let measured = ButtonMetrics {
++            height: 14.0,
++            bottom: 9.0,
++        };
+         let y = centered_y(measured, 44.0);
+         assert_eq!(y, 24.0);
+         // 代回 tao 的布局：按钮中心 = y - bottom + height / 2 = 标题栏中心
+         assert_eq!(y - measured.bottom + measured.height / 2.0, 22.0);
+         assert_eq!(centered_y(measured, 52.0), 28.0);
+         // 按钮尺寸 / 默认边距不同的系统版本得到不同的 y
+-        let other = ButtonMetrics { height: 16.0, bottom: 6.0 };
++        let other = ButtonMetrics {
++            height: 16.0,
++            bottom: 6.0,
++        };
+         assert_eq!(centered_y(other, 44.0), 20.0);
+         // 奇数差值取整到整点
+-        assert_eq!(centered_y(ButtonMetrics { height: 13.0, bottom: 9.0 }, 44.0), 25.0);
++        assert_eq!(
++            centered_y(
++                ButtonMetrics {
++                    height: 13.0,
++                    bottom: 9.0
++                },
++                44.0
++            ),
++            25.0
++        );
+     }
+ }
+diff --git a/src-tauri/src/windows_login.rs b/src-tauri/src/windows_login.rs
+index 2fbbe03..fa1c074 100644
+--- a/src-tauri/src/windows_login.rs
++++ b/src-tauri/src/windows_login.rs
+@@ -447,6 +447,7 @@ fn show(request: Arc<LoginRequest>, cancel: CancellationToken) -> Result<LoginCo
+                     return Ok(LoginCompletion {
+                         final_url: raw,
+                         cookies,
++                        local_storage: std::collections::BTreeMap::new(),
+                     });
+                 }
+                 if closing {
+diff --git a/src-tauri/tauri.conf.json b/src-tauri/tauri.conf.json
+index 44a3e56..e467c3f 100644
+--- a/src-tauri/tauri.conf.json
++++ b/src-tauri/tauri.conf.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://schema.tauri.app/config/2",
+   "productName": "HGhub",
+-  "version": "0.0.6",
++  "version": "0.0.13",
+   "identifier": "com.hghub.player",
+   "build": {
+     "beforeDevCommand": "node scripts/sync-android-network.mjs && pnpm dev",
+diff --git a/src/plugins/ApplicationSettings.tsx b/src/plugins/ApplicationSettings.tsx
+index 65fd546..c307f4e 100644
+--- a/src/plugins/ApplicationSettings.tsx
++++ b/src/plugins/ApplicationSettings.tsx
+@@ -11,13 +11,32 @@ import { APP_VERSION, isMobile } from "../environment";
+ import { useHost } from "./HostContext";
+ import { BrowseFrame, Notice } from "./BrowsePages";
+ import { pluginError } from "./client";
++import { clearMetadataCache } from "./metadataCache";
++import { clearCategoryTreesCache } from "./categoryCache";
+ import { usePluginRequests } from "./usePluginRequests";
+ import type { UpdatePolicy } from "./updateClient";
++type CacheStats = { httpEntries: number; httpBytes: number; imageEntries: number; imageBytes: number };
++function formatBytes(bytes: number) {
++  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
++  const units = ["B", "KB", "MB", "GB"];
++  const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
++  return `${(bytes / 1024 ** index).toFixed(index ? 1 : 0)} ${units[index]}`;
++}
+ export default function ApplicationSettings({ onBack }: { onBack: () => void }) {
+   const app = useStore(), host = useHost(), [error, setError] = useState("");
+   const [picker, setPicker] = useState(false);
+   const available = playbackSources(host.sources), selected = available.filter(p => host.prefs.homeIds.includes(p.meta.id));
+   const request = usePluginRequests(), [resolverPrefs, setResolverPrefs] = useState<Record<string, string>>({}), [clearing, setClearing] = useState(false);
++  const [cacheStats, setCacheStats] = useState<CacheStats | null>(null), [cacheClearing, setCacheClearing] = useState(false), [cacheMessage, setCacheMessage] = useState("");
++  useEffect(() => { let live = true; void request<CacheStats>("cache.stats").then(stats => { if (live) setCacheStats(stats); }).catch(e => { if (live) setCacheMessage(pluginError(e)); }); return () => { live = false; }; }, [request]);
++  const clearCache = async () => {
++    if (!window.confirm("删除 HGhub 的列表、图片与网络缓存？收藏、观看记录、登录状态和设置会保留。")) return;
++    setCacheClearing(true); setCacheMessage("");
++    try {
++      const stats = await request<CacheStats>("cache.clear");
++      clearMetadataCache(); clearCategoryTreesCache(); setCacheStats(stats); setCacheMessage("缓存已删除");
++    } catch (e) { setCacheMessage(pluginError(e)); } finally { setCacheClearing(false); }
++  };
+   useEffect(() => { let live = true; void request<Record<string, string>>("resolver.preferences.get").then(p => { if (live) setResolverPrefs(p); }).catch(e => { if (live) setError(pluginError(e)); }); return () => { live = false; }; }, [request]);
+   const clearResolver = async (site?: string) => {
+     setClearing(true); setError("");
+@@ -56,6 +75,10 @@ export default function ApplicationSettings({ onBack }: { onBack: () => void })
+         <Setting icon={<ILockF size={16}/>} title="显示成人内容" description="控制来源中的成人内容展示"><Toggle label="显示成人内容" on={host.prefs.mature} onChange={mature=>host.setPrefs({mature})}/></Setting>
+       </Section>
+       </div><div className="refined-settings-column"><Section title="本地数据"><Setting icon={<IHeart size={16}/>} title="我的片库" description={`${host.library.filter(e=>e.favorite).length} 部收藏 · ${host.library.filter(e=>e.lastProgress).length} 条观看记录`}/>
++        <Setting icon={<IGrid size={16}/>} title="缓存" description={cacheStats ? `HTTP ${formatBytes(cacheStats.httpBytes)} · 图片 ${formatBytes(cacheStats.imageBytes)} · 保存在应用内部存储` : "保存在应用内部存储"}>
++          <button className="text-primary pressable disabled:opacity-50" disabled={cacheClearing} onClick={()=>void clearCache()}>{cacheClearing ? "正在删除…" : "删除缓存"}</button>
++        </Setting>
++        {cacheMessage && <p role="status" className="px-3.5 py-2 text-[11px] text-mut">{cacheMessage}</p>}
+         <details className="px-3.5 py-3 hpp-resolver-preferences" aria-label="解析器站点偏好"><summary className="text-[12.5px] cursor-pointer">解析器站点偏好</summary><div className="mt-3 text-xs text-mut">
+           {Object.entries(resolverPrefs).map(([site,id])=><div className="flex gap-2 py-2" key={site}><span className="flex-1 break-all">{site} · {host.plugins.find(p=>p.meta.id===id)?.meta.name||id}</span><button aria-label={`忘记 ${site} 的解析器`} disabled={clearing} onClick={()=>void clearResolver(site)}>忘记</button></div>)}
+           {!Object.keys(resolverPrefs).length&&<p>暂无记住的站点。</p>}<button className="mt-3 text-primary" disabled={clearing||!Object.keys(resolverPrefs).length} onClick={()=>void clearResolver()}>清空解析器偏好</button>
+diff --git a/src/plugins/BrowsePages.tsx b/src/plugins/BrowsePages.tsx
+index 31177b1..f5cd159 100644
+--- a/src/plugins/BrowsePages.tsx
++++ b/src/plugins/BrowsePages.tsx
+@@ -10,9 +10,9 @@ import { mergeSearch, type SearchHit } from "./searchModel";
+ import { PageLoadMore, usePagedPlugin } from "./usePagedPlugin";
+ import SearchPosters from "./SearchPosters";
+ import { CAT_ICONS, IGrid, IChevR, IBack, ISearch, IClose, ISettings, IFireF } from "../icons";
++import { getCategoryTree, setCategoryTree } from "./categoryCache";
++
+ 
+-// Cache fulfilled metadata only. A view owns its in-flight request and may cancel it.
+-const categoryTrees = new Map<string, { revision: string; tree: Category[] }>();
+ 
+ export type OpenMedia = (pluginId:string,mediaId:string)=>void;
+ export function BrowseFrame({title,children,tools}:{title:string;children:React.ReactNode;tools?:React.ReactNode}) {
+@@ -75,25 +75,25 @@ function CategorySourceTabs({plugins,selectedId,select}:{plugins:InstalledPlugin
+ }
+ function CategoryOverview({plugin,open}:{plugin:InstalledPlugin;open:OpenMedia}) {
+   const request=usePluginRequests(),[tree,setTree]=useState<Category[]>([]),[selected,setSelected]=useState<Category|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(true),[attempt,setAttempt]=useState(0);
+-  useEffect(()=>{let live=true;setBusy(true);setError("");const cached=categoryTrees.get(plugin.meta.id);const load=cached?.revision===plugin.revision?Promise.resolve(cached.tree):request<Category[]>("call",{id:plugin.meta.id,method:"catalog.getCategories",args:{}});void load.then(tree=>{if(live){categoryTrees.set(plugin.meta.id,{revision:plugin.revision,tree});setTree(tree);}}).catch(e=>{if(live)setError(pluginError(e));}).finally(()=>{if(live)setBusy(false);});return()=>{live=false;request.cancelAll();};},[plugin.meta.id,plugin.revision,attempt,request]);
++  useEffect(()=>{let live=true;setBusy(true);setError("");const cached=getCategoryTree(plugin.meta.id,plugin.revision);const load=cached?Promise.resolve(cached):request.read<Category[]>(plugin,"catalog.getCategories",{});void load.then(tree=>{if(live){setCategoryTree(plugin.meta.id,plugin.revision,tree);setTree(tree);}}).catch(e=>{if(live)setError(pluginError(e));}).finally(()=>{if(live)setBusy(false);});return()=>{live=false;request.cancelAll();};},[plugin.meta.id,plugin.revision,attempt,request]);
+   const content=selected?<><button className="hpp-back" onClick={()=>setSelected(null)}><IBack size={17}/>全部分类</button><h2>{selected.label}</h2><CategorySource key={selected.id} plugin={plugin} open={open} initialCategory={selected.id}/></>:<><Notice error={error}/>{error&&<button onClick={()=>setAttempt(v=>v+1)}>重试分类</button>}{busy?<div className="hpp-skeleton" aria-label="正在加载分类"/>:tree.map(category=><CategoryPreview key={category.id} plugin={plugin} category={category} open={open} all={()=>setSelected(category)}/>)}{!busy&&!error&&!tree.length&&<div className="hpp-empty"><IGrid size={36}/><h2>这里还没有分类</h2><p>片源暂未提供分类内容。</p></div>}{!!tree.length&&<p className="hpp-end-note">— 已展示全部分类 —</p>}</>;
+   return <div className="refined-category-layout"><aside className="refined-category-directory"><h2>分类目录</h2><nav aria-label="分类目录"><button aria-pressed={!selected} onClick={()=>setSelected(null)}><IGrid size={18}/>全部概览</button>{tree.map(c=><button key={c.id} aria-pressed={selected?.id===c.id} onClick={()=>setSelected(c)}><span><strong>{c.label}</strong><small>{c.children?.map(child=>child.label).join(" · ")}</small></span><IChevR size={14}/></button>)}</nav></aside><div className="refined-category-results">{content}</div></div>;
+ }
+ function CategoryPreview({plugin,category,open,all}:{plugin:InstalledPlugin;category:Category;open:OpenMedia;all:()=>void}) {
+-  const list=usePagedPlugin<MediaItem>({plugin,method:"catalog.list",args:{categoryId:category.children?.[0]?.id||category.id},limit:8});
++  const list=usePagedPlugin<MediaItem>({plugin,method:"catalog.list",args:{categoryId:category.children?.[0]?.id||category.id},limit:5,concurrency:3});
+   const Icon=CAT_ICONS[category.label]||IGrid;
+   return <section className="hpp-category-preview legacy-category-preview mb-5 a-rise" aria-label={category.label}>
+     <button onClick={all} className="legacy-category-heading w-full flex items-center gap-2.5 mb-2.5 text-left pressable group"><span className="w-[36px] h-[36px] rounded-(--r-sm) tonal flex items-center justify-center shrink-0 text-primary"><Icon size={19} strokeWidth={1.9}/></span><span className="flex-1 min-w-0"><span className="block text-[15.5px] font-semibold text-on leading-tight">{category.label}</span><span className="block text-[10.5px] text-mut mt-0.5 truncate">{category.children?.map(c=>c.label).join(" · ")||plugin.meta.name}</span></span><span className="flex items-center gap-0.5 text-[11.5px] text-mut">全部<IChevR size={14}/></span></button>
+     <Notice error={list.error}/>{list.error&&<button onClick={list.retry}>重试 {category.label}</button>}
+-    {list.busy&&!list.page?<div className="hpp-preview-skeleton">{Array.from({length:6},(_,i)=><span className="hpp-skeleton" key={i}/>)}</div>:<div className="hpp-preview-strip scroll-x flex gap-2.5 snap-x"><MediaRow pluginId={plugin.meta.id} items={list.page?.items||[]} open={item=>open(plugin.meta.id,item.id)}/></div>}
++    {list.busy&&!list.page?<div className="hpp-preview-skeleton">{Array.from({length:6},(_,i)=><span className="hpp-skeleton" key={i}/>)}</div>:<div className="hpp-preview-strip scroll-x flex gap-2.5 snap-x"><MediaRow pluginId={plugin.meta.id} items={(list.page?.items||[]).slice(0,5)} open={item=>open(plugin.meta.id,item.id)}/></div>}
+     {!list.busy&&!list.error&&!list.page?.items.length&&<p className="hpp-muted">暂无内容</p>}
+   </section>;
+ }
+ function CategorySource({plugin:p,open,initialCategory}:{plugin:InstalledPlugin;open:OpenMedia;initialCategory?:string}) {
+   const metadata=usePluginRequests(),[tree,setTree]=useState<Category[]>([]),[category,setCategory]=useState(""),[error,setError]=useState(""),[filters,setFilters]=useState<Filter[]>([]),[sorts,setSorts]=useState<FilterOption[]>([]),[values,setValues]=useState<Record<string,string[]>>({}),[sort,setSort]=useState("");
+   const list=usePagedPlugin<MediaItem>({plugin:p,method:"catalog.list",args:{categoryId:category,filters:values,sort:sort||undefined},enabled:!!category});
+-  useEffect(()=>{let live=true;const cached=categoryTrees.get(p.meta.id);const load=cached?.revision===p.revision?Promise.resolve(cached.tree):metadata<Category[]>("call",{id:p.meta.id,method:"catalog.getCategories",args:{}});void load.then(r=>{if(live){categoryTrees.set(p.meta.id,{revision:p.revision,tree:r});setTree(r);const selected=r.find(c=>c.id===initialCategory);setCategory(selected?.children?.[0]?.id||initialCategory||r[0]?.children?.[0]?.id||r[0]?.id||"");}}).catch(e=>{if(live)setError(pluginError(e));});return()=>{live=false;};},[p.meta.id,p.revision,metadata]);
+-  useEffect(()=>{let live=true;setValues({});setSort("");const c=tree.flatMap(c=>[c,...c.children||[]]).find(c=>c.id===category);setFilters(c?.filters||[]);setSorts(c?.sorts||[]);if(category&&p.methods.includes("catalog.getFilters"))void metadata<{filters?:Filter[];sorts?:FilterOption[]}>("call",{id:p.meta.id,method:"catalog.getFilters",args:{categoryId:category}}).then(r=>{if(live){setFilters(r.filters||[]);setSorts(r.sorts||[]);}}).catch(e=>{if(live)setError(pluginError(e));});return()=>{live=false;};},[category]);
++  useEffect(()=>{let live=true;const cached=getCategoryTree(p.meta.id,p.revision);const load=cached?Promise.resolve(cached):metadata.read<Category[]>(p,"catalog.getCategories",{});void load.then(r=>{if(live){setCategoryTree(p.meta.id,p.revision,r);setTree(r);const selected=r.find(c=>c.id===initialCategory);setCategory(selected?.children?.[0]?.id||initialCategory||r[0]?.children?.[0]?.id||r[0]?.id||"");}}).catch(e=>{if(live)setError(pluginError(e));});return()=>{live=false;};},[p.meta.id,p.revision,metadata]);
++  useEffect(()=>{let live=true;setValues({});setSort("");const c=tree.flatMap(c=>[c,...c.children||[]]).find(c=>c.id===category);setFilters(c?.filters||[]);setSorts(c?.sorts||[]);if(category&&p.methods.includes("catalog.getFilters"))void metadata.read<{filters?:Filter[];sorts?:FilterOption[]}>(p,"catalog.getFilters",{categoryId:category}).then(r=>{if(live){setFilters(r.filters||[]);setSorts(r.sorts||[]);}}).catch(e=>{if(live)setError(pluginError(e));});return()=>{live=false;};},[category]);
+   return <><div className="hpp-category-tree">{tree.map(c=><div key={c.id}><button aria-pressed={category===c.id} className={category===c.id?"selected":""} onClick={()=>setCategory(c.id)}>{c.label}</button>{c.children?.map(child=><button key={child.id} aria-pressed={category===child.id} className={category===child.id?"selected":""} onClick={()=>setCategory(child.id)}>{child.label}</button>)}</div>)}</div><FilterControls filters={filters} values={values} change={setValues}/>{!!sorts.length&&<label>排序 <select aria-label="分类排序" value={sort} onChange={e=>setSort(e.target.value)}><option value="">默认</option>{sorts.map(s=><option value={s.id} key={s.id}>{s.label}</option>)}</select></label>}<Notice error={error||list.error||list.warning}/>{list.error&&<button onClick={list.retry}>重试分类</button>}{list.busy&&!list.page?<div className="hpp-skeleton"/>:<MediaCards pluginId={p.meta.id} items={list.page?.items||[]} open={i=>open(p.meta.id,i.id)}/>}<PageLoadMore next={list.page?.next} busy={list.busy} error={list.error} more={list.more}/></>;
+ }
+ export function PluginSearch({open,manage}:{open:OpenMedia;manage:()=>void}) {
+diff --git a/src/plugins/HostContext.tsx b/src/plugins/HostContext.tsx
+index c120fa5..dd8304e 100644
+--- a/src/plugins/HostContext.tsx
++++ b/src/plugins/HostContext.tsx
+@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
+ import { onPluginAuthFailure, onPluginAuthSuccess, pluginCommand, pluginError, type InstalledPlugin } from "./client";
+ import type { MediaItem } from "./protocol";
+ import { clearMetadataCache } from './metadataCache';
++import { clearCategoryTreesCache } from './categoryCache';
+ import { emptyUpdateState, pendingUpdates, tickPluginUpdates, type UpdateState } from "./updateClient";
+ 
+ export interface LocalProgress { pluginId: string; mediaId: string; playlistId?: string; episodeId: string; positionSec: number; durationSec?: number; at: number }
+@@ -63,7 +64,7 @@ export function HostProvider({ children }: { children: React.ReactNode }) {
+   }, []);
+   useEffect(() => {
+     void reload(); void refreshLibrary().catch(e => setError(pluginError(e)));
+-    const changed = () => { clearMetadataCache(); void reload(); void refreshLibrary().catch(e => setError(pluginError(e))); };
++    const changed = () => { clearMetadataCache(); clearCategoryTreesCache(); void reload(); void refreshLibrary().catch(e => setError(pluginError(e))); };
+     window.addEventListener("hpp.changed", changed); return () => window.removeEventListener("hpp.changed", changed);
+   }, [reload, refreshLibrary]);
+   useEffect(() => onPluginAuthFailure(f => { clearMetadataCache(); if (!f.silent) setAuthPrompt(f); }), []);
+diff --git a/src/plugins/ImmersiveHome.tsx b/src/plugins/ImmersiveHome.tsx
+index d49ed92..ada6b42 100644
+--- a/src/plugins/ImmersiveHome.tsx
++++ b/src/plugins/ImmersiveHome.tsx
+@@ -41,6 +41,9 @@ function HomePlayback({ open, manage, settings, active = true }: { open: OpenMed
+   const signature = chosen.map(p => p.meta.id + p.revision).join("|");
+   const [queue, setQueue] = useState<QueueItem[]>([]), [index, setIndex] = useState(0), [busy, setBusy] = useState(false);
+   const [errors, setErrors] = useState<Record<string, string>>({}), [round, setRound] = useState(0);
++  // The banner is informational: show it when fresh failures appear, then get
++  // out of the way so an idle home screen is just the video.
++  const [showErrors, setShowErrors] = useState(true);
+   const pages = useRef(new Map<string, SourcePage>()), generation = useRef(0), loading = useRef(false), ids = useRef(new Set<string>());
+   const [more, setMore] = useState(false);
+   const load = async (advance = false) => {
+@@ -48,50 +51,77 @@ function HomePlayback({ open, manage, settings, active = true }: { open: OpenMed
+     loading.current = true; setBusy(true);
+     const epoch = generation.current;
+     let appended = false;
+-    await Promise.all(shuffle(chosen).map(async plugin => {
++    const ordered = shuffle(chosen);
++    let cursor = 0;
++    // Plugin calls are expensive (one worker + upstream HTTP each); a wide fan-out
++    // over every installed source is what pushes half of them past their budget.
++    const attempt = async (plugin: (typeof ordered)[number]) => {
+       const id = plugin.meta.id;
+       let state = pages.current.get(id);
+-      if (state?.done) return [];
+-      try {
+-        if (!state) {
+-          const method = plugin.methods.includes("feed.list") ? "feed.list" : plugin.methods.includes("home.getSections") ? "home.getSections" : "catalog.list";
+-          const args: Record<string, unknown> = {};
+-          if (method === "catalog.list") {
+-            const categories = await request<Category[]>("call", { id, method: "catalog.getCategories", args: {} });
+-            const category = shuffle(categories)[0];
+-            args.categoryId = category?.children?.[0]?.id || category?.id;
+-            if (!args.categoryId) { if (epoch === generation.current) pages.current.set(id, { method, args, done: true, seen: new Set() }); return []; }
+-          }
+-          state = { method, args, done: false, seen: new Set() };
++      if (state?.done) return;
++      if (!state) {
++        const method = plugin.methods.includes("feed.list") ? "feed.list" : plugin.methods.includes("home.getSections") ? "home.getSections" : "catalog.list";
++        const args: Record<string, unknown> = {};
++        if (method === "catalog.list") {
++          const categories = await request<Category[]>("call", { id, method: "catalog.getCategories", args: {} });
++          const category = shuffle(categories)[0];
++          args.categoryId = category?.children?.[0]?.id || category?.id;
++          if (!args.categoryId) { if (epoch === generation.current) pages.current.set(id, { method, args, done: true, seen: new Set() }); return; }
+         }
+-        if (epoch !== generation.current) return [];
+-        const result = await request<Page<MediaItem> | Page<Section>>("call", { id, method: state.method, args: { ...state.args, cursor: state.cursor, limit: 20 } });
+-        if (epoch !== generation.current) return [];
+-        if (state.cursor) state.seen.add(state.cursor);
+-        state.done = !result.next || state.seen.has(result.next);
+-        state.cursor = result.next || undefined;
+-        pages.current.set(id, state);
+-        setErrors(old => { const next = { ...old }; delete next[id]; return next; });
+-        const items = state.method === "home.getSections" ? (result as Page<Section>).items.flatMap(s => s.items) : (result as Page<MediaItem>).items;
+-        const added = shuffle(items).filter(item => {
+-          const key = JSON.stringify([id, item.id]);
+-          if (ids.current.has(key)) return false;
+-          ids.current.add(key); return true;
+-        }).map(item => ({ plugin, item }));
+-        if (added.length) {
+-          setQueue(old => [...old, ...added]);
+-          if (advance && !appended) setIndex(queue.length);
+-          appended = true;
++        state = { method, args, done: false, seen: new Set() };
++      }
++      if (epoch !== generation.current) return;
++      const result = await request<Page<MediaItem> | Page<Section>>("call", { id, method: state.method, args: { ...state.args, cursor: state.cursor, limit: 20 } });
++      if (epoch !== generation.current) return;
++      if (state.cursor) state.seen.add(state.cursor);
++      state.done = !result.next || state.seen.has(result.next);
++      state.cursor = result.next || undefined;
++      pages.current.set(id, state);
++      setErrors(old => { const next = { ...old }; delete next[id]; return next; });
++      const items = state.method === "home.getSections" ? (result as Page<Section>).items.flatMap(s => s.items) : (result as Page<MediaItem>).items;
++      const added = shuffle(items).filter(item => {
++        const key = JSON.stringify([id, item.id]);
++        if (ids.current.has(key)) return false;
++        ids.current.add(key); return true;
++      }).map(item => ({ plugin, item }));
++      if (added.length) {
++        setQueue(old => [...old, ...added]);
++        if (advance && !appended) setIndex(queue.length);
++        appended = true;
++      }
++    };
++    // A single failure is often load-induced (the source itself is fine a second
++    // later); retrying once keeps the error banner for sources that are really down.
++    const runOne = async (plugin: (typeof ordered)[number]) => {
++      const id = plugin.meta.id;
++      for (let tries = 1; ; tries++) {
++        try { await attempt(plugin); return; }
++        catch (e) {
++          if (tries >= 2 || epoch !== generation.current) {
++            if (epoch === generation.current) setErrors(old => ({ ...old, [id]: `${plugin.meta.name}：${pluginError(e)}` }));
++            return;
++          }
++          await new Promise(resolve => setTimeout(resolve, 250));
+         }
+-      } catch (e) {
+-        if (epoch === generation.current) setErrors(old => ({ ...old, [id]: `${plugin.meta.name}：${pluginError(e)}` }));
+-        return [];
++      }
++    };
++    const workers = Math.min(5, ordered.length);
++    await Promise.all(Array.from({ length: workers }, async () => {
++      while (cursor < ordered.length) {
++        const plugin = ordered[cursor++];
++        await runOne(plugin);
+       }
+     }));
+     if (epoch !== generation.current) return;
+     setMore(chosen.some(p => !pages.current.get(p.meta.id)?.done));
+     loading.current = false; setBusy(false);
+   };
++  useEffect(() => {
++    if (!Object.keys(errors).length) return;
++    setShowErrors(true);
++    const timer = window.setTimeout(() => setShowErrors(false), 15000);
++    return () => window.clearTimeout(timer);
++  }, [errors]);
+   useEffect(() => {
+     generation.current++; request.cancelAll(); pages.current.clear(); ids.current.clear(); loading.current = false;
+     setQueue([]); setIndex(0); setErrors({}); setMore(false); void load();
+@@ -114,7 +144,7 @@ function HomePlayback({ open, manage, settings, active = true }: { open: OpenMed
+   return <div className="legacy-home">
+     {current ? <PluginMediaDetail key={JSON.stringify([current.plugin.meta.id,current.plugin.revision,current.item.id])} active={active} plugin={current.plugin} mediaId={current.item.id} entryEpisodeId={current.item.entryEpisodeId} entryItem={current.item} manage={manage} onSwitch={(pluginId,mediaId,start)=>app.push({kind:"media",pluginId,mediaId,start})} presentation={{mode:"preview",title:current.item.title,queueIndex:index,total:queue.length,onNext:index+1<queue.length||more?next:undefined,onPrevious:index?previous:undefined,nextPreview:after?{title:after.item.title,poster:afterPoster}:undefined,previousPreview:before?{title:before.item.title,poster:beforePoster}:undefined}}/>
+       : <div className="absolute inset-0 bg-black flex flex-col items-center justify-center gap-4 text-white/60 text-xs"><Logo size={42}/><p>{busy?"正在加载…":available.length?"暂无可播放内容":"添加片源后开始观看"}</p>{!busy&&<button className="rounded-full px-5 py-2 bg-white/10" onClick={available.length?settings:manage}>{available.length?"选择片源":"添加片源"}</button>}</div>}
+-    {!!Object.keys(errors).length&&<details className="hpp-home-errors"><summary>{Object.keys(errors).length} 个片源暂不可用</summary>{Object.values(errors).map(e=><Notice key={e} error={e}/>)}<button onClick={()=>void load()}>重试片源</button></details>}
++    {showErrors&&!!Object.keys(errors).length&&<details className="hpp-home-errors"><summary>{Object.keys(errors).length} 个片源暂不可用</summary>{Object.values(errors).map(e=><Notice key={e} error={e}/>)}<button onClick={()=>void load()}>重试片源</button></details>}
+   </div>;
+ }
+ 
+diff --git a/src/plugins/categoryCache.ts b/src/plugins/categoryCache.ts
+new file mode 100644
+index 0000000..b19029f
+--- /dev/null
++++ b/src/plugins/categoryCache.ts
+@@ -0,0 +1,11 @@
++import type { Category } from './protocol';
++
++const categoryTrees = new Map<string, { revision: string; tree: Category[] }>();
++export function getCategoryTree(pluginId: string, revision: string) {
++  const cached = categoryTrees.get(pluginId);
++  return cached?.revision === revision ? cached.tree : undefined;
++}
++export function setCategoryTree(pluginId: string, revision: string, tree: Category[]) {
++  categoryTrees.set(pluginId, { revision, tree });
++}
++export function clearCategoryTreesCache() { categoryTrees.clear(); }
+diff --git a/src/plugins/client.ts b/src/plugins/client.ts
+index 380c685..9457849 100644
+--- a/src/plugins/client.ts
++++ b/src/plugins/client.ts
+@@ -47,7 +47,7 @@ export async function pluginCommand<T>(action: string, params: Record<string, un
+     const result = await invoke<T>("hpp_manage", { action, params });
+     if (["updates.startup", "updates.tick", "updates.install"].includes(action) && (result as { changed?: boolean })?.changed) window.dispatchEvent(new Event("hpp.changed"));
+     if (["updates.check", "updates.policy.set", "updates.install", "updates.dismiss", "subscriptions.save", "subscriptions.remove"].includes(action)) window.dispatchEvent(new Event("hpp.updates.changed"));
+-    if (["import", "enable", "retry", "remove", "restore", "distribution.apply", "settings.set", "endpoint.set", "endpoint.list"].includes(action)) window.dispatchEvent(new Event("hpp.changed"));
++    if (["import", "enable", "retry", "remove", "restore", "distribution.apply", "settings.set", "endpoint.set", "endpoint.list", "cache.clear"].includes(action)) window.dispatchEvent(new Event("hpp.changed"));
+     const isAuth = action === "form.submit" && (params.target as { kind?: string })?.kind === "auth" || action === "call" && params.method === "auth.submit";
+     if (action === 'call' && params.method === 'auth.logout') window.dispatchEvent(new Event('hpp.changed'));
+     if (isAuth && typeof params.id === "string" && (result as { status?: string })?.status === "ok") {
+diff --git a/src/plugins/metadataCache.ts b/src/plugins/metadataCache.ts
+index cf7c3f2..e9935db 100644
+--- a/src/plugins/metadataCache.ts
++++ b/src/plugins/metadataCache.ts
+@@ -1,49 +1,80 @@
+-import { pluginCommand, type InstalledPlugin } from './client';
++import { pluginCommand, type InstalledPlugin } from './client.ts';
+ 
+ // Only provider metadata is cached. Playback URLs and sessions are always resolved live.
+-const TTL = 5 * 60_000, LIMIT = 128;
++const TTL = 5 * 60_000, LIMIT = 128, DISK_KEY = 'hpp.metadataCache.v1', DISK_BYTES = 2 * 1024 * 1024;
+ const methods = new Set(['media.getDetail', 'media.listEpisodes', 'catalog.getCategories', 'catalog.getFilters', 'catalog.list', 'home.getSections', 'home.listSection']);
+ type Entry = { expires: number; value?: unknown; pending?: Promise<unknown>; requestId?: string };
++type DiskEntry = { key: string; expires: number; value: unknown };
+ const entries = new Map<string, Entry>();
+ function key(plugin: InstalledPlugin, method: string, args: Record<string, unknown>) {
+   return JSON.stringify([plugin.meta.id, plugin.revision, plugin.endpoint?.url, method, args]);
+ }
++function load() {
++  try {
++    const raw = JSON.parse(localStorage.getItem(DISK_KEY) || '[]') as unknown;
++    if (!Array.isArray(raw)) return;
++    for (const item of raw) {
++      if (!item || typeof item !== 'object') continue;
++      const entry = item as DiskEntry;
++      if (typeof entry.key !== 'string' || typeof entry.expires !== 'number' || entry.expires <= Date.now() || !('value' in entry)) continue;
++      entries.set(entry.key, { value: entry.value, expires: entry.expires });
++      if (entries.size >= LIMIT) break;
++    }
++  } catch { /* A broken or unavailable cache never blocks browsing. */ }
++}
++function persist() {
++  try {
++    const disk: DiskEntry[] = [];
++    let bytes = 2;
++    for (const [id, entry] of entries) {
++      if (entry.pending || entry.value === undefined) continue;
++      const item = { key: id, expires: entry.expires, value: entry.value };
++      bytes += JSON.stringify(item).length + 1;
++      if (bytes > DISK_BYTES) continue;
++      disk.push(item);
++      if (disk.length >= LIMIT) break;
++    }
++    localStorage.setItem(DISK_KEY, JSON.stringify(disk));
++  } catch { /* Storage quota/private-mode failures leave the RAM cache usable. */ }
++}
+ function trim() {
+   while (entries.size > LIMIT) {
+-    const id = entries.keys().next().value!, entry = entries.get(id)!;
+-    if (entry.requestId) void pluginCommand('cancel', { requestId: entry.requestId }).catch(() => {});
+-    entries.delete(id);
++    const completed = [...entries].find(([, entry]) => !entry.pending);
++    if (!completed) break; // Never cancel a shared request merely because the cache is busy.
++    entries.delete(completed[0]);
+   }
+ }
++load();
+ export function clearMetadataCache() {
+   for (const entry of entries.values()) if (entry.requestId) void pluginCommand('cancel', { requestId: entry.requestId }).catch(() => {});
+   entries.clear();
++  try { localStorage.removeItem(DISK_KEY); } catch { /* Best effort. */ }
+ }
+ export function peekMetadata<T>(plugin: InstalledPlugin, method: string, args: Record<string, unknown>): T | undefined {
+   const id = key(plugin, method, args), entry = entries.get(id);
+-  if (!entry || entry.expires <= Date.now()) { entries.delete(id); return undefined; }
++  if (!entry || entry.expires <= Date.now()) { entries.delete(id); persist(); return undefined; }
+   entries.delete(id); entries.set(id, entry);
+   return entry.value as T | undefined;
+ }
+ export function storeMetadata(plugin: InstalledPlugin, method: string, args: Record<string, unknown>, value: unknown) {
+   const id = key(plugin, method, args);
+-  entries.delete(id); entries.set(id, { value, expires: Date.now() + TTL }); trim();
++  entries.delete(id); entries.set(id, { value, expires: Date.now() + TTL }); trim(); persist();
+ }
+ export async function readMetadata<T>(plugin: InstalledPlugin, method: string, args: Record<string, unknown>, refresh = false, notifyAuth = true): Promise<T> {
+   if (!methods.has(method)) throw new Error('This method cannot be cached: ' + method);
+-  const id = key(plugin, method, args);
++  const id = key(plugin, method, args), existing = entries.get(id);
++  const pending = existing?.pending;
++  if (pending) return pending as Promise<T>;
+   if (!refresh) {
+     const value = peekMetadata<T>(plugin, method, args);
+     if (value !== undefined) return value;
+-    const pending = entries.get(id)?.pending;
+-    if (pending) return pending as Promise<T>;
+   }
+   const entry: Entry = { expires: Date.now() + TTL, requestId: crypto.randomUUID() };
+   // A shared read survives route changes; its result may only update a live consumer.
+   entry.pending = pluginCommand<T>('call', { id: plugin.meta.id, method, args, requestId: entry.requestId }, { notifyAuth }).then(value => {
+-    if (entries.get(id) === entry) { entry.value = value; entry.expires = Date.now() + TTL; delete entry.pending; delete entry.requestId; }
++    if (entries.get(id) === entry) { entry.value = value; entry.expires = Date.now() + TTL; delete entry.pending; delete entry.requestId; trim(); persist(); }
+     return value;
+-  }, error => { if (entries.get(id) === entry) entries.delete(id); throw error; });
++  }, error => { if (entries.get(id) === entry) { entries.delete(id); persist(); } throw error; });
+   entries.set(id, entry); trim();
+   return entry.pending as Promise<T>;
+ }
+diff --git a/src/plugins/plugins.css b/src/plugins/plugins.css
+index 9cb32dd..c33476b 100644
+--- a/src/plugins/plugins.css
++++ b/src/plugins/plugins.css
+@@ -1,6 +1,6 @@
+ .hpp-page{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--p-bg);color:var(--p-on);font-size:13px}
+ .hpp-playback-options{display:grid;gap:10px;margin:15px 0}.hpp-playback-options>div{display:flex;gap:15px;flex-wrap:wrap}.hpp-playback-options label{display:flex;align-items:center;gap:8px;color:var(--p-on)}.hpp-playback-options select{max-width:280px}
+-.hpp-header-tools,.hpp-source-tabs,.hpp-scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hpp-header-tools{margin-left:auto}.hpp-source-tabs,.hpp-scope{margin:18px 0}.hpp-scope label{display:flex;gap:7px;align-items:center}.hpp-page select{padding:7px;border:1px solid #8883;border-radius:8px;background:var(--p-s2);color:inherit}.hpp-arrange,.hpp-account,.hpp-settings-list{padding:22px;border:1px solid #8882;border-radius:14px;margin:20px 0}.hpp-arrange>div{display:flex;gap:10px;margin:10px 0}.hpp-arrange>div>span{flex:1}.hpp-filters{display:grid;gap:12px;margin:20px 0}.hpp-filters fieldset{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hpp-filters legend{float:left;margin-right:12px;opacity:.6}.hpp-filters label{display:flex;gap:5px;align-items:center}.hpp-skeleton{height:180px;border-radius:16px;background:linear-gradient(110deg,#8881,#8882,#8881);animation:pulse 2s infinite}.hpp-home-source{margin-bottom:26px}.hpp-section h2 small{margin-left:10px;font-size:11px;opacity:.5}.hpp-layout-row .hpp-cards,.hpp-layout-banner .hpp-cards{display:flex;overflow:auto}.hpp-layout-row .hpp-media-card{min-width:155px;max-width:180px}.hpp-layout-banner .hpp-media-card{min-width:75%;max-width:80%}.hpp-landscape .hpp-poster{aspect-ratio:16/9}.hpp-layout-list .hpp-cards{display:flex;flex-direction:column}.hpp-layout-list .hpp-media-card{display:grid;grid-template-columns:100px 1fr;gap:16px;text-align:left}.hpp-layout-list .hpp-poster{grid-row:span 2}.hpp-merged{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.hpp-merged button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:120px;border:1px solid #8882}.hpp-merged span{color:var(--p-primary);font-size:11px}.hpp-source-choice{display:flex;flex-direction:column;gap:12px}.hpp-local-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.hpp-local-entry{padding:20px;border:1px solid #8882;border-radius:14px}.hpp-local-entry p{margin:10px 0}.hpp-local-entry button{margin-right:6px}.hpp-settings-list{display:grid;gap:22px;max-width:720px}.hpp-settings-list label{display:flex;align-items:center;justify-content:space-between}.hpp-global-auth{position:absolute;bottom:25px;left:25px;right:25px;z-index:65;background:var(--p-s3);padding:18px;border-radius:12px;display:flex;gap:12px;align-items:center}.hpp-global-auth span{flex:1}.hpp-global-auth button{cursor:pointer;padding:7px;border-radius:7px;background:var(--p-s2)}.hpp-mobile-nav{display:flex;justify-content:space-around;padding:14px;background:var(--p-s2)}
++.hpp-header-tools,.hpp-source-tabs,.hpp-scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.hpp-header-tools{margin-left:auto}.hpp-source-tabs,.hpp-scope{margin:18px 0}.hpp-scope label{display:flex;gap:7px;align-items:center}.hpp-page select{padding:7px;border:1px solid #8883;border-radius:8px;background:var(--p-s2);color:inherit}.hpp-arrange,.hpp-account,.hpp-settings-list{padding:22px;border:1px solid #8882;border-radius:14px;margin:20px 0}.hpp-arrange>div{display:flex;gap:10px;margin:10px 0}.hpp-arrange>div>span{flex:1}.hpp-filters{display:grid;gap:12px;margin:20px 0}.hpp-filters fieldset{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.hpp-filters legend{float:left;margin-right:12px;opacity:.6}.hpp-filters label{display:flex;gap:5px;align-items:center}.hpp-skeleton{height:180px;border-radius:16px;background:linear-gradient(110deg,#8881,#8882,#8881);animation:pulse 2s infinite}.hpp-home-source{margin-bottom:26px}.hpp-section h2 small{margin-left:10px;font-size:11px;opacity:.5}.hpp-layout-row .hpp-cards,.hpp-layout-banner .hpp-cards{display:flex;overflow:auto}.hpp-layout-row .hpp-media-card{min-width:155px;max-width:180px}.hpp-home-source .hpp-layout-row .hpp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;overflow:visible}.hpp-home-source .hpp-layout-row .hpp-media-card{min-width:0;max-width:none;width:100%}.hpp-layout-banner .hpp-media-card{min-width:75%;max-width:80%}.hpp-landscape .hpp-poster{aspect-ratio:16/9}.hpp-layout-list .hpp-cards{display:flex;flex-direction:column}.hpp-layout-list .hpp-media-card{display:grid;grid-template-columns:100px 1fr;gap:16px;text-align:left}.hpp-layout-list .hpp-poster{grid-row:span 2}.hpp-merged{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}.hpp-merged button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:120px;border:1px solid #8882}.hpp-merged span{color:var(--p-primary);font-size:11px}.hpp-source-choice{display:flex;flex-direction:column;gap:12px}.hpp-local-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}.hpp-local-entry{padding:20px;border:1px solid #8882;border-radius:14px}.hpp-local-entry p{margin:10px 0}.hpp-local-entry button{margin-right:6px}.hpp-settings-list{display:grid;gap:22px;max-width:720px}.hpp-settings-list label{display:flex;align-items:center;justify-content:space-between}.hpp-global-auth{position:absolute;bottom:25px;left:25px;right:25px;z-index:65;background:var(--p-s3);padding:18px;border-radius:12px;display:flex;gap:12px;align-items:center}.hpp-global-auth span{flex:1}.hpp-global-auth button{cursor:pointer;padding:7px;border-radius:7px;background:var(--p-s2)}.hpp-mobile-nav{display:flex;justify-content:space-around;padding:14px;background:var(--p-s2)}
+ .hpp-page button,.hpp-page input,.hpp-page select,.hpp-page textarea{font:inherit}
+ .hpp-page button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 13px;border-radius:9px;background:var(--p-s2);cursor:pointer;transition:background .15s}
+ .hpp-page button:hover{background:var(--p-s3)}
+diff --git a/src/plugins/protocol.ts b/src/plugins/protocol.ts
+index 4f402f8..0bbd6cd 100644
+--- a/src/plugins/protocol.ts
++++ b/src/plugins/protocol.ts
+@@ -42,6 +42,7 @@ export interface Page<T> { items: T[]; next?: string | null; total?: number }
+ interface StreamBase {
+   url: string; codec?: Codec; label?: string; height?: number; bitrate?: number; serverId?: string; live?: boolean;
+   headers?: Record<string, string>; transforms?: Partial<Record<"playlist" | "segment" | "key", ResourceTransform>>;
++  decryption?: { scheme: "cenc"; key: string };
+ }
+ export type Stream = StreamBase & (
+   | { kind?: "media"; format: MediaFormat }
+diff --git a/src/plugins/requestLane.ts b/src/plugins/requestLane.ts
+new file mode 100644
+index 0000000..7e3f4a4
+--- /dev/null
++++ b/src/plugins/requestLane.ts
+@@ -0,0 +1,23 @@
++type Lane = { active: number; queue: Array<() => void> };
++const lanes = new Map<string, Lane>();
++
++/** FIFO per provider/revision lane; a zero limit leaves requests unrestricted. */
++export function acquire(key: string, limit: number): Promise<() => void> {
++  if (limit <= 0) return Promise.resolve(() => {});
++  let lane = lanes.get(key);
++  if (!lane) { lane = { active: 0, queue: [] }; lanes.set(key, lane); }
++  const current = lane;
++  return new Promise(resolve => {
++    const start = () => {
++      current.active++;
++      resolve(() => {
++        current.active--;
++        const next = current.queue.shift();
++        if (next) next();
++        else if (current.active === 0) lanes.delete(key);
++      });
++    };
++    if (current.active < limit && current.queue.length === 0) start();
++    else current.queue.push(start);
++  });
++}
+diff --git a/src/plugins/shell.css b/src/plugins/shell.css
+index 516021a..5f9303a 100644
+--- a/src/plugins/shell.css
++++ b/src/plugins/shell.css
+@@ -142,7 +142,7 @@
+ .hpp-home-navigation button:hover{background:#ffffff25}
+ .hpp-home-navigation button:disabled{opacity:.25}
+ .hpp-home-hint{position:absolute;bottom:86px;right:24px;z-index:2;font-size:10px;color:#fff5;pointer-events:none}
+-.hpp-home-errors{position:absolute;top:72px;left:24px;z-index:7;max-width:min(420px,calc(100% - 48px));background:#242426ed;border:1px solid #fff1;border-radius:8px;padding:10px;font-size:11px}
++.hpp-home-errors{position:absolute;top:72px;left:24px;z-index:7;max-width:min(420px,calc(100% - 48px));background:#242426cc;border:1px solid #fff1;border-radius:8px;padding:8px 10px;font-size:10px;opacity:.85}
+ .hpp-home-errors summary{cursor:pointer;color:#ddd}
+ .is-immersive .hpp-feed-meta{position:absolute;top:72px;right:18px;bottom:90px;width:min(360px,calc(100% - 36px));z-index:8;overflow:auto;padding:22px;background:var(--p-bg);color:var(--p-on);border:1px solid #8883;border-radius:12px;box-shadow:0 15px 50px #0008;touch-action:pan-y}
+ .is-immersive .hpp-panel-close{float:right;padding:6px;background:transparent}
+diff --git a/src/plugins/usePagedPlugin.tsx b/src/plugins/usePagedPlugin.tsx
+index 270d637..1af1518 100644
+--- a/src/plugins/usePagedPlugin.tsx
++++ b/src/plugins/usePagedPlugin.tsx
+@@ -3,19 +3,25 @@ import type { Page } from "./protocol";
+ import { pluginError, type InstalledPlugin } from "./client";
+ import { usePluginRequests } from "./usePluginRequests";
+ 
++import { acquire } from "./requestLane";
++
+ /** Append by opaque ID; consumed cursors belong to one query, including under StrictMode. */
+-export function usePagedPlugin<T extends { id: string }>({ plugin, method, args = {}, limit = 40, enabled = true }: {
+-  plugin: InstalledPlugin; method: string; args?: Record<string, unknown>; limit?: number; enabled?: boolean;
++export function usePagedPlugin<T extends { id: string }>({ plugin, method, args = {}, limit = 40, enabled = true, concurrency = 0 }: {
++  plugin: InstalledPlugin; method: string; args?: Record<string, unknown>; limit?: number; enabled?: boolean; concurrency?: number;
+ }) {
+   const request = usePluginRequests(), epoch = useRef(0), lock = useRef(false), consumed = useRef(new Set<string>());
+   const current = useRef<Page<T> | null>(null), failed = useRef<string | undefined>(undefined);
+   const [page, setPage] = useState<Page<T> | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(""), [warning, setWarning] = useState("");
+-  const key = JSON.stringify([plugin.meta.id, plugin.revision, method, args, limit, enabled]);
++  const key = JSON.stringify([plugin.meta.id, plugin.revision, method, args, limit, enabled, concurrency]);
++  const lane = JSON.stringify([plugin.meta.id, plugin.revision, concurrency]);
+   const load = async (cursor?: string, refresh = false) => {
+     if (!enabled || lock.current || cursor !== undefined && consumed.current.has(cursor)) return;
+     lock.current = true; const n = epoch.current;
+     failed.current = cursor; setBusy(true); setError(""); setWarning("");
++    let release = () => {};
+     try {
++      release = await acquire(lane, concurrency);
++      if (n !== epoch.current) return;
+       const result = ['catalog.list', 'home.getSections', 'home.listSection'].includes(method)
+         ? await request.read<Page<T>>(plugin, method, { ...args, cursor, limit }, refresh)
+         : await request<Page<T>>("call", { id: plugin.meta.id, method, args: { ...args, cursor, limit } });
+@@ -27,7 +33,7 @@ export function usePagedPlugin<T extends { id: string }>({ plugin, method, args
+       if (repeated) setWarning("来源返回了重复分页游标，已停止继续加载。");
+       current.current = { ...result, items, next: repeated ? null : result.next }; setPage(current.current);
+     } catch (e) { if (n === epoch.current && (e as { code?: string }).code !== "CANCELLED") setError(pluginError(e)); }
+-    finally { if (n === epoch.current) { lock.current = false; setBusy(false); } }
++    finally { release(); if (n === epoch.current) { lock.current = false; setBusy(false); } }
+   };
+   useEffect(() => {
+     epoch.current++; lock.current = false; consumed.current.clear(); current.current = null;
+diff --git a/tests/metadataCache.test.ts b/tests/metadataCache.test.ts
+new file mode 100644
+index 0000000..997c0f3
+--- /dev/null
++++ b/tests/metadataCache.test.ts
+@@ -0,0 +1,37 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { mock } from 'node:test';
++
++class MemoryStorage {
++  values = new Map<string, string>();
++  getItem(key: string) { return this.values.get(key) ?? null; }
++  setItem(key: string, value: string) { this.values.set(key, value); }
++  removeItem(key: string) { this.values.delete(key); }
++}
++const storage = new MemoryStorage();
++Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
++let calls = 0;
++const plugin = { meta: { id: 'probe.cache' }, revision: '1', endpoint: { id: 'e', url: 'https://example.invalid' } } as never;
++mock.module(new URL('../src/plugins/client.ts', import.meta.url).href, {
++  namedExports: {
++    pluginCommand: async (_action: string, args: { method?: string }) => {
++      if (args.method === 'media.getDetail') { calls++; return { title: 'cached detail' }; }
++      return undefined;
++    },
++  },
++});
++test('metadata 写入内部存储，重新载入模块后无需上游调用', async () => {
++  const load = (url: URL) => import(url.href);
++  const first = await load(new URL('../src/plugins/metadataCache.ts?generation=1', import.meta.url));
++  await first.readMetadata(plugin, 'media.getDetail', { id: '1' });
++  assert.equal(calls, 1);
++  assert.ok(storage.getItem('hpp.metadataCache.v1')?.includes('cached detail'));
++  const second = await load(new URL('../src/plugins/metadataCache.ts?generation=2', import.meta.url));
++  const value = await second.readMetadata(plugin, 'media.getDetail', { id: '1' });
++  assert.deepEqual(value, { title: 'cached detail' });
++  assert.equal(calls, 1);
++  second.clearMetadataCache();
++  assert.equal(storage.getItem('hpp.metadataCache.v1'), null);
++  await second.readMetadata(plugin, 'media.getDetail', { id: '1' });
++  assert.equal(calls, 2);
++});
+diff --git a/tests/requestLane.test.ts b/tests/requestLane.test.ts
+new file mode 100644
+index 0000000..d902670
+--- /dev/null
++++ b/tests/requestLane.test.ts
+@@ -0,0 +1,38 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { acquire } from '../src/plugins/requestLane.ts';
++
++const turn = () => new Promise<void>(resolve => setImmediate(resolve));
++
++test('分类预览并发上限为 3，其余请求按 FIFO 等待', async () => {
++  const order: number[] = []; let active = 0, peak = 0;
++  const releases = await Promise.all(Array.from({ length: 10 }, async (_, i) => {
++    const release = await acquire('beabox@1', 3);
++    order.push(i); active++; peak = Math.max(peak, active);
++    await turn(); active--; release();
++  }));
++  assert.equal(releases.length, 10);
++  assert.equal(peak, 3);
++  assert.deepEqual(order, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
++});
++
++test('不同插件互不阻塞，零限制不排队', async () => {
++  const a = await acquire('a@1', 1), b = await acquire('b@1', 1);
++  let active = 0, peak = 0;
++  await Promise.all(Array.from({ length: 8 }, async () => {
++    const release = await acquire('unlimited@1', 0);
++    active++; peak = Math.max(peak, active);
++    await turn(); active--; release();
++  }));
++  assert.equal(peak, 8); a(); b();
++});
++
++test('释放后下一位立即接手，最后一个释放会清理 lane', async () => {
++  const first = await acquire('cleanup@1', 1);
++  let started = false;
++  const waiting = acquire('cleanup@1', 1).then(release => { started = true; return release; });
++  await turn(); assert.equal(started, false);
++  first(); const second = await waiting;
++  assert.equal(started, true); second();
++  const third = await acquire('cleanup@1', 1); third();
++});

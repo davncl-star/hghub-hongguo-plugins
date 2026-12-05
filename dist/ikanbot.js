@@ -124,7 +124,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
-  version: '0.6.8',
+  version: '0.6.9',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',

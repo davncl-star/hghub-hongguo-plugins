@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.cg51',
   name: '51吃瓜',
-  version: '0.6.8',
+  version: '0.6.9',
   protocol: 1,
   kind: 'source',
   description: '51吃瓜圖文短片來源（測試站源）',

@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.8',
+  version: '0.6.9',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHost, context, PluginError } from './helpers.mjs';
 
 const MODS = Object.fromEntries(await Promise.all([
-  '4kav', 'hanime', 'jdys', 'pornhub',
+  '4kav', 'hanime', 'jdys', 'pornhub', 'avtoday',
 ].map(async (id) => [id, await import('../src/coder98/' + id + '.js')])));
 
 // 極簡 DOM stub：只實作插件實際用到的 select/first/attr/text。
@@ -30,6 +30,60 @@ function setup(id, handler, options = {}) {
   return { ...created, plugin };
 }
 const ctx = () => context();
+
+
+test('avtoday：语言占位路径归一化，列表与首页不请求 404 根路径', async () => {
+  const a = el({ href: '/*/video/DLDSS-592.html' }, 'DLDSS-592');
+  const card = el({}, '', {
+    '.video-title a': [a],
+    '.preview-video': [el({ style: "background-image:url('https://avtoday.io/pic/DLDSS-592.jpg')" })],
+    '.video-tag': [el({}, 'HD')],
+  });
+  const page = doc({ '.thumbnail': [card] });
+  const s = setup('avtoday', (req) => ({ data: req.url.endsWith('/catalog') ? 'catalog' : 'page', status: 200 }),
+    { parse: () => page, endpointUrl: 'https://avtoday.io' });
+  const home = await s.plugin.home.getSections({}, ctx());
+  assert.equal(s.requests[0].url, 'https://avtoday.io/catalog');
+  assert.equal(home.items[0].items[0].id, '/video/DLDSS-592.html');
+  const listed = await s.plugin.catalog.list({ categoryId: 'https://avtoday.io/catalog' }, ctx());
+  assert.equal(listed.items[0].id, '/video/DLDSS-592.html');
+  assert.equal(listed.items[0].cover, 'https://avtoday.io/pic/DLDSS-592.jpg');
+});
+
+test('avtoday：空 HLS 时回退签名 MP4，并修正 .html 作品编号', async () => {
+  const html = "var m3u8_url = ''; var video_link = 'https://video.example/DLDSS-592.mp4?exp=1&sig=x';";
+  const s = setup('avtoday', (req) => ({ data: html, status: 200 }), { endpointUrl: 'https://avtoday.io' });
+  const result = await s.plugin.media.resolvePlayback({ episodeId: '/video/DLDSS-592.html' }, ctx());
+  assert.equal(s.requests[0].url, 'https://avtoday.io/player?s=DLDSS-592');
+  assert.equal(s.requests[0].headers.Referer, 'https://avtoday.io/video/DLDSS-592.html');
+  assert.deepEqual(result.streams, [{
+    url: 'https://video.example/DLDSS-592.mp4?exp=1&sig=x',
+    kind: 'media',
+    format: 'progressive',
+    headers: { 'User-Agent': MODS.avtoday.meta.defaultHeaders['User-Agent'], Referer: 'https://avtoday.io/player?s=DLDSS-592' },
+  }]);
+});
+
+test('avtoday：video_link 优先于 HLS，双引号变量也能解析', async () => {
+  const html = 'var m3u8_url = "https://cdn.example/master.m3u8"; var video_link = "https://cdn.example/a.mp4";';
+  const s = setup('avtoday', () => ({ data: html, status: 200 }), { endpointUrl: 'https://avtoday.io' });
+  const result = await s.plugin.media.resolvePlayback({ episodeId: 'https://avtoday.io/video/DLDSS-592.html' }, ctx());
+  assert.equal(result.streams[0].format, 'progressive');
+  assert.equal(result.streams[0].url, 'https://cdn.example/a.mp4');
+});
+
+test('avtoday：legacy HLS-only 播放仍回传 hls', async () => {
+  const html = "var m3u8_url = 'https://cdn.example/master.m3u8'; var video_link = '';";
+  const s = setup('avtoday', () => ({ data: html, status: 200 }), { endpointUrl: 'https://avtoday.io' });
+  const result = await s.plugin.media.resolvePlayback({ episodeId: '/cht/video/DLDSS-592.html' }, ctx());
+  assert.equal(result.streams[0].format, 'hls');
+  assert.equal(result.streams[0].url, 'https://cdn.example/master.m3u8');
+});
+
+test('avtoday：两种播放地址都为空时明确报上游变更', async () => {
+  const s = setup('avtoday', () => ({ data: "var m3u8_url = ''; var video_link = '';", status: 200 }), { endpointUrl: 'https://avtoday.io' });
+  await assert.rejects(s.plugin.media.resolvePlayback({ episodeId: '/video/DLDSS-592.html' }, ctx()), (e) => e.code === 'UPSTREAM_CHANGED');
+});
 
 test('4kav：meta Referer 指向有效域名，新舊域名都能 matchUrl', () => {
   assert.equal(MODS['4kav'].meta.defaultHeaders.Referer, 'https://4k-av.com/');

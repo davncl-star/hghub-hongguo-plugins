@@ -125,7 +125,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.huangju',
   name: '劇果',
-  version: '0.6.8',
+  version: '0.6.9',
   protocol: 1,
   kind: 'source',
   description: '劇果短劇（huangju.net），使用上游匿名訪客授權與 CloudFront 簽章媒体憑證',

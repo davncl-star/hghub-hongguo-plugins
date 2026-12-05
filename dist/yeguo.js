@@ -125,7 +125,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.yeguo',
   name: '野果',
-  version: '0.6.8',
+  version: '0.6.9',
   protocol: 1,
   kind: 'source',
   description: '野果短劇：分類、劇集與播放來源',

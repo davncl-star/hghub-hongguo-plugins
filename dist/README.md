@@ -1,12 +1,13 @@
 # HGhub 真果鑑插件集
 
-42 條站源（v0.6.8）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+42 條站源（v0.6.9）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
 - 已套用 `host-patch/hghub-cenc.patch`、`host-patch/hghub-cancel-fault.patch` 與 `host-patch/hghub-image-singleflight.patch` 的 HGhub；三者分別處理 CENC／WebView／首頁排版、取消請求誤熔斷，以及圖片重複下載與在飛下載被取消。
 - 宿主須宣告 `cenc` feature；未套用 host patch 時，紅果外掛會保持停用。
 - 青空登入須宿主支援 `webview` 與 `localStorageKey` 完成條件。
+- 分類首頁每類 5 項、每源 3 併發與跨重啟緩存／缓存清理需 HGhub 0.0.13；AVToday 播放修正只依 HPP 1.0。
 
 ## HGhub 宿主修改
 
@@ -17,6 +18,7 @@
 - **排版**：`docs/plugin-protocol/05-content-model.md` §3.1 與 `src/plugins/plugins.css`（推薦分區每行最多 2 張卡片）。
 - **取消請求不再算故障**：`host-patch/hghub-cancel-fault.patch`（單檔 `src-tauri/crates/hpp/src/runtime.rs`，+18 / -1）。前端切換片源／分頁會批量取消在飛請求，宿主把「取消造成的中斷」誤計為插件故障，連續 3 次就熔斷成「运行时连续故障，已停止」。修補後取消不計數，真實例外照舊熔斷。根因與 A/B 證據見 `FIXES-host-cancel-fault.md`。
 - **圖片 singleflight**：`host-patch/hghub-image-singleflight.patch`。同 key 封面只下載／transform 一次，共享下載脫離卡片 session，切源不取消落盤；等待端用 Tokio `watch` channel。根因與實測見 `FIXES-v068.md`。
+- **0.0.13 瀏覽與緩存**：`host-patch/hghub-v0013-complete.patch` 是相對 0.0.6 的完整工作樹 diff，已包含上述三個 patch，切勿重複套用。內容包含分類每類 5 項、每源 3 併發 FIFO、跨重啟 HTTP／metadata 緩存、設置緩存清理與 AVToday 配套 host 修正。
 
 ## 安裝
 

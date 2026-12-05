@@ -126,7 +126,7 @@ export const meta = {
   id: 'zhenguojian.huaguo',
   title: '花果',
   name: '花果',
-  version: '0.6.8',
+  version: '0.6.9',
   protocol: 1,
   kind: 'source',
   description: '花果：短劇 maccms 網頁站源',

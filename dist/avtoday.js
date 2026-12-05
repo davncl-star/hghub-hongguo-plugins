@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.avtoday',
   name: 'avtoday',
-  version: '0.6.8',
+  version: '0.6.9',
   protocol: 1,
   description: 'avtoday：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -172,9 +172,16 @@ export default function (hg) {
 
   function absUrl(href) {
     if (!href) return '';
-    if (/^https?:\/\//i.test(href)) return href;
-    if (href.startsWith('//')) return 'https:' + href;
+    if (/^https?:\/\//i.test(href)) {
+      try {
+        const u = new URL(href);
+        u.pathname = u.pathname.replace(/^\/\*\//, '/');
+        return u.toString();
+      } catch (_) { return href; }
+    }
+    if (href.startsWith('//')) return absUrl('https:' + href);
     const o = origin();
+    if (href.startsWith('/*/')) href = '/' + href.slice(3);
     return href.startsWith('/') ? o + href : o + '/' + href;
   }
 
@@ -238,7 +245,7 @@ export default function (hg) {
 
     home: {
       async getSections(params, ctx) {
-        const html = await fetchHtml(origin() + '/', ctx);
+        const html = await fetchHtml(origin() + '/catalog', ctx);
         return { items: [{ id: 'latest', title: '最新', layout: 'grid', items: parseCards(html) }], next: null };
       },
     },
@@ -248,7 +255,7 @@ export default function (hg) {
         return loadTabs(ctx);
       },
       async list(params, ctx) {
-        const cat = (params && params.categoryId) || origin() + '/';
+        const cat = (params && params.categoryId) || origin() + '/catalog';
         const page = pageOf(params && params.cursor);
         let url = absUrl(cat);
         if (page > 1) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page;
@@ -294,18 +301,22 @@ export default function (hg) {
         const episodeId = params && params.episodeId;
         if (!episodeId) fail('INVALID_ARGUMENT', '缺少分集 ID');
         const pageUrl = absUrl(episodeId);
-        const code = (pageUrl.split('/video/')[1] || '').replace(/\/$/, '');
+        const code = (pageUrl.split('/video/')[1] || '').replace(/\/$/, '').replace(/\.html?$/i, '');
         if (!code) fail('INVALID_ARGUMENT', '作品编号无效');
         const playerUrl = origin() + '/player?s=' + encodeURIComponent(code);
         const html = await fetchHtml(playerUrl, ctx, { Referer: pageUrl });
-        const m = html.match(/m3u8_url\s+=\s+'(.+)'/);
-        if (!m) fail('UPSTREAM_CHANGED', '未解析到播放地址');
+        const hlsM = html.match(/(?:var\s+)?m3u8_url\s*=\s*(['"])(.*?)\1/);
+        const mp4M = html.match(/(?:var\s+)?video_link\s*=\s*(['"])(.*?)\1/);
+        const hls = hlsM && hlsM[2].trim();
+        const mp4 = mp4M && mp4M[2].trim();
+        const url = mp4 || hls;
+        if (!url) fail('UPSTREAM_CHANGED', '未解析到播放地址');
         return {
           streams: [{
-            url: m[1],
+            url,
             kind: 'media',
-            format: 'hls',
-            headers: { 'User-Agent': UA, Referer: playerUrl + '/' },
+            format: mp4 ? 'progressive' : 'hls',
+            headers: { 'User-Agent': UA, Referer: playerUrl },
           }],
         };
       },
