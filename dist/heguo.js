@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.heguo',
   name: '河果',
-  version: '0.6.11',
+  version: '0.6.13',
   protocol: 1,
   kind: 'source',
   description: '河果短劇：Next.js 頁面資料目錄、詳情與分集',

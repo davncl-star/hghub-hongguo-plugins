@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.jdys',
   name: '绝对影视',
-  version: '0.6.11',
+  version: '0.6.13',
   protocol: 1,
   description: '绝对影视：分类、搜索、详情与 AES 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',

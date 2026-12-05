@@ -126,13 +126,13 @@ export const meta = {
   id: 'zhenguojian.piguo',
   title: '皮果',
   name: '皮果',
-  version: '0.6.11',
+  version: '0.6.13',
   protocol: 1,
   kind: 'source',
   description: '皮果：短劇 maccms 網頁站源',
   homepage: 'https://ptt.red/',
   defaultHeaders: { Referer: 'https://ptt.red/' },
-  timeouts: { read: 30, detail: 30, playback: 30 }
+  timeouts: { read: 30, playback: 60 }
 };
 
 const PROFILE = {
@@ -168,68 +168,670 @@ function cancelled(hg, ctx) { if (ctx && ctx.signal && ctx.signal.aborted) plugi
 function truncate(value, limit) { const chars = [...text(value)]; return chars.length > limit ? chars.slice(0, limit).join('') : chars.join(''); }
 function regexExec(pattern, input) { const match = pattern.exec(input); return match ? match.slice(1) : null; }
 function numericID(value) { const raw = text(value); return /^[0-9]{1,64}$/.test(raw) && integer(raw) > 0; }
-const SHA256_K = [
-  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-];
-// PoW 需大量 SHA-256；此純 JS 實作避免每次 host IPC 被插件呼叫中斷。
-function sha256Hex(hg, value) {
-  const bytes = hg.codec.utf8Encode(typeof value === 'string' ? value : String(value));
-  const bitLen = bytes.length * 8;
-  const padded = new Uint8Array((Math.floor((bytes.length + 8) / 64) + 1) * 64);
-  padded.set(bytes);
-  padded[bytes.length] = 0x80;
-  padded[padded.length - 4] = (bitLen / 0x1000000) & 0xff;
-  padded[padded.length - 3] = (bitLen >>> 16) & 0xff;
-  padded[padded.length - 2] = (bitLen >>> 8) & 0xff;
-  padded[padded.length - 1] = bitLen & 0xff;
-  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
-  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
-  const w = new Uint32Array(64);
-  const ror = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
-  for (let offset = 0; offset < padded.length; offset += 64) {
+// CDNLah 挑戰需要大量 SHA-256。以下為完全展開（unrolled）的單輪壓縮實作：
+// 只算第二個 block 並沿用第一個 block 的 midstate，實測（MI 8 / QuickJS）約 0.40ms 一次，
+// 比逐次 host IPC 的 hg.crypto.digest 或泛用 sha256 快一個數量級。
+const HEXC_=0;
+const HEXC=[48,49,50,51,52,53,54,55,56,57,97,98,99,100,101,102];
+const K=[1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+function powMid(seed){
+ const w=new Int32Array(64);
+ for(let i=0;i<16;i++){const o=i*4;w[i]=(seed.charCodeAt(o)<<24)|(seed.charCodeAt(o+1)<<16)|(seed.charCodeAt(o+2)<<8)|seed.charCodeAt(o+3);}
+ for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(((x>>>7)|(x<<25))^((x>>>18)|(x<<14))^(x>>>3))+w[i-7]+(((y>>>17)|(y<<15))^((y>>>19)|(y<<13))^(y>>>10)))|0;}
+ const h=Int32Array.from([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+ let a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+ for(let i=0;i<64;i++){const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));const t1=(hh+S1+((e&f)^((~e)&g))+K[i]+w[i])|0;const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));const t2=(S0+((a&b)^(a&c)^(b&c)))|0;hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}
+ h[0]=(h[0]+a)|0;h[1]=(h[1]+b)|0;h[2]=(h[2]+c)|0;h[3]=(h[3]+d)|0;h[4]=(h[4]+e)|0;h[5]=(h[5]+f)|0;h[6]=(h[6]+g)|0;h[7]=(h[7]+hh)|0;
+ return h;
+}
+
+function powSolve(seed,start,deadline,now,thresh){
+ const W=new Int32Array(64);
+ for(let i=0;i<16;i++){const o=64+i*4;W[i]=(seed.charCodeAt(o)<<24)|(seed.charCodeAt(o+1)<<16)|(seed.charCodeAt(o+2)<<8)|seed.charCodeAt(o+3);}
+ W[6]=((seed.charCodeAt(88)<<24)|(seed.charCodeAt(89)<<16)|0x3030)|0;
+ W[7]=0x30303030;W[11]=0;W[12]=0;W[13]=0;W[14]=0;W[15]=848;
+ const m=powMid(seed);
+ const m0=m[0],m1=m[1],m2=m[2],m3=m[3],m4=m[4],m5=m[5],m6=m[6],m7=m[7];
+ for(let v=start;v<0x7fffffff;v++){
+  if((v&2047)===0&&now()>=deadline) return {nonce:-1,cursor:v};
+  const q0=(v>>>28)&15,q1=(v>>>24)&15,q2=(v>>>20)&15,q3=(v>>>16)&15,q4=(v>>>12)&15,q5=(v>>>8)&15,q6=(v>>>4)&15,q7=v&15;
+  W[8]=((48<<24)|(48<<16)|(HEXC[q0]<<8)|HEXC[q1])|0;
+  W[9]=((HEXC[q2]<<24)|(HEXC[q3]<<16)|(HEXC[q4]<<8)|HEXC[q5])|0;
+  W[10]=((HEXC[q6]<<24)|(HEXC[q7]<<16)|(0x80<<8))|0;
+  let A=m0,B=m1,C=m2,D=m3,E=m4,F=m5,G=m6,H=m7,t1=0,t2=0,S0=0,S1=0,ch=0,mj=0,xs=0,ys=0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+1116352408+W[0])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+1899447441+W[1])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+(-1245643825)+W[2])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+(-373957723)+W[3])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+961987163+W[4])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+1508970993+W[5])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+(-1841331548)+W[6])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+(-1424204075)+W[7])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+(-670586216)+W[8])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+310598401+W[9])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+607225278+W[10])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+1426881987+W[11])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+1925078388+W[12])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+(-2132889090)+W[13])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+(-1680079193)+W[14])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+(-1046744716)+W[15])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  xs=W[1];ys=W[14];
+  W[16]=(W[0]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[9]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+(-459576895)+W[16])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  xs=W[2];ys=W[15];
+  W[17]=(W[1]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[10]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+(-272742522)+W[17])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  xs=W[3];ys=W[16];
+  W[18]=(W[2]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[11]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+264347078+W[18])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  xs=W[4];ys=W[17];
+  W[19]=(W[3]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[12]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+604807628+W[19])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  xs=W[5];ys=W[18];
+  W[20]=(W[4]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[13]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+770255983+W[20])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  xs=W[6];ys=W[19];
+  W[21]=(W[5]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[14]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+1249150122+W[21])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  xs=W[7];ys=W[20];
+  W[22]=(W[6]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[15]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+1555081692+W[22])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  xs=W[8];ys=W[21];
+  W[23]=(W[7]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[16]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+1996064986+W[23])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  xs=W[9];ys=W[22];
+  W[24]=(W[8]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[17]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+(-1740746414)+W[24])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  xs=W[10];ys=W[23];
+  W[25]=(W[9]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[18]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+(-1473132947)+W[25])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  xs=W[11];ys=W[24];
+  W[26]=(W[10]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[19]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+(-1341970488)+W[26])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  xs=W[12];ys=W[25];
+  W[27]=(W[11]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[20]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+(-1084653625)+W[27])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  xs=W[13];ys=W[26];
+  W[28]=(W[12]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[21]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+(-958395405)+W[28])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  xs=W[14];ys=W[27];
+  W[29]=(W[13]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[22]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+(-710438585)+W[29])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  xs=W[15];ys=W[28];
+  W[30]=(W[14]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[23]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+113926993+W[30])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  xs=W[16];ys=W[29];
+  W[31]=(W[15]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[24]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+338241895+W[31])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  xs=W[17];ys=W[30];
+  W[32]=(W[16]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[25]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+666307205+W[32])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  xs=W[18];ys=W[31];
+  W[33]=(W[17]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[26]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+773529912+W[33])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  xs=W[19];ys=W[32];
+  W[34]=(W[18]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[27]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+1294757372+W[34])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  xs=W[20];ys=W[33];
+  W[35]=(W[19]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[28]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+1396182291+W[35])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  xs=W[21];ys=W[34];
+  W[36]=(W[20]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[29]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+1695183700+W[36])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  xs=W[22];ys=W[35];
+  W[37]=(W[21]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[30]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+1986661051+W[37])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  xs=W[23];ys=W[36];
+  W[38]=(W[22]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[31]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+(-2117940946)+W[38])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  xs=W[24];ys=W[37];
+  W[39]=(W[23]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[32]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+(-1838011259)+W[39])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  xs=W[25];ys=W[38];
+  W[40]=(W[24]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[33]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+(-1564481375)+W[40])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  xs=W[26];ys=W[39];
+  W[41]=(W[25]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[34]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+(-1474664885)+W[41])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  xs=W[27];ys=W[40];
+  W[42]=(W[26]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[35]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+(-1035236496)+W[42])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  xs=W[28];ys=W[41];
+  W[43]=(W[27]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[36]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+(-949202525)+W[43])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  xs=W[29];ys=W[42];
+  W[44]=(W[28]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[37]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+(-778901479)+W[44])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  xs=W[30];ys=W[43];
+  W[45]=(W[29]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[38]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+(-694614492)+W[45])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  xs=W[31];ys=W[44];
+  W[46]=(W[30]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[39]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+(-200395387)+W[46])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  xs=W[32];ys=W[45];
+  W[47]=(W[31]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[40]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+275423344+W[47])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  xs=W[33];ys=W[46];
+  W[48]=(W[32]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[41]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+430227734+W[48])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  xs=W[34];ys=W[47];
+  W[49]=(W[33]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[42]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+506948616+W[49])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  xs=W[35];ys=W[48];
+  W[50]=(W[34]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[43]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+659060556+W[50])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  xs=W[36];ys=W[49];
+  W[51]=(W[35]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[44]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+883997877+W[51])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  xs=W[37];ys=W[50];
+  W[52]=(W[36]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[45]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+958139571+W[52])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  xs=W[38];ys=W[51];
+  W[53]=(W[37]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[46]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+1322822218+W[53])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  xs=W[39];ys=W[52];
+  W[54]=(W[38]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[47]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+1537002063+W[54])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  xs=W[40];ys=W[53];
+  W[55]=(W[39]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[48]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+1747873779+W[55])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  xs=W[41];ys=W[54];
+  W[56]=(W[40]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[49]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((E>>>6)|(E<<26))^((E>>>11)|(E<<21))^((E>>>25)|(E<<7)));
+  ch=((E&F)^((~E)&G));
+  t1=(H+S1+ch+1955562222+W[56])|0;
+  S0=(((A>>>2)|(A<<30))^((A>>>13)|(A<<19))^((A>>>22)|(A<<10)));
+  mj=((A&B)^(A&C)^(B&C));
+  t2=(S0+mj)|0;
+  D=(D+t1)|0;H=(t1+t2)|0;
+  xs=W[42];ys=W[55];
+  W[57]=(W[41]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[50]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((D>>>6)|(D<<26))^((D>>>11)|(D<<21))^((D>>>25)|(D<<7)));
+  ch=((D&E)^((~D)&F));
+  t1=(G+S1+ch+2024104815+W[57])|0;
+  S0=(((H>>>2)|(H<<30))^((H>>>13)|(H<<19))^((H>>>22)|(H<<10)));
+  mj=((H&A)^(H&B)^(A&B));
+  t2=(S0+mj)|0;
+  C=(C+t1)|0;G=(t1+t2)|0;
+  xs=W[43];ys=W[56];
+  W[58]=(W[42]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[51]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((C>>>6)|(C<<26))^((C>>>11)|(C<<21))^((C>>>25)|(C<<7)));
+  ch=((C&D)^((~C)&E));
+  t1=(F+S1+ch+(-2067236844)+W[58])|0;
+  S0=(((G>>>2)|(G<<30))^((G>>>13)|(G<<19))^((G>>>22)|(G<<10)));
+  mj=((G&H)^(G&A)^(H&A));
+  t2=(S0+mj)|0;
+  B=(B+t1)|0;F=(t1+t2)|0;
+  xs=W[44];ys=W[57];
+  W[59]=(W[43]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[52]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((B>>>6)|(B<<26))^((B>>>11)|(B<<21))^((B>>>25)|(B<<7)));
+  ch=((B&C)^((~B)&D));
+  t1=(E+S1+ch+(-1933114872)+W[59])|0;
+  S0=(((F>>>2)|(F<<30))^((F>>>13)|(F<<19))^((F>>>22)|(F<<10)));
+  mj=((F&G)^(F&H)^(G&H));
+  t2=(S0+mj)|0;
+  A=(A+t1)|0;E=(t1+t2)|0;
+  xs=W[45];ys=W[58];
+  W[60]=(W[44]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[53]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((A>>>6)|(A<<26))^((A>>>11)|(A<<21))^((A>>>25)|(A<<7)));
+  ch=((A&B)^((~A)&C));
+  t1=(D+S1+ch+(-1866530822)+W[60])|0;
+  S0=(((E>>>2)|(E<<30))^((E>>>13)|(E<<19))^((E>>>22)|(E<<10)));
+  mj=((E&F)^(E&G)^(F&G));
+  t2=(S0+mj)|0;
+  H=(H+t1)|0;D=(t1+t2)|0;
+  xs=W[46];ys=W[59];
+  W[61]=(W[45]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[54]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((H>>>6)|(H<<26))^((H>>>11)|(H<<21))^((H>>>25)|(H<<7)));
+  ch=((H&A)^((~H)&B));
+  t1=(C+S1+ch+(-1538233109)+W[61])|0;
+  S0=(((D>>>2)|(D<<30))^((D>>>13)|(D<<19))^((D>>>22)|(D<<10)));
+  mj=((D&E)^(D&F)^(E&F));
+  t2=(S0+mj)|0;
+  G=(G+t1)|0;C=(t1+t2)|0;
+  xs=W[47];ys=W[60];
+  W[62]=(W[46]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[55]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((G>>>6)|(G<<26))^((G>>>11)|(G<<21))^((G>>>25)|(G<<7)));
+  ch=((G&H)^((~G)&A));
+  t1=(B+S1+ch+(-1090935817)+W[62])|0;
+  S0=(((C>>>2)|(C<<30))^((C>>>13)|(C<<19))^((C>>>22)|(C<<10)));
+  mj=((C&D)^(C&E)^(D&E));
+  t2=(S0+mj)|0;
+  F=(F+t1)|0;B=(t1+t2)|0;
+  xs=W[48];ys=W[61];
+  W[63]=(W[47]+((((xs>>>7)|(xs<<25))^((xs>>>18)|(xs<<14))^(xs>>>3)))+W[56]+((((ys>>>17)|(ys<<15))^((ys>>>19)|(ys<<13))^(ys>>>10))))|0;
+  S1=(((F>>>6)|(F<<26))^((F>>>11)|(F<<21))^((F>>>25)|(F<<7)));
+  ch=((F&G)^((~F)&H));
+  t1=(A+S1+ch+(-965641998)+W[63])|0;
+  S0=(((B>>>2)|(B<<30))^((B>>>13)|(B<<19))^((B>>>22)|(B<<10)));
+  mj=((B&C)^(B&D)^(C&D));
+  t2=(S0+mj)|0;
+  E=(E+t1)|0;A=(t1+t2)|0;
+  if((((m0+A)|0)>>>0)<thresh) return {nonce:v,cursor:v+1};
+ }
+ return {nonce:-1,cursor:0x7fffffff};
+}
+
+// difficulty 代表 SHA-256 十六進位字串的前緣零數；換算成首字（32-bit）門檻。
+function powThreshold(difficulty) { return difficulty >= 8 ? 1 : Math.pow(16, 8 - difficulty); }
+
+// 通用（任意長度）的純 JS SHA-256，用於驗算展開式求解器的結果，以及種子長度不是 90 字元時的退路。
+function sha256HexBytes(src) {
+  const srcLength = src.length;
+  const total = ((srcLength + 9 + 63) >> 6) << 6;
+  const data = new Array(total).fill(0);
+  for (let i = 0; i < srcLength; i++) data[i] = src[i] & 255;
+  data[srcLength] = 0x80;
+  const high = Math.floor((srcLength * 8) / 4294967296);
+  const low = (srcLength * 8) >>> 0;
+  data[total - 8] = (high >>> 24) & 255; data[total - 7] = (high >>> 16) & 255;
+  data[total - 6] = (high >>> 8) & 255; data[total - 5] = high & 255;
+  data[total - 4] = (low >>> 24) & 255; data[total - 3] = (low >>> 16) & 255;
+  data[total - 2] = (low >>> 8) & 255; data[total - 1] = low & 255;
+  const h = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];
+  const w = new Array(64);
+  for (let offset = 0; offset < total; offset += 64) {
     for (let i = 0; i < 16; i++) {
-      const at = offset + i * 4;
-      w[i] = ((padded[at] << 24) | (padded[at + 1] << 16) | (padded[at + 2] << 8) | padded[at + 3]) >>> 0;
+      const j = offset + i * 4;
+      w[i] = ((data[j] << 24) | (data[j + 1] << 16) | (data[j + 2] << 8) | data[j + 3]) | 0;
     }
     for (let i = 16; i < 64; i++) {
-      const x = w[i - 15], y = w[i - 2];
-      const s0 = (ror(x, 7) ^ ror(x, 18) ^ (x >>> 3)) >>> 0;
-      const s1 = (ror(y, 17) ^ ror(y, 19) ^ (y >>> 10)) >>> 0;
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      const x = w[i - 15]; const y = w[i - 2];
+      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
     }
-    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, hh = h7;
+    let a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], k = h[7];
     for (let i = 0; i < 64; i++) {
-      const s1 = (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) >>> 0;
-      const ch = ((e & f) ^ (~e & g)) >>> 0;
-      const t1 = (hh + s1 + ch + SHA256_K[i] + w[i]) >>> 0;
-      const s0 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) >>> 0;
-      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
-      const t2 = (s0 + maj) >>> 0;
-      hh = g; g = f; f = e; e = (d + t1) >>> 0;
-      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      const s1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (k + s1 + ch + K[i] + w[i]) | 0;
+      const s0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (s0 + maj) | 0;
+      k = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
     }
-    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + hh) >>> 0;
+    h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + c) | 0; h[3] = (h[3] + d) | 0;
+    h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + k) | 0;
   }
-  const digest = new Uint8Array(32);
-  const words = [h0, h1, h2, h3, h4, h5, h6, h7];
-  for (let i = 0; i < 8; i++) {
-    const v = words[i];
-    digest[i * 4] = (v >>> 24) & 0xff; digest[i * 4 + 1] = (v >>> 16) & 0xff;
-    digest[i * 4 + 2] = (v >>> 8) & 0xff; digest[i * 4 + 3] = v & 0xff;
+  let out = '';
+  for (let i = 0; i < 8; i++) out += ('00000000' + (h[i] >>> 0).toString(16)).slice(-8);
+  return out;
+}
+
+function hexToBytes(value, width) {
+  const hex = ('0'.repeat(width) + (value >>> 0).toString(16)).slice(-width);
+  const bytes = new Array(hex.length);
+  for (let i = 0; i < hex.length; i++) bytes[i] = hex.charCodeAt(i);
+  return bytes;
+}
+
+function seedBytes(seed) {
+  const bytes = new Array(seed.length);
+  for (let i = 0; i < seed.length; i++) bytes[i] = seed.charCodeAt(i) & 255;
+  return bytes;
+}
+
+// 種子長度不是 90 字元時（上游改版）走通用路徑：慢，但不受 block 佈局假設影響。
+function powSearchGeneric(seed, start, deadline, now, difficulty) {
+  const prefix = seedBytes(seed);
+  const zeros = '0'.repeat(difficulty);
+  for (let v = start; v < 0x7fffffff; v++) {
+    if ((v & 255) === 0 && now() >= deadline) return { nonce: -1, cursor: v };
+    const hex = sha256HexBytes(prefix.concat(hexToBytes(v, 16)));
+    if (hex.slice(0, difficulty) === zeros) return { nonce: v, cursor: v + 1 };
   }
-  return hg.codec.hexEncode(digest);
+  return { nonce: -1, cursor: 0x7fffffff };
+}
+
+// 統一入口：先用 2-block 展開式求解器，再用通用實作驗算；驗不過就退回通用搜尋。
+function powAttempt(seed, start, deadline, now, difficulty) {
+  if (seed.length !== 90) return powSearchGeneric(seed, start, deadline, now, difficulty);
+  const solved = powSolve(seed, start, deadline, now, powThreshold(difficulty));
+  if (solved.nonce < 0) return solved;
+  const hex = sha256HexBytes(seedBytes(seed).concat(hexToBytes(solved.nonce, 16)));
+  if (hex.slice(0, difficulty) === '0'.repeat(difficulty)) return solved;
+  return powSearchGeneric(seed, start, deadline, now, difficulty);
 }
 // 上游 CDNLah 挑戰：先回報通用瀏覽器指紋，再以公開 SHA-256 nonce 工作量證明換取 Cookie。
 // 以下指紋欄位是通用瀏覽器描述，不是任何使用者憑據。
-function cdnlahFingerprint(params) {
+function cdnlahFingerprintPayload(params) {
   const get = key => (params ? params.get(key) || '' : '');
   return {
     ua: UA, platform: 'Win32', language: 'zh-CN', languages: ['zh-CN', 'zh', 'en'],
@@ -242,47 +844,67 @@ function cdnlahFingerprint(params) {
     _n: get('n'), _t: parseInt(get('t'), 10) || 0, _s: get('s')
   };
 }
-async function passCdnlahChallenge(hg, html, ctx, timeoutMs) {
+const CDNLAH_STATE_KEY = 'cdnlah.pow';
+const CDNLAH_STATE_TTL_MS = 15 * 60 * 1000;
+// 挑戰流程照抄上游 fp.js / pow.v1.js，分成兩步：
+//   1. 先回報通用瀏覽器指紋換 __cdnlah_fp，很多情況下這一步就放行了。
+//   2. 仍被擋才做 SHA-256 工作量證明換 _chg_ab（Set-Cookie 帶一年有效期）。
+// difficulty=4 期望 65536 次雜湊，裝置上約 26 秒，超過單次呼叫預算；因此把進度寫進
+// storage 跨呼叫續算（實測舊 seed 45 秒後仍可驗），使用者再點一次即可接續。
+async function cdnlahFingerprint(hg, html, ctx, timeoutMs) {
   try {
-    const configMatch = /id=["']__cdnlah_pow_config["'][^>]*>([^<]*)</i.exec(html);
-    if (!configMatch) return false;
-    const config = JSON.parse(configMatch[1]);
-    const seed = text(config.seed);
-    const difficulty = Math.min(integer(config.difficulty) || 4, 8);
-    if (!seed) return false;
     let fpURL = '';
     for (const match of html.matchAll(/src=["']([^"']+)["']/gi)) {
       if (match[1].indexOf('__cdnlah/fp.js') >= 0) { fpURL = match[1]; break; }
     }
-    const params = fpURL ? new URL(fpURL, SITE + '/').searchParams : null;
-    const fpResponse = await hg.http.fetch({
-      url: SITE + '/__cdnlah/fp', method: 'POST', body: { json: cdnlahFingerprint(params) },
+    if (!fpURL) return false;
+    const params = new URL(fpURL, SITE + '/').searchParams;
+    const response = await hg.http.fetch({
+      url: SITE + '/__cdnlah/fp', method: 'POST', body: { json: cdnlahFingerprintPayload(params) },
       headers: { 'User-Agent': UA, 'Content-Type': 'application/json', Origin: SITE, Referer: SITE + '/' },
-      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
+      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0, credentials: 'include'
     });
-    if (!fpResponse.ok && fpResponse.status !== 204) return false;
-    // difficulty 4 約需 6.5 萬次 SHA-256；必須用同檔純 JS 實作，逐次 host IPC 會拖到逾時。
-    const prefix = '0'.repeat(difficulty);
-    let counter = 0, nonce = '', found = false;
-    while (counter < 2000000) {
-      counter++;
-      nonce = counter.toString(16);
-      while (nonce.length < 16) nonce = '0' + nonce;
-      if (sha256Hex(hg, seed + nonce).slice(0, difficulty) === prefix) { found = true; break; }
-      if (counter % 2048 === 0) await Promise.resolve();
+    return response.status === 204 || response.status === 200 || !!response.ok;
+  } catch { return false; }
+}
+
+async function cdnlahPow(hg, html, ctx, timeoutMs) {
+  try {
+    const configMatch = /id=["']__cdnlah_pow_config["'][^>]*>([^<]*)</i.exec(html);
+    if (!configMatch) return false;
+    const config = JSON.parse(configMatch[1]);
+    let state = null;
+    try { state = await hg.storage.get(CDNLAH_STATE_KEY); } catch { state = null; }
+    const resumable = state && typeof state === 'object' && state.cfg && text(state.seed)
+      && integer(state.counter) > 0 && Date.now() - (integer(state.savedAt) || 0) < CDNLAH_STATE_TTL_MS;
+    const plan = resumable ? state : { cfg: config, seed: text(config.seed), counter: 1 };
+    const seed = text(plan.seed);
+    if (!seed) return false;
+    const difficulty = Math.min(integer(plan.cfg.difficulty) || 4, 6);
+    const budget = Math.max(6000, Math.min(Number(timeoutMs) || 30000, 30000) - 6000);
+    const solved = powAttempt(seed, Math.max(1, integer(plan.counter) || 1), Date.now() + budget, Date.now, difficulty);
+    if (!solved || solved.nonce < 0) {
+      try {
+        await hg.storage.set(CDNLAH_STATE_KEY, {
+          cfg: plan.cfg, seed, counter: solved ? solved.cursor : Math.max(1, integer(plan.counter) || 1), savedAt: Date.now()
+        });
+      } catch { /* 續算紀錄只是加速手段。 */ }
+      return false;
     }
-    if (!found) return false;
+    try { await hg.storage.set(CDNLAH_STATE_KEY, { cfg: plan.cfg, seed, counter: 0, savedAt: Date.now() }); } catch { /* 同上。 */ }
+    const nonce = solved.nonce.toString(16);
     const form = {
-      seed, nonce, redirect: text(config.redirect) || '/', challenge_cookie: text(config.challenge_cookie)
+      seed, nonce: '0'.repeat(Math.max(0, 16 - nonce.length)) + nonce,
+      redirect: text(plan.cfg.redirect) || '/', challenge_cookie: text(plan.cfg.challenge_cookie)
     };
-    form[text(config.metadata_field) || 'challenge_metadata'] = text(config.metadata_token);
+    form[text(plan.cfg.metadata_field) || 'challenge_metadata'] = text(plan.cfg.metadata_token);
     const verify = await hg.http.fetch({
-      url: new URL(text(config.verify_path) || '/__cdnlah/pow/verify', SITE + '/').href,
+      url: new URL(text(plan.cfg.verify_path) || '/__cdnlah/pow/verify', SITE + '/').href,
       method: 'POST', body: { form },
       headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded', Origin: SITE, Referer: SITE + '/' },
-      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
+      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0, credentials: 'include'
     });
-    return verify.ok || verify.status === 302;
+    return verify.ok || verify.status === 302 || verify.status === 303;
   } catch { return false; }
 }
 
@@ -486,11 +1108,18 @@ export default function createPlugin(hg) {
       credentials: 'include'
     });
     let response = await request();
-    const body = text(response.data);
-    if ((response.status === 496 || /__cdnlah_pow_config|Fingerprint Verification Required/i.test(body)) && await passCdnlahChallenge(hg, body, ctx, timeoutMs)) {
-      response = await request();
+    const challenged = () => response.status === 496 || /__cdnlah_pow_config|Fingerprint Verification Required/i.test(text(response.data));
+    if (challenged()) {
+      const blocked = text(response.data);
+      const fingerprinted = await cdnlahFingerprint(hg, blocked, ctx, timeoutMs);
+      if (fingerprinted) response = await request();
+      // 指紋放行是常態；只有仍被擋時才付 PoW 的代價。
+      if (challenged() && await cdnlahPow(hg, text(response.data) || blocked, ctx, timeoutMs)) response = await request();
     }
-    if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', PROFILE.name + '暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
+    if (!response.ok) {
+      const message = challenged() ? PROFILE.name + '需要完成瀏覽器驗證，請再試一次' : PROFILE.name + '暫時不可用';
+      pluginError(hg, 'UPSTREAM_ERROR', message, { retryable: response.status >= 500 || response.status === 496, details: { status: response.status } });
+    }
     return text(response.data);
   }
 

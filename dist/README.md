@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-42 條站源（v0.6.11）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+42 條站源（v0.6.13）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
@@ -75,6 +75,7 @@ npm run test:cenc-host
 - v0.6.9：AVToday 播放修正——`episodeId` 移除 `.html`、空 `m3u8_url` 回退簽名 MP4、列表改打 `/catalog` 並歸一化 `/*/` 路徑。98/98 unit tests、42/42 合約檢查；真上游 `/cht/video/DLDSS-592.html` 詳情成功、播放回 progressive MP4，HEAD 200。42 源同步 0.6.9。改動見 `FIXES-v069.md`；宿主 0.0.13 同步加入分類首頁每類 5 項、每源 3 併發與跨重啟 HTTP 緩存。
 - v0.6.10：Y700 筆盒分類修復——分類 loader 兩路來源都失敗時改拋 `UPSTREAM_ERROR`，不再把 `null` 寫進快取；讀到舊 `null`／空陣列立即 `invalidate('tags')` 後重試。104/104 unit tests、42/42 合約檢查；MI 8 與 Y700 實機均為 42 插件 v0.6.10，兩機筆盒分類各取回 38 筆（storage `at` 分別為 2026-12-05 21:07 與 20:35），Y700 舊插件組備份後刪除重建。改動見 `FIXES-v0610.md`。
 - v0.6.11：四源解析修復——牛果 jx 明文 http 端點被宿主 URL 政策擋下（報「資源地址協議或信息不合法」），改為吞掉該錯誤並把多線路假分集收斂成單集「全集」；網果換新版單檔播放模板，改抓 `data-umbra-source` 的 base64 m3u8 與 `/fastplay/<id>m1.html`；發果桌面 UA 被 403、卡片 class 被混淆，UA 改行動版並補新 class 與 base64 播放源；皮果詳情改根路徑 `/{id}`、分集錨點改 `/<id>/<line>/<ep>`。104/104 unit tests、42/42 合約檢查；dev_host 四源 list→detail→playback 全通，MI 8 與 Y700 已裝 42 插件 v0.6.11。改動見 `FIXES-v0611.md`。
+- v0.6.13：皮果 CDNLah 驗證拆兩段——先只打指紋 `/__cdnlah/fp`，被擋才做工作量驗證，且 PoW 狀態可跨呼叫續算（`cdnlah.pow`，TTL 15 分鐘，單次最多 24 秒預算），`meta.timeouts` 改 `{read: 30, playback: 60}`；網果詳情改抓 `img-box`／`hero[data-bg]` 並以 `_` 切掉站點後綴；牛果 djzy-only 片改白話錯誤並標 `retryable: false`。附帶宿主前端片源標籤改版（最近 5 顆 chip + 地球鈕每行 3 個的彈窗，APK 0.0.13 重打）。105/105 unit tests、42/42 合約檢查；MI 8 實機四源 list→detail→play 全通，djzy-only 片顯示新文案。改動見 `FIXES-v0613.md`。
 
 ## 文件
 
@@ -83,7 +84,7 @@ npm run test:cenc-host
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
-- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法；`FIXES-v068.md`：筆盒縮圖／詳情修正與宿主圖片 singleflight；`FIXES-v069.md`：AVToday 播放修正；`FIXES-v0610.md`：Y700 筆盒分類 null 快取修正；`FIXES-v0611.md`：網果／發果／皮果／牛果四源解析修復。
+- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法；`FIXES-v068.md`：筆盒縮圖／詳情修正與宿主圖片 singleflight；`FIXES-v069.md`：AVToday 播放修正；`FIXES-v0610.md`：Y700 筆盒分類 null 快取修正；`FIXES-v0611.md`：網果／發果／皮果／牛果四源解析修復；`FIXES-v0613.md`：皮果 CDNLah 兩段式驗證、網果標題／封面、牛果錯誤文案與片源標籤改版。
 - `QINGKONG-TEST.md`：青空站源測試。
 - `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
 - `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。

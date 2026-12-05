@@ -126,7 +126,7 @@ export const meta = {
   id: 'zhenguojian.wangguo',
   title: '网果',
   name: '网果',
-  version: '0.6.11',
+  version: '0.6.13',
   protocol: 1,
   kind: 'source',
   description: '网果：短劇 maccms 網頁站源',
@@ -192,6 +192,9 @@ function cleanTitle(raw) {
   let out = stripTags(raw);
   const cut = /^([\s\S]*?)\s+(?:-\s|_ )/.exec(out);
   if (cut) out = cut[1].trim();
+  // 上游 title 常用「片名_高清完整版在线观看_分类」串接，直接取片名段。
+  const meta = /^([\s\S]+?)\s*[_|｜]\s*/.exec(out);
+  if (meta && text(meta[1]).length >= 2) out = meta[1].trim();
   for (const suffix of ['在线观看', '免费观看', '高清完整版', '完整版', '全集', '在线播放', '高清', '免费']) {
     while (out.length > suffix.length && out.endsWith(suffix)) out = out.slice(0, -suffix.length).trim();
   }
@@ -383,13 +386,21 @@ export default function createPlugin(hg) {
         metaTag ? attr(metaTag, 'content') : ''
       ), 2000);
       let cover = '';
-      const pic = containerBlocks(html, ['module-item-pic', 'detail-pic', 'video-info-pic', 'pic']);
+      const pic = containerBlocks(html, ['img-box', 'module-item-pic', 'detail-pic', 'video-info-pic', 'hero']);
       for (const block of pic.length ? pic : [html]) {
+        const candidates = [];
         for (const image of block.matchAll(/<img\b[^>]*>/gi)) {
-          cover = absoluteURL(firstText(attr(image[0], 'data-original'), attr(image[0], 'data-src'), attr(image[0], 'src')), url);
-          if (cover) break;
+          const src = absoluteURL(firstText(attr(image[0], 'data-original'), attr(image[0], 'data-src'), attr(image[0], 'src')), url);
+          if (src) candidates.push({ src, alt: attr(image[0], 'alt') });
         }
+        const matched = candidates.find(row => row.alt && (row.alt === title || title.startsWith(row.alt) || row.alt.startsWith(title)));
+        cover = (matched || candidates[0] || {}).src || '';
         if (cover) break;
+      }
+      // hero 區塊常把海報放在容器的 data-bg 上，沒有 <img> 時補救。
+      if (!cover) {
+        const heroTag = regexExec(/<div\b[^>]*class="[^"]*\bhero\b[^"]*"[^>]*>/i, html)?.[0];
+        if (heroTag) cover = absoluteURL(attr(heroTag, 'data-bg'), url);
       }
       const category = truncate(classText(html, ['module-info-tag-link', 'detail-tag', 'video-info-actor']), 256);
       const item = { id: PROFILE.source + ':' + seriesID, title: truncate(title, 256), type: 'series', description, category: category || '短剧' };

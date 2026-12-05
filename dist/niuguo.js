@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.niuguo',
   name: '牛果',
-  version: '0.6.11',
+  version: '0.6.13',
   protocol: 1,
   kind: 'source',
   description: '牛果短劇：/list、/detail 加密回傳與 jx 解析播放',
@@ -485,7 +485,11 @@ export default function createPlugin(hg) {
         };
       }
     }
-    pluginError(hg, lastCode, '牛果線上解析服務已停用（jx 端點 DNS 或連線失敗），此片暫時無法播放');
+    // 上游 48 個 jx 解析器已全數失效或回加密內容，djzy（牛牛短劇）型分集只剩內部 id 時無法還原播放位址。
+    const message = lastCode === 'UPSTREAM_ERROR'
+      ? '牛果的線上解析線路已失效（jx 端點連線失敗），這一集只有該線路，請改選其他片源'
+      : '牛果解析線路回傳異常，這一集暫時無法播放，請改選其他片源';
+    pluginError(hg, lastCode, message, { retryable: false });
   }
 
   return {

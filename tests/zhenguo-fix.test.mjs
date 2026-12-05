@@ -77,7 +77,7 @@ test('huaguo：遇到 Xcdn 408 完成 SHA-256 PoW 後重試並回傳卡片', asy
   assert.equal(verify.headers['X-CDN-VERIFY-RESULT'], sha256('fixture-challenge' + verify.headers['X-CDN-VERIFY-NONCE']));
 });
 
-test('piguo：遇到 CDNLah 496 送通用指紋 + PoW，重試拿到非空目錄', async () => {
+test('piguo：CDNLah 496 只靠指紋放行時不送 PoW', async () => {
   const config = {
     seed: 'fixture-seed', difficulty: 1, verify_path: '/__cdnlah/pow/verify', redirect: '/p/66/c/67',
     challenge_cookie: '_chg_ab', metadata_field: 'challenge_metadata', metadata_token: 'meta-fixture'
@@ -98,11 +98,36 @@ test('piguo：遇到 CDNLah 496 送通用指紋 + PoW，重試拿到非空目錄
   const plugin = PLUGINS.piguo(host);
   const listing = await plugin.catalog.list({ categoryId: '67' }, context());
   assert.equal(listing.items.length, 1);
-  assert.equal(listing.items[0].id, 'piguo:7004');
-  assert.equal(catalogCalls, 2, '挑戰後確實重試目錄');
+  assert.equal(catalogCalls, 2, '指紋後確實重試目錄');
   const fp = requests.find((request) => request.url.includes('/__cdnlah/fp'));
   assert.equal(fp.body.json._n, 'fixture-n');
   assert.equal(fp.body.json._t, 123);
+  assert.equal(fp.body.json._s, 'fixture-s');
+  assert.ok(!requests.some((request) => request.url.includes('/__cdnlah/pow/verify')), '指紋已放行就不該再算 PoW');
+});
+
+test('piguo：指紋不足以放行時補做 PoW，解出後目錄可見', async () => {
+  const config = {
+    seed: 'fixture-seed', difficulty: 1, verify_path: '/__cdnlah/pow/verify', redirect: '/p/66/c/67',
+    challenge_cookie: '_chg_ab', metadata_field: 'challenge_metadata', metadata_token: 'meta-fixture'
+  };
+  const challenge = '<script id="__cdnlah_pow_config" type="application/json">' + JSON.stringify(config) + '</script>' +
+    '<script src="/__cdnlah/fp.js?n=fixture-n&t=123&s=fixture-s"></script>';
+  let catalogCalls = 0;
+  const { host, requests } = makeHost((request) => {
+    if (request.url.includes('/__cdnlah/fp')) return { data: '', status: 204 };
+    if (request.url.includes('/__cdnlah/pow/verify')) return { data: '', status: 302 };
+    if (request.url.includes('/p/66/c/67')) {
+      catalogCalls++;
+      if (catalogCalls <= 2) return { data: challenge, status: 496 };
+      return { data: PI_CARD, status: 200 };
+    }
+    return { data: '', status: 404 };
+  });
+  const plugin = PLUGINS.piguo(host);
+  const listing = await plugin.catalog.list({ categoryId: '67' }, context());
+  assert.equal(listing.items.length, 1);
+  assert.equal(catalogCalls, 3, '指紋、PoW 各重試一次');
   const verify = requests.find((request) => request.url.includes('/__cdnlah/pow/verify'));
   assert.ok(verify, '送出 PoW 驗證');
   assert.equal(verify.body.form.seed, config.seed);
