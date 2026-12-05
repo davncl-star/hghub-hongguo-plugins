@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.hdmoli',
   name: 'hdmoli',
-  version: '0.6.7',
+  version: '0.6.8',
   protocol: 1,
   description: 'hdmoli：电影、剧集、动画分类、搜索、详情与播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',

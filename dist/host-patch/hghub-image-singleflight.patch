@@ -1,0 +1,209 @@
+--- a/src-tauri/crates/hpp/src/media.rs
++++ b/src-tauri/crates/hpp/src/media.rs
+@@ -45,6 +45,8 @@
+     foreground: Arc<AtomicUsize>,
+     refreshing: Mutex<HashMap<String, tokio::sync::watch::Sender<Option<Result<PreparedMedia>>>>>,
+     refresh_waiters: Mutex<HashMap<String, CancellationToken>>,
++    image_flights:
++        Mutex<HashMap<String, Weak<tokio::sync::watch::Sender<Option<image_cache::FlightResult>>>>>,
+ }
+ struct Foreground(Arc<AtomicUsize>);
+ impl Drop for Foreground {
+@@ -808,6 +810,9 @@
+                 return Ok(response);
+             }
+         }
++        if let Some(key) = image_key.as_deref() {
++            return Ok(image_cache::load(&manager, &session, resource, key).await?.into_response());
++        }
+         let (gate, foreground) = if resource.kind == "image" {
+             (&*IMAGE_TRANSFERS, None)
+         } else {
+@@ -880,11 +885,26 @@
+ ) -> Result<Response<Body>> {
+     let cenc = r.kind == "media" && r.decryption["scheme"] == "cenc";
+     if !cenc {
+-        if let Some(response) = preload::cached(manager, session, id, &r, &method, &incoming).await? {
++        if let Some(response) =
++            preload::cached(manager, session, id, &r, &method, &incoming).await?
++        {
+             return Ok(response);
+         }
+     }
+-    proxy_upstream(manager, session, id, r, method, incoming, if cenc { MAX_CENC_RESOURCE } else { MAX_RESOURCE }).await
++    proxy_upstream(
++        manager,
++        session,
++        id,
++        r,
++        method,
++        incoming,
++        if cenc {
++            MAX_CENC_RESOURCE
++        } else {
++            MAX_RESOURCE
++        },
++    )
++    .await
+ }
+ async fn proxy_upstream(
+     manager: &Arc<PluginManager>,
+@@ -898,8 +918,10 @@
+     let network = &session.providers[&r.provider].0;
+     let transform = r.transforms.get(&r.kind).filter(|v| !v.is_null());
+     let cenc = r.kind == "media" && r.decryption["scheme"] == "cenc";
+-    let buffered =
+-        r.kind == "playlist" || r.subtitle_format.as_deref() == Some("srt") || transform.is_some() || cenc;
++    let buffered = r.kind == "playlist"
++        || r.subtitle_format.as_deref() == Some("srt")
++        || transform.is_some()
++        || cenc;
+     let mut headers = network::headers(&r.headers)?;
+     if origin(&r.url)? != r.credential_origin {
+         headers.remove("authorization");
+@@ -981,7 +1003,9 @@
+         .unwrap_or("application/octet-stream")
+         .to_string();
+     if cenc {
+-        let key = r.decryption["key"].as_str().ok_or_else(|| PluginError::invalid("CENC 資源缺少 key"))?;
++        let key = r.decryption["key"]
++            .as_str()
++            .ok_or_else(|| PluginError::invalid("CENC 資源缺少 key"))?;
+         cenc::decrypt_mp4(&mut data, key)?;
+         content_type = "video/mp4".into();
+     }
+@@ -1182,6 +1206,122 @@
+     const TTL: Duration = Duration::from_secs(30 * 24 * 3600);
+     static WRITES: AtomicUsize = AtomicUsize::new(0);
+ 
++    #[derive(Clone)]
++    pub struct ImageResponse {
++        pub status: StatusCode,
++        pub content_type: String,
++        pub bytes: Vec<u8>,
++    }
++    impl ImageResponse {
++        pub fn into_response(self) -> Response<Body> {
++            Response::builder()
++                .status(self.status)
++                .header("content-type", self.content_type)
++                .header("content-length", self.bytes.len())
++                .body(Body::from(self.bytes))
++                .unwrap()
++        }
++    }
++    pub type FlightResult = std::result::Result<ImageResponse, PluginError>;
++
++    /// Share one upstream download/transform for every concurrent consumer of an image.
++    /// The fetch is detached from the requesting card session: navigating away must not
++    /// cancel the shared work before it can populate the persistent cache.
++    pub async fn load(
++        manager: &Arc<PluginManager>,
++        session: &Arc<Session>,
++        resource: Resource,
++        key: &str,
++    ) -> FlightResult {
++        let flight = {
++            let mut all = manager.sessions.image_flights.lock().unwrap();
++            if let Some(existing) = all.get(key).and_then(Weak::upgrade) {
++                existing
++            } else {
++                let cell = Arc::new(tokio::sync::watch::channel(None).0);
++                all.insert(key.to_string(), Arc::downgrade(&cell));
++                let task_manager = manager.clone();
++                let detached = Arc::new(Session {
++                    version: session.version,
++                    refresh_input: None,
++                    prepared: Mutex::new(None),
++                    playback: AtomicBool::new(false),
++                    providers: session.providers.clone(),
++                    cancel: manager.sessions.shutdown.child_token(),
++                    resources: Mutex::new(vec![]),
++                    expires_at: None,
++                    cache: Default::default(),
++                });
++                let task_key = key.to_string();
++                let task_cell = cell.clone();
++                tokio::spawn(async move {
++                    let result = async {
++                        let _permit = IMAGE_TRANSFERS
++                            .clone()
++                            .acquire_owned()
++                            .await
++                            .map_err(|_| PluginError::cancelled())?;
++                        let provider = resource.provider.clone();
++                        let response = proxy(
++                            &task_manager,
++                            &detached,
++                            &provider,
++                            resource,
++                            Method::GET,
++                            HeaderMap::new(),
++                        )
++                        .await?;
++                        let (parts, body) = response.into_parts();
++                        let bytes = axum::body::to_bytes(body, MAX_RESOURCE)
++                            .await
++                            .map_err(|_| PluginError::internal("图片读取失败"))?;
++                        let content_type = parts
++                            .headers
++                            .get(axum::http::header::CONTENT_TYPE)
++                            .and_then(|v| v.to_str().ok())
++                            .unwrap_or("application/octet-stream")
++                            .to_string();
++                        if parts.status == StatusCode::OK
++                            && bytes.len() <= MAX_BYTES
++                            && content_type.starts_with("image/")
++                        {
++                            store(task_manager.root(), &task_key, Some(&content_type), &bytes)
++                                .await;
++                        }
++                        Ok(ImageResponse {
++                            status: parts.status,
++                            content_type,
++                            bytes: bytes.to_vec(),
++                        })
++                    }
++                    .await;
++                    task_cell.send_replace(Some(result));
++                    task_manager
++                        .sessions
++                        .image_flights
++                        .lock()
++                        .unwrap()
++                        .remove(&task_key);
++                });
++                cell
++            }
++        };
++        let mut receiver = flight.subscribe();
++        loop {
++            if let Some(value) = receiver.borrow_and_update().clone() {
++                return value;
++            }
++            tokio::select! {
++                _ = session.cancel.cancelled() => return Err(PluginError::cancelled()),
++                changed = receiver.changed() => {
++                    if changed.is_err() {
++                        return Err(PluginError::internal("图片下载中断"));
++                    }
++                }
++            }
++        }
++    }
++
+     pub fn key(r: &Resource) -> String {
+         let mut h = Sha256::new();
+         h.update(r.provider.as_bytes());
+@@ -1238,7 +1378,10 @@
+         if tokio::fs::write(&tmp, bytes).await.is_err() {
+             return;
+         }
+-        if tokio::fs::rename(&tmp, d.join(format!("{key}.img"))).await.is_err() {
++        if tokio::fs::rename(&tmp, d.join(format!("{key}.img")))
++            .await
++            .is_err()
++        {
+             let _ = tokio::fs::remove_file(&tmp).await;
+             return;
+         }

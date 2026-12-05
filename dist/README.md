@@ -1,10 +1,10 @@
 # HGhub 真果鑑插件集
 
-42 條站源（v0.6.7）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+42 條站源（v0.6.8）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
-- 已套用 `host-patch/hghub-cenc.patch` 與 `host-patch/hghub-cancel-fault.patch` 的 HGhub；前者含 CENC 解密、WebView localStorage 透傳與首頁排版，後者修掉「切換片源就顯示連續故障，已停止」的宿主誤判。
+- 已套用 `host-patch/hghub-cenc.patch`、`host-patch/hghub-cancel-fault.patch` 與 `host-patch/hghub-image-singleflight.patch` 的 HGhub；三者分別處理 CENC／WebView／首頁排版、取消請求誤熔斷，以及圖片重複下載與在飛下載被取消。
 - 宿主須宣告 `cenc` feature；未套用 host patch 時，紅果外掛會保持停用。
 - 青空登入須宿主支援 `webview` 與 `localStorageKey` 完成條件。
 
@@ -16,6 +16,7 @@
 - **WebView 登入（青空）**：`src-tauri/crates/hpp/src/web_login.rs`（`local_storage_key` / `local_storage`）、`src-tauri/crates/hpp/src/runtime.rs`（回傳 `localStorage`）、`src-tauri/src/windows_login.rs`、`src-tauri/android/LoginWebViewActivity.kt`（`evaluateJavascript` 抓取 `sorani_auth_token`）。
 - **排版**：`docs/plugin-protocol/05-content-model.md` §3.1 與 `src/plugins/plugins.css`（推薦分區每行最多 2 張卡片）。
 - **取消請求不再算故障**：`host-patch/hghub-cancel-fault.patch`（單檔 `src-tauri/crates/hpp/src/runtime.rs`，+18 / -1）。前端切換片源／分頁會批量取消在飛請求，宿主把「取消造成的中斷」誤計為插件故障，連續 3 次就熔斷成「运行时连续故障，已停止」。修補後取消不計數，真實例外照舊熔斷。根因與 A/B 證據見 `FIXES-host-cancel-fault.md`。
+- **圖片 singleflight**：`host-patch/hghub-image-singleflight.patch`。同 key 封面只下載／transform 一次，共享下載脫離卡片 session，切源不取消落盤；等待端用 Tokio `watch` channel。根因與實測見 `FIXES-v068.md`。
 
 ## 安裝
 
@@ -68,6 +69,7 @@ npm run test:cenc-host
 - v0.6.5：41 個匿名只讀 GET 補宿主 HTTP cache 參數（`credentials: omit` + `cache` 300 秒、500 秒 SWR，stale 24 小時）；帶 token／cookie 的 GET 與 POST 不動。42 源升 0.6.5；改動見 `FIXES-v065.md`。
 - v0.6.6：修復切換到筆盒後「連續故障，已停止」—— `fetchRaw` 改為匿名 GET 才帶 cache，beabox 的 `/api/*` POST 恢復 `body`，避免宿主 runtime 連續 pump 失敗計數。91/91 unit tests、42/42 合約檢查；改動見 `FIXES-v066.md`。
 - v0.6.7：筆盒新增持久化診斷日誌（`guoapp.beabox.diag`，環形保留 150 筆、7 天 TTL），記錄請求、耗時、錯誤碼、入口呼叫與最近 5 筆上下文；插件設定可關閉。92/92 unit tests、42/42 合約檢查；改動見 `FIXES-v067.md`。
+- v0.6.8：筆盒大封面 transform 改為只解密前 4096 bytes 並分段轉 ASCII，首頁單標籤失敗不再拖垮全首頁，詳情 60 秒快取；宿主 0.0.12 增加圖片 singleflight 與 detached 下載。93/93 unit tests、42/42 合約檢查；真上游暖快取 24ms。改動見 `FIXES-v068.md`。
 
 ## 文件
 
@@ -75,7 +77,7 @@ npm run test:cenc-host
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
-- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法。
+- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法；`FIXES-v068.md`：筆盒縮圖／詳情修正與宿主圖片 singleflight。
 - `QINGKONG-TEST.md`：青空站源測試。
 - `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
 - `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。
@@ -85,7 +87,7 @@ npm run test:cenc-host
 - `ANDROID-ACCEPTANCE.md`：實機驗收。
 - `HOST-PATCH.md`：HGhub host patch 說明（CENC、WebView 登入、排版 17 檔 + 取消熔斷 1 檔 + 圖片快取／首頁載入）。
 - `FIXES-host-cancel-fault.md`：宿主「連續故障，已停止」的根因、真機證據與 baseline/patched A/B 結果。
-- `FIXES-host-cache-home.md`：宿主圖片磁碟快取與首頁載入（APK 0.0.8 → 0.0.11）。
+- `FIXES-host-cache-home.md`：宿主圖片磁碟快取與首頁載入（APK 0.0.8 → 0.0.11）；`FIXES-v068.md`：圖片 singleflight 與大封面 transform（APK 0.0.12）。
 
 ## 公開倉庫
 
@@ -95,4 +97,4 @@ https://github.com/davncl-star/hghub-hongguo-plugins
 
 ## 分發
 
-`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、FIXES-v040、FIXES-v050、FIXES-v060、FIXES-v061、FIXES-v062、FIXES-v063、FIXES-v064-cache、FIXES-v065、FIXES-v066、FIXES-v067、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.7.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.7 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、FIXES-v040、FIXES-v050、FIXES-v060、FIXES-v061、FIXES-v062、FIXES-v063、FIXES-v064-cache、FIXES-v065、FIXES-v066、FIXES-v067、FIXES-v068、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.8.zip` 是對應版本的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.8 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

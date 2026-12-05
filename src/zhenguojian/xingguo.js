@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.xingguo',
   name: '星果',
-  version: '0.6.7',
+  version: '0.6.8',
   protocol: 1,
   kind: 'source',
   description: '星果短劇：標誌資源目錄、搜尋、章節列表與播放',

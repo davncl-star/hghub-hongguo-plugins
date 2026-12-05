@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.piguo',
   title: '皮果',
   name: '皮果',
-  version: '0.6.7',
+  version: '0.6.8',
   protocol: 1,
   kind: 'source',
   description: '皮果：短劇 maccms 網頁站源',

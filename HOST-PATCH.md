@@ -3,6 +3,7 @@
 Base commit: `9a2585edd21ed6117625d97894290d6c6558f2b5` (HGhub 0.0.6).
 Patch SHA256: `297EAC9EEE40DEBE7319F09A8CAF7E357AA8ADD49F06BAB3AE97428DF056B725`（17 檔，384 insertions / 30 deletions）。
 Cancel-fault patch SHA256: `B981C88CE6DEECE919A2513107E515041E9461CB0EC61EB77A1ECE44337CD1C7`（1 檔，18 insertions / 1 deletion）。
+Image-singleflight patch SHA256: `36870FAE5F580762E384F95C28A89F6DDA1CEFF74BA80FE7974EAC73353D6AC6`（以 v0.0.11 的 `media.rs` 為基準）。
 
 本插件集曾修改 HGhub host：原版不會啟用 `cenc`，青空 WebView 登入也需要把 `localStorage` token 透傳給插件。公開倉庫只附 patch 與本說明，不含修改後的 APK。
 
@@ -48,6 +49,8 @@ git apply --check host-patch/hghub-cenc.patch
 git apply host-patch/hghub-cenc.patch
 git apply --check host-patch/hghub-cancel-fault.patch
 git apply host-patch/hghub-cancel-fault.patch
+git apply --check host-patch/hghub-image-singleflight.patch
+git apply host-patch/hghub-image-singleflight.patch
 cargo test --manifest-path src-tauri/crates/hpp/Cargo.toml --lib
 cargo build --manifest-path src-tauri/crates/hpp/Cargo.toml --example dev_host
 ```
@@ -73,3 +76,15 @@ Android 請在一般 Tauri Android build 前套用完整 patch（含 `LoginWebVi
 - `src/plugins/shell.css`：`.hpp-home-errors` 背景改 `#242426cc`、`padding:8px 10px`、`font-size:10px`、`opacity:.85`。
 
 驗證：mi8 首頁錯誤由 23 筆降到 3 筆、逾時 0 筆；縮圖 `hpp/cache/images` 滾動前後 37 → 37 不變，重啟仍命中。細節見 `FIXES-host-cache-home.md`。
+
+## Host 端：圖片 singleflight 與 detached 下載（APK 0.0.12，2026-12-05）
+
+`host-patch/hghub-image-singleflight.patch` 以已含 v0.0.11 圖片磁碟快取的 `media.rs` 為基準，不能套在原始 0.0.6。
+
+- `MediaSessions` 新增 `image_flights`，以 `Weak<watch::Sender<Option<FlightResult>>>` 記錄同 key 的在飛下載。
+- `image_cache::load` 只讓一個 task 執行上游 GET、transform、body 讀取與落盤；其他消費者共用結果。
+- 共享 task 使用 `shutdown.child_token()` 的 detached session，不再綁卡片 session。卡片 release 時等待端立即回 cancelled，背景下載繼續填快取。
+- 等待端使用 `watch::Receiver::borrow_and_update`／`changed`，避開 `OnceCell::get_or_init(|| pending())` 在 release 場景下不喚醒等待者的問題。
+- runtime timeout 錯誤另補 `method`、`phase`、`elapsedMs`，用於區分排队與執行逾時。
+
+真上游回歸：兩張併發封面只出現一次 spawn／proxy；第一張 release 後第二張仍取得 200，暖快取 24ms。完整數據見 `FIXES-v068.md`。

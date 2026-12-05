@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.chaoliu',
   name: '潮流AV',
-  version: '0.6.7',
+  version: '0.6.8',
   protocol: 1,
   kind: 'source',
   description: '潮流AV（mjv 系列站台）站源移植',

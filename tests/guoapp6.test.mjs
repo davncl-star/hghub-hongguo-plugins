@@ -48,7 +48,7 @@ test('六個名稱空間都能 import 且 meta 符合合約', () => {
     const meta = METAS[id];
     assert.equal(meta.id, 'zhenguojian.' + id);
     assert.equal(meta.protocol, 1);
-    assert.equal(meta.version, '0.6.7');
+    assert.equal(meta.version, '0.6.8');
     assert.equal(meta.kind, 'source');
   }
 });
@@ -58,11 +58,12 @@ test('beabox：catalog / detail / playback 映射與 AES payload', async () => {
     vodId: 'bb1', vodName: '筆盒範例', vodPic: '/cover.jpg', vodClass: '動作,科幻',
     vodPlaySource: { 'beabox-app': [{ url: 'https://cdn.example.com/bb.m3u8', from: 'beabox-app', flag: '第1集' }] }
   };
+  let detailCalls = 0;
   const { host, requests } = withAES(async request => {
     const url = new URL(request.url);
     if (url.pathname === '/api/configs') return { data: { code: 200, data: { home_tags: '動作,科幻' } } };
     if (url.pathname === '/api/vod/latest') return { data: { code: 200, data: { list: [detail], totalPages: 1 } } };
-    if (url.pathname === '/api/vod/detail/bb1') return { data: { code: 200, data: encryptedBeabox(detail) } };
+    if (url.pathname === '/api/vod/detail/bb1') { detailCalls++; return { data: { code: 200, data: encryptedBeabox(detail) } }; }
     return { status: 404, data: {} };
   });
   const plugin = beabox(host);
@@ -79,6 +80,9 @@ test('beabox：catalog / detail / playback 映射與 AES payload', async () => {
   assert.equal(playback.streams[0].url, 'https://cdn.example.com/bb.m3u8');
   assert.equal(playback.streams[0].format, 'hls');
   assert.equal(playback.servers[0].id, 'beabox-app');
+  assert.equal(detailCalls, 1, '詳情與播放應共用 60 秒詳情快取，避免重打慢介面');
+  assert.equal(beaboxMeta.timeouts.read, 25);
+  assert.equal(beaboxMeta.timeouts.playback, 25);
   assert.ok(requests.some(request => request.url.includes('/api/vod/latest')));
   assert.deepEqual(plugin.media.matchUrl({ url: 'https://bh4066.top/detail/bb1' }), { mediaId: 'beabox:bb1' });
 });
@@ -187,6 +191,22 @@ test('beabox：首頁三個分類並行請求，分類清單保留全部 37 個�
   assert.equal(configsCalls, 1, '首頁應沿用分類快取，不重打 /configs');
 });
 
+test('beabox：首頁單一標籤失敗仍回傳成功分區，避免整個首頁超時', async () => {
+  const { host } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') return { data: { code: 200, data: { home_tags: '壞標籤,好標籤' } } };
+    if (url.pathname === '/api/vod/search') {
+      if (url.searchParams.get('keyword') === '壞標籤') throw new Error('slow upstream');
+      return { data: { code: 200, data: { list: [{ vodId: 'ok1', vodName: '可用分區', vodClass: [] }], totalPages: 1 } } };
+    }
+    return { status: 404, data: {} };
+  });
+  const plugin = beabox(host);
+  const sections = await plugin.home.getSections({}, context());
+  assert.deepEqual(sections.items.map(section => section.id), ['好標籤']);
+  assert.equal(sections.items[0].items[0].id, 'beabox:ok1');
+});
+
 test('beabox：storage 包裝值與寫入失敗不會拖慢或破壞列表', async () => {
   const seen = [];
   const { host } = withAES(async request => {
@@ -209,12 +229,20 @@ test('beabox：封面 transformResource 解開 XOR data URL', () => {
   const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
   const armored = Buffer.from('data:image/jpeg;base64,' + jpeg.toString('base64'), 'utf8');
   const encrypted = Buffer.from(armored);
+  // 真上游 XOR 前 4096 bytes，包含 data URI 前綴與鄰近 base64 內容。
   for (let index = 0; index < Math.min(4096, encrypted.length); index++) encrypted[index] ^= 18;
   const result = beabox(host).transformResource({ name: 'beabox-cover', data: new Uint8Array(encrypted), contentType: 'text/plain' });
   assert.deepEqual(Buffer.from(result.data), jpeg);
   assert.equal(result.contentType, 'image/jpeg');
   const untouched = beabox(host).transformResource({ name: 'other', data: new Uint8Array([1, 2]), contentType: 'x' });
   assert.deepEqual([...untouched.data], [1, 2]);
+
+  const large = Buffer.alloc(512 * 1024);
+  for (let index = 0; index < large.length; index++) large[index] = index % 251;
+  const largeArmored = Buffer.from('data:image/jpeg;base64,' + large.toString('base64'), 'utf8');
+  for (let index = 0; index < Math.min(4096, largeArmored.length); index++) largeArmored[index] ^= 18;
+  const largeResult = beabox(host).transformResource({ name: 'beabox-cover', data: new Uint8Array(largeArmored), contentType: 'text/plain' });
+  assert.deepEqual(Buffer.from(largeResult.data), large, '大封面也必須完整解碼');
 });
 
 test('chaoliu：HTML 卡片、mvarr 解密與播放線路', async () => {

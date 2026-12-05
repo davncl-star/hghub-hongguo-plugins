@@ -123,13 +123,14 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.7',
+  version: '0.6.8',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
   homepage: 'https://bh4066.top/',
   defaultHeaders: { Referer: 'https://bh4066.top/', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' },
-  timeouts: { read: 12, detail: 12, playback: 12 },
+  // 首頁三個分區與詳情共用 read 預算；留足單分區慢回應與排隊時間。
+  timeouts: { read: 25, playback: 25, transform: 10 },
   settings: [
     { key: 'diag', type: 'switch', label: '诊断日志（排查故障用）', description: '记录最近 150 次请求与错误，反馈问题时可在插件日志或 storage.json 中查看', default: true }
   ]
@@ -200,7 +201,7 @@ function readDiagSetting(hg) {
   } catch { return true; }
 }
 
-// v0.6.7：持久化診斷。宿主日誌只在記憶體、且熔斷後看不到呼叫細節，
+// v0.6.8：持久化診斷。宿主日誌只在記憶體、且熔斷後看不到呼叫細節，
 // 因此把最近 DIAG_MAX 筆事件寫進 hg.storage（每個插件 storage.json，可 adb 拉出）。
 function createDiag(hg, enabled) {
   let entries = [];
@@ -329,6 +330,9 @@ export default function createPlugin(hg) {
   let activeSite = '';
   let savedSitePromise = null;
   const diag = createDiag(hg, readDiagSetting(hg));
+  // 詳情與播放共用同一份資料，避免進入影片後再次請求同一份慢介面。
+  const detailRows = new Map();
+  const DETAIL_TTL_MS = 60 * 1000;
   diag.record('boot', { v: meta.version, app: hg.env && hg.env.app && hg.env.app.version, os: hg.env && hg.env.platform, proto: hg.env && hg.env.protocol, media: hg.env && hg.env.media && (hg.env.media.codecs || []).join('+') });
 
   function savedSite() {
@@ -351,7 +355,7 @@ export default function createPlugin(hg) {
       url, method: verb, headers,
       responseType: 'text', signal: ctx && ctx.signal, timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: 20 * 1024 * 1024, retry: 0
     };
-    // v0.6.7：host cache 只接受匿名只讀 GET；beabox /api/* 全為 POST，
+    // v0.6.8：host cache 只接受匿名只讀 GET；beabox /api/* 全為 POST，
     // 明確只對 GET 帶 cache/credentials，POST 一律帶 body，避免 host 判定混亂造成連續故障。
     if (verb === 'GET' && !body) {
       request.credentials = 'omit';
@@ -451,9 +455,13 @@ export default function createPlugin(hg) {
 
   async function detailData(id, ctx) {
     if (!validId(id)) pluginError(hg, 'INVALID_ARGUMENT', '笔盒剧集 ID 无效');
+    const cached = detailRows.get(id);
+    if (cached && Date.now() - cached.at < DETAIL_TTL_MS) return cached.row;
     const data = await api('/vod/detail/' + encodeURIComponent(id), ctx);
     const row = object(data.vod || data.drama || data);
     if (firstText(row.vodId, row.id) !== id) pluginError(hg, 'UPSTREAM_CHANGED', '笔盒详情与请求剧集不符');
+    detailRows.set(id, { at: Date.now(), row });
+    if (detailRows.size > 128) detailRows.delete(detailRows.keys().next().value);
     return row;
   }
 
@@ -499,13 +507,23 @@ export default function createPlugin(hg) {
     transformResource({ name, data, contentType }) {
       if (name !== COVER_TRANSFORM) return { data, contentType };
       const source = data instanceof Uint8Array ? data : new Uint8Array(data || []);
-      const plain = new Uint8Array(source);
-      const limit = Math.min(COVER_DECRYPT_BYTES, plain.length);
-      for (let index = 0; index < limit; index++) plain[index] ^= COVER_XOR_KEY;
-      const decoded = hg.codec.utf8Decode(plain);
-      const matched = /^data:([^;,]+);base64,([\s\S]+)$/.exec(decoded.trim());
+      // 只解 XOR 前綴；避免把整份大封面解碼成 UTF-8 後再複製比對。
+      const limit = Math.min(COVER_DECRYPT_BYTES, source.length);
+      const prefix = source.slice(0, limit);
+      for (let index = 0; index < prefix.length; index++) prefix[index] ^= COVER_XOR_KEY;
+      const matched = /^data:([^;,]+);base64,/.exec(hg.codec.utf8Decode(prefix));
       if (!matched) return { data: source, contentType };
-      return { data: hg.codec.base64Decode(matched[2]), contentType: matched[1] };
+      const body = new Uint8Array(source.length - matched[0].length);
+      body.set(prefix.subarray(matched[0].length));
+      body.set(source.subarray(limit), limit - matched[0].length);
+      const chunks = [];
+      for (let offset = 0; offset < body.length; offset += 8192) {
+        let chunk = '';
+        const end = Math.min(offset + 8192, body.length);
+        for (let index = offset; index < end; index++) chunk += String.fromCharCode(body[index]);
+        chunks.push(chunk);
+      }
+      return { data: hg.codec.base64Decode(chunks.join('').replace(/\s+/g, '')), contentType: matched[1] };
     },
     home: {
       async getSections(params, ctx) {
@@ -516,7 +534,11 @@ export default function createPlugin(hg) {
           const latest = await catalog(1, '', '', ctx);
           return { items: [{ id: 'latest', title: '最新', layout: 'row', imageAspect: 'landscape', items: latest.items }], next: null };
         }
-        const sections = await Promise.all(tags.map(async tag => ({ id: tag, title: tag, layout: 'row', imageAspect: 'landscape', items: (await catalog(1, tag, '', ctx)).items })));
+        const settled = await Promise.allSettled(tags.map(async tag => ({ id: tag, title: tag, layout: 'row', imageAspect: 'landscape', items: (await catalog(1, tag, '', ctx)).items })));
+        const sections = settled.filter(result => result.status === 'fulfilled').map(result => result.value);
+        // 單一標籤慢或失效時保留已成功分區；全失敗才把錯誤交給宿主。
+        if (!sections.length) throw settled.find(result => result.status === 'rejected').reason;
+        for (const result of settled) if (result.status === 'rejected') diag.record('home.partial', { err: String(result.reason && result.reason.message || result.reason || '').slice(0, 200) });
         return { items: sections, next: null };
       }
     },
@@ -596,7 +618,7 @@ export default function createPlugin(hg) {
       }
     }
   };
-  // v0.6.7：入口記錄。熔斷是宿主 runtime 層，JS 無法攔；但每次呼叫與失敗明細都會落到 storage，
+  // v0.6.8：入口記錄。熔斷是宿主 runtime 層，JS 無法攔；但每次呼叫與失敗明細都會落到 storage，
   // 並在失敗時鏡像最近 5 筆到宿主日誌（App 內「插件日誌」可直接看，不必 adb）。
   const guarded = {};
   for (const group of Object.keys(plugin)) {

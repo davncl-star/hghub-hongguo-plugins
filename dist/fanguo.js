@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.fanguo',
   name: '飯果',
-  version: '0.6.7',
+  version: '0.6.8',
   protocol: 1,
   kind: 'source',
   description: '飯果（西飯）短劇：標籤目錄、搜尋、分集與播放',

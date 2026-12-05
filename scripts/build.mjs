@@ -29,10 +29,11 @@ for (const entry of catalog.plugins) {
   manifest.plugins.push({ id: entry.id, name: entry.name, version: catalog.version, url: entry.dist });
   console.log('Built dist/' + entry.dist + ' (' + Buffer.byteLength(bundle) + ' bytes)');
 }
-const docs = ['README.md','LICENSE','NOTICE.md','HOST-PATCH.md','ANDROID-BUILD.md','ANDROID-ACCEPTANCE.md','QINGKONG-TEST.md','LOGIN-AND-AGEDM.md','FIXES-v013.md','LOGIN-FIX.md','PLAYBACK-FIX.md','AGEDM-HLS.md','CG51.md','TROUBLESHOOTING.md','SOURCES.md','FIXES-v040.md','FIXES-v050.md','FIXES-v060.md','FIXES-v061.md', 'FIXES-v062.md', 'FIXES-v063.md', 'FIXES-v064-cache.md', 'FIXES-v065.md', 'FIXES-v066.md', 'FIXES-v067.md', 'FIXES-host-cancel-fault.md', 'FIXES-host-cache-home.md'];
+const docs = ['README.md','LICENSE','NOTICE.md','HOST-PATCH.md','ANDROID-BUILD.md','ANDROID-ACCEPTANCE.md','QINGKONG-TEST.md','LOGIN-AND-AGEDM.md','FIXES-v013.md','LOGIN-FIX.md','PLAYBACK-FIX.md','AGEDM-HLS.md','CG51.md','TROUBLESHOOTING.md','SOURCES.md','FIXES-v040.md','FIXES-v050.md','FIXES-v060.md','FIXES-v061.md', 'FIXES-v062.md', 'FIXES-v063.md', 'FIXES-v064-cache.md', 'FIXES-v065.md', 'FIXES-v066.md', 'FIXES-v067.md', 'FIXES-v068.md', 'FIXES-host-cancel-fault.md', 'FIXES-host-cache-home.md'];
 for (const file of docs) await copyFile(resolve(root, file), resolve(root, 'dist', file));
 await mkdir(resolve(root, 'dist/host-patch'), { recursive: true });
 await copyFile(resolve(root, 'host-patch/hghub-cenc.patch'), resolve(root, 'dist/host-patch/hghub-cenc.patch'));
 await copyFile(resolve(root, 'host-patch/hghub-cancel-fault.patch'), resolve(root, 'dist/host-patch/hghub-cancel-fault.patch'));
+await copyFile(resolve(root, 'host-patch/hghub-image-singleflight.patch'), resolve(root, 'dist/host-patch/hghub-image-singleflight.patch'));
 await writeFile(resolve(root, 'dist/manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log('Built dist/manifest.json with ' + manifest.plugins.length + ' plugins (v' + catalog.version + ')');
