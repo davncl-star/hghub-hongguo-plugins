@@ -127,7 +127,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.huangdou',
   name: '黃豆',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '黃豆短劇（hdaisp.com 官方選線），需解開上游 App 公開的 AES-CBC / HMAC-SHA256 請求協定',
@@ -498,7 +498,9 @@ export default function createPlugin(hg) {
     if (!media) {
       const fallback = host + '/api/drama/hls/' + encodeURIComponent(sourceID) + '/' + seq + '/play.m3u8?line=free';
       cancelled(hg, ctx);
-      const response = await hg.http.fetch({ url: fallback, headers: { 'User-Agent': UA, Referer: host + '/home' }, responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1 });
+      const response = await hg.http.fetch({ url: fallback, headers: { 'User-Agent': UA, Referer: host + '/home' }, responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+    });
       if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '黃豆備用播放列表不可用', { retryable: response.status >= 500, details: { status: response.status } });
       if (!/^\s*#EXTM3U/.test(text(response.data))) pluginError(hg, 'UPSTREAM_CHANGED', '黃豆備用播放列表無效');
       media = fallback;

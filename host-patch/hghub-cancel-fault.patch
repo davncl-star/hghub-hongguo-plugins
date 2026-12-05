@@ -1,0 +1,33 @@
+diff --git a/src-tauri/crates/hpp/src/runtime.rs b/src-tauri/crates/hpp/src/runtime.rs
+index b7392fd..585ecb1 100644
+--- a/src-tauri/crates/hpp/src/runtime.rs
++++ b/src-tauri/crates/hpp/src/runtime.rs
+@@ -571,6 +571,17 @@ impl Worker {
+                     let pump = engine.pump();
+                     if pump.is_err() || engine.interrupted.load(Ordering::Relaxed) {
+                         let owner = engine.owner.borrow().clone();
++                        // The engine aborts a job when the caller cancels the request that is
++                        // running. That is the caller walking away, not a plugin fault, so it
++                        // must not count toward the consecutive-failure stop.
++                        let cancelled_owner = calls
++                            .get(&owner)
++                            .is_some_and(|c| c.cancel.is_cancelled())
++                            || token_map
++                                .lock()
++                                .unwrap()
++                                .get(&owner)
++                                .is_some_and(CancellationToken::is_cancelled);
+                         let reason = pump.err().unwrap_or_else(PluginError::timeout);
+                         for (id, c) in calls.drain() {
+                             let e = if id == owner {
+@@ -590,7 +601,9 @@ impl Worker {
+                             t.cancel();
+                         }
+                         generation += 1;
+-                        failures += 1;
++                        if !cancelled_owner {
++                            failures += 1;
++                        }
+                         if failures >= 3 {
+                             let error = PluginError::internal(
+                                 "运行时连续故障，已停止；请重试或重新启用插件",

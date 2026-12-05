@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.chaoliu',
   name: '潮流AV',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '潮流AV（mjv 系列站台）站源移植',
@@ -400,7 +400,8 @@ export default function createPlugin(hg) {
     const referer = result.site + '/zh/' + series + '.html';
     const response = await hg.http.fetch({
       url: result.site + playerPath, headers: { 'User-Agent': UA, Referer: referer, Accept: 'text/html' },
-      responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 4 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 4 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '潮流AV 播放页不可用', { details: { status: response.status } });
     const sources = parseSources(text(response.data), result.site);

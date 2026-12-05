@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.jdys',
   name: '绝对影视',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: '绝对影视：分类、搜索、详情与 AES 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -57,6 +57,7 @@ export default function (hg) {
       redirect: 'manual',
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (res.status === 429) fail('UPSTREAM_ERROR', '上游限流（HTTP 429），请稍后再试', { retryable: true });
     if (res.status >= 300 && res.status < 400 && res.headers && res.headers.location) {
@@ -202,7 +203,7 @@ export default function (hg) {
             id: absUrl(href),
             index: i + 1,
             episodeNumber: i + 1,
-            label: links[i].text().trim() || String(i + 1),
+            label: links[i].text().trim() || String(i + 1)
           });
         }
         if (!episodes.length) fail('UPSTREAM_CHANGED', '未解析到分集');

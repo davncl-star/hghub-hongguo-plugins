@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.xiaohys',
   name: '小红影视',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: '小红影视：DS 列表接口、详情多线路与 AES 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -195,6 +195,7 @@ export default function (hg) {
       retry: 1,
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
     return res.data;
@@ -215,7 +216,7 @@ export default function (hg) {
       },
       responseType: 'json',
       timeoutMs: 15000,
-      signal: ctx && ctx.signal,
+      signal: ctx && ctx.signal
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '列表暂时不可用（HTTP ' + res.status + '）');
     const rows = res.data && res.data.list;
@@ -330,7 +331,7 @@ export default function (hg) {
               id: pathId(href),
               index: j + 1,
               episodeNumber: j + 1,
-              label: links[j].text().trim() || String(j + 1),
+              label: links[j].text().trim() || String(j + 1)
             });
           }
           if (episodes.length) playlists.push({ id: String(i + 1), label: from[i] || ('线路' + (i + 1)), episodes });
@@ -365,7 +366,7 @@ export default function (hg) {
             body: { form: { url: playUrl, referer: pageUrl } },
             responseType: 'json',
             timeoutMs: 15000,
-            signal: ctx && ctx.signal,
+            signal: ctx && ctx.signal
           });
           if (!res.ok || !res.data) fail('UPSTREAM_ERROR', '播放接口暂时不可用');
           const key = md5hex('www.xiaohys.com').slice(0, 16);

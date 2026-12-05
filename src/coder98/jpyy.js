@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.jpyy',
   name: '金牌影视',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: '金牌影视匿名接口：分类、搜索、详情与播放。签名用 MD5+SHA1。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -63,6 +63,7 @@ export default function (hg) {
       timeoutMs: 15000,
       retry: 1,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', (label || '接口') + '暂时不可用（HTTP ' + res.status + '）');
     if (!res.data || typeof res.data !== 'object') fail('UPSTREAM_CHANGED', (label || '接口') + '返回结构已变化');
@@ -78,6 +79,7 @@ export default function (hg) {
       retry: 1,
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', (label || '页面') + '暂时不可用（HTTP ' + res.status + '）');
     return res.data;
@@ -183,7 +185,7 @@ export default function (hg) {
             id: nid,
             index: i + 1,
             episodeNumber: i + 1,
-            label: String(e.name || i + 1),
+            label: String(e.name || i + 1)
           });
         }
         const titleM = html.match(/<title>([^<]+)<\/title>/);

@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.fanguo',
   name: '飯果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '飯果（西飯）短劇：標籤目錄、搜尋、分集與播放',
@@ -223,7 +223,8 @@ export default function createPlugin(hg) {
     const response = await hg.http.fetch({
       url, method: options.method || 'GET', body: options.body,
       headers: { Accept: '*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: BASE + '/', 'User-Agent': UA, ...object(options.headers) },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1,
+            ...(options.method ? {} : { credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 } })
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '飯果介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     let data;

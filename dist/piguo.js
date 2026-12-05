@@ -126,7 +126,7 @@ export const meta = {
   id: 'zhenguojian.piguo',
   title: '皮果',
   name: '皮果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '皮果：短劇 maccms 網頁站源',
@@ -479,7 +479,8 @@ export default function createPlugin(hg) {
       url,
       headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
       responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs,
-      maxBytes: 8 * 1024 * 1024, retry: 1
+      maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     let response = await request();
     const body = text(response.data);

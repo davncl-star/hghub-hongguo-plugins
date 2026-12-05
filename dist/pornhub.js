@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.pornhub',
   name: 'Pornhub',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: 'Pornhub：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -171,6 +171,7 @@ export default function (hg) {
       retry: 1,
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
     if (typeof res.data !== 'string' || !res.data) fail('UPSTREAM_CHANGED', '页面内容为空');
@@ -340,7 +341,7 @@ export default function (hg) {
             kind: 'media',
             format: 'hls',
             label: String(e.quality || 'hls'),
-            headers: headers(),
+            headers: headers()
           });
         }
         if (!streams.length) fail('UPSTREAM_CHANGED', '未解析到 HLS 地址');

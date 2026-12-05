@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.guanguo',
   name: '觀果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '觀果（围观）短劇：POST 目錄搜尋、詳情分集與播放',
@@ -130,7 +130,8 @@ export default function createPlugin(hg) {
         Accept: '*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: BASE + '/', 'User-Agent': UA,
         'Content-Type': 'application/json; charset=utf-8', ...object(options.headers)
       },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1,
+            ...(options.method ? {} : { credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 } })
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '觀果介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     let data;

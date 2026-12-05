@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.jinguoduanju',
   name: '禁果短剧',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '禁果短剧站源移植',
@@ -281,7 +281,8 @@ export default function createPlugin(hg) {
         if (method === 'POST') headers['Content-Type'] = 'application/json';
         const response = await hg.http.fetch({
           url, method: method || 'GET', headers, body: method === 'POST' ? { json: body || {} } : undefined,
-          responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 0
+          responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 0,
+          ...(method ? {} : { credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 } })
         });
         if (response.status === 401 && attempt === 0) { token = await ensureToken(ctx, true); continue; }
         if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '禁果短剧 接口请求失败', { details: { status: response.status } });

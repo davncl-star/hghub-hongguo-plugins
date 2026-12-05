@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.apple',
   name: '小苹果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: '小苹果影视 App 接口：分类、搜索、详情与 HLS 播放。上游为 HTTP。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -169,6 +169,7 @@ export default function (hg) {
       timeoutMs: 15000,
       retry: 1,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', (label || '接口') + '暂时不可用（HTTP ' + res.status + '）');
     if (!res.data || typeof res.data !== 'object') fail('UPSTREAM_CHANGED', (label || '接口') + '返回结构已变化');
@@ -275,7 +276,7 @@ export default function (hg) {
             index,
             episodeNumber: index,
             label: String(e.key),
-            title: String(e.key),
+            title: String(e.key)
           });
         }
         if (!episodes.length) fail('UPSTREAM_CHANGED', '未解析到分集');

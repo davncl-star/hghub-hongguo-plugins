@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.huaguo',
   title: '花果',
   name: '花果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '花果：短劇 maccms 網頁站源',
@@ -113,7 +113,8 @@ async function passXcdnChallenge(hg, ctx, timeoutMs) {
     const init = await hg.http.fetch({
       url: SITE + '/__xcdn/captcha/api/init',
       headers: { 'User-Agent': UA, Accept: 'application/json', Referer: SITE + '/' },
-      responseType: 'json', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
+      responseType: 'json', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!init.ok) return false;
     const initObj = typeof init.data === 'string' ? JSON.parse(init.data) : object(init.data);
@@ -137,7 +138,8 @@ async function passXcdnChallenge(hg, ctx, timeoutMs) {
         'User-Agent': UA, Accept: 'application/json', Referer: SITE + '/',
         'X-CDN-VERIFY-NONCE': String(nonce), 'X-CDN-VERIFY-RESULT': hash
       },
-      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0
+      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     return verify.ok || verify.status === 302;
   } catch { return false; }
@@ -315,7 +317,8 @@ export default function createPlugin(hg) {
       url,
       headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
       responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs,
-      maxBytes: 8 * 1024 * 1024, retry: 1
+      maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     let response = await request();
     const body = text(response.data);

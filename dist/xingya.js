@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.xingya',
   name: '星芽短剧',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: '星芽短剧 App 接口：分类、搜索、详情与直链播放。登录令牌保存在插件存储中。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -221,7 +221,7 @@ export default function (hg) {
       headers: h,
       body: { form: { device: deviceId() } },
       responseType: 'json',
-      timeoutMs: 15000,
+      timeoutMs: 15000
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '登录暂时不可用（HTTP ' + res.status + '）');
     const token = res.data && res.data.data && res.data.data.token;
@@ -326,7 +326,7 @@ export default function (hg) {
         if (!q) return { items: [], next: null };
         const body = await getJson(origin() + '/v3/search', ctx, '搜索', {
           method: 'POST',
-          json: { text: encodeURIComponent(q) },
+          json: { text: encodeURIComponent(q) }
         });
         const rows = body.data && body.data.theater && body.data.theater.search_data;
         return { items: mapList(rows), next: null };
@@ -353,7 +353,7 @@ export default function (hg) {
             id: String(index),
             index,
             episodeNumber: index,
-            label: String(index),
+            label: String(index)
           });
         }
         if (!episodes.length) fail('UPSTREAM_CHANGED', '未解析到分集');

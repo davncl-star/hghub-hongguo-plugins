@@ -125,7 +125,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.yeguo',
   name: '野果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '野果短劇：分類、劇集與播放來源',
@@ -278,7 +278,8 @@ export default function createPlugin(hg) {
       },
       body: isGet ? undefined : query(values),
       responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000,
-      maxBytes: 8 * 1024 * 1024, retry: 1
+      maxBytes: 8 * 1024 * 1024, retry: 1,
+      ...(isGet ? { credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 } } : {})
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '野果介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     let envelope;

@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.agedm',
   name: 'AGE動漫',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: 'AGE 動漫番劇來源（測試站源）',
@@ -196,7 +196,8 @@ export default function createPlugin(hg) {
     const response = await hg.http.fetch({
       url: API + route,
       headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/', Origin: SITE },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'AGE 介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     let data;
@@ -268,7 +269,8 @@ export default function createPlugin(hg) {
     const response = await hg.http.fetch({
       url: 'https://m3u8.wuzhoupai.com:8443/?url=' + encoded,
       headers: { 'User-Agent': UA, Referer: SITE + '/' },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 2 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 2 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) return '';
     const match = /var Vurl\s*=\s*'([^']*)'/.exec(text(response.data));

@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.hdmoli',
   name: 'hdmoli',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: 'hdmoli：电影、剧集、动画分类、搜索、详情与播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -168,6 +168,7 @@ export default function (hg) {
       retry: 1,
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
     return res.data;
@@ -181,6 +182,7 @@ export default function (hg) {
       timeoutMs: 15000,
       retry: 1,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', (label || '接口') + '暂时不可用（HTTP ' + res.status + '）');
     return res.data;
@@ -302,7 +304,7 @@ export default function (hg) {
               id: pathId(href),
               index: j + 1,
               episodeNumber: j + 1,
-              label: links[j].text().trim() || String(j + 1),
+              label: links[j].text().trim() || String(j + 1)
             });
           }
           if (episodes.length) playlists.push({ id: String(i + 1), label: '线路' + (i + 1), episodes });

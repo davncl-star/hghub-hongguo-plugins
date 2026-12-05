@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.cg51',
   name: '51吃瓜',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '51吃瓜圖文短片來源（測試站源）',
@@ -75,7 +75,8 @@ export default function createPlugin(hg) {
     cancelled(hg, ctx);
     const response = await hg.http.fetch({
       url, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
-      responseType: 'text', signal: ctx.signal, timeoutMs, maxBytes: 8 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx.signal, timeoutMs, maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '51吃瓜暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     return text(response.data);

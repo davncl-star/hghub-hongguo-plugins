@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.faguo',
   title: '发果',
   name: '发果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '发果：短劇 maccms 網頁站源',
@@ -219,7 +219,8 @@ export default function createPlugin(hg) {
       url,
       headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
       responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs,
-      maxBytes: 8 * 1024 * 1024, retry: 1
+      maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', PROFILE.name + '暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     return text(response.data);

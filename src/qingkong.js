@@ -2,7 +2,7 @@ import { createCache } from './_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.qingkong',
   name: '青空',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '青空次元：番剧、剧场动画、特摄',
@@ -141,7 +141,8 @@ export default function createPlugin(hg) {
     const url = API + route + (values && Object.keys(values).length ? '?' + query(values) : '');
     const response = await hg.http.fetch({
       url, headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/', Origin: SITE, ...authHeaders() },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: maxBytes || 8 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: maxBytes || 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '青空介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     let data;
@@ -249,7 +250,8 @@ export default function createPlugin(hg) {
     const response = await hg.http.fetch({
       url: API + '/user/profile',
       headers: { 'User-Agent': UA, Accept: 'application/json', Referer: SITE + '/', ...authHeaders() },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 12000, maxBytes: 1024 * 1024, retry: 0
+      responseType: 'text', signal: ctx.signal, timeoutMs: 12000, maxBytes: 1024 * 1024, retry: 0,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (response.status === 401) { if (!authToken) return null; authToken = null; return null; }
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '青空帳號介面暫時不可用 (status=' + response.status + ', body=' + text(response.data).slice(0, 100) + ')', { details: { status: response.status, token: tokenDebug, body: text(response.data).slice(0, 120) } });

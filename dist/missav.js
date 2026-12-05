@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',
@@ -239,8 +239,9 @@ async function fetchText(hg, url, ctx, site = SITES[0]) {
   cancelled(hg, ctx);
   const response = await hg.http.fetch({
     url, headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', Referer: site + '/' },
-    responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
-  });
+    responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1,
+    credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+    });
   if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'MissAV 请求失败', { details: { status: response.status } });
   return text(response.data);
 }

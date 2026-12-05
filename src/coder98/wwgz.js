@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.wwgz',
   name: '农民影视',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: '农民影视：分类、搜索、多线路详情与 nmvod 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -49,6 +49,7 @@ export default function (hg) {
       retry: 1,
       maxBytes: 8 * 1024 * 1024,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
     return res.data;
@@ -142,7 +143,7 @@ export default function (hg) {
           responseType: 'text',
           timeoutMs: 15000,
           maxBytes: 8 * 1024 * 1024,
-          signal: ctx && ctx.signal,
+          signal: ctx && ctx.signal
         });
         if (!res.ok) fail('UPSTREAM_ERROR', '搜索暂时不可用（HTTP ' + res.status + '）');
         return { items: parseCards(res.data), next: null };
@@ -176,7 +177,7 @@ export default function (hg) {
               id: encodeURIComponent(parts[1]),
               index: j + 1,
               episodeNumber: j + 1,
-              label: from.length === 1 ? from[i] + '-' + parts[0] : parts[0],
+              label: from.length === 1 ? from[i] + '-' + parts[0] : parts[0]
             });
           }
           if (episodes.length) playlists.push({ id: String(i + 1), label: from[i], episodes });
@@ -198,7 +199,7 @@ export default function (hg) {
           Referer: origin() + '/',
           'sec-fetch-site': 'cross-site',
           'sec-fetch-mode': 'navigate',
-          'sec-fetch-dest': 'iframe',
+          'sec-fetch-dest': 'iframe'
         });
         const match = html.match(/var\s+config\s*=\s*(\{[\s\S]*?\})/);
         const playUrl = match && match[1] && (match[1].match(/url"\s*:\s*"(.+?)"/) || [])[1];

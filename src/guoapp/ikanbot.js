@@ -3,7 +3,7 @@ import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',
@@ -147,7 +147,8 @@ export default function createPlugin(hg) {
     cancelled(hg, ctx);
     const response = await hg.http.fetch({
       url, headers: { 'User-Agent': UA, Accept: 'text/html,application/json,*/*', Referer: referer || SAFE_REFERER },
-      responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'ikanbot 请求失败', { details: { status: response.status } });
     return text(response.data);

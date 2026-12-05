@@ -48,7 +48,7 @@ test('六個名稱空間都能 import 且 meta 符合合約', () => {
     const meta = METAS[id];
     assert.equal(meta.id, 'zhenguojian.' + id);
     assert.equal(meta.protocol, 1);
-    assert.equal(meta.version, '0.6.4');
+    assert.equal(meta.version, '0.6.7');
     assert.equal(meta.kind, 'source');
   }
 });
@@ -418,4 +418,30 @@ test('missav：卡片、詳情與 surrit m3u8 映射', async () => {
   assert.equal(playback.streams[0].url, video);
   assert.equal(playback.streams[0].format, 'hls');
   assert.deepEqual(plugin.media.matchUrl({ url: 'https://missav.live/cn/abc-123' }), { mediaId: 'missav:abc-123' });
+});
+
+test('beabox：診斷日誌寫入 storage，保留失敗原因且不含金鑰', async () => {
+  const { host, storage } = withAES(async request => {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/configs') return { status: 500, data: 'boom' };
+    if (url.pathname === '/api/vod/latest') {
+      return { data: { code: 200, data: encryptedBeabox({ list: [{ vodId: 'bb9', vodName: '診斷片', vodClass: ['黑丝'] }], total: 1, totalPages: 1 }) } };
+    }
+    return { status: 404, data: '' };
+  });
+  const plugin = beabox(host);
+  const categories = await plugin.catalog.getCategories(context());
+  assert.ok(categories.length > 1);
+  let log = [];
+  for (let attempt = 0; attempt < 80 && !log.length; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+    log = storage.get('guoapp.beabox.diag') || [];
+  }
+  assert.ok(log.length > 0, '診斷日誌應寫入 storage');
+  assert.ok(log.some(entry => entry.e === 'boot'), '應有啟動記錄');
+  assert.ok(log.some(entry => entry.e === 'api.fail' && /HTTP 500/.test(entry.err || '')), '應記錄 500 失敗原因');
+  assert.ok(log.some(entry => entry.e === 'call' && entry.m === 'catalog.getCategories'), '應記錄入口呼叫');
+  assert.ok(log.some(entry => entry.e === 'cats.fallback' && entry.tags > 0), '應記錄分類 fallback 結果');
+  assert.ok(!JSON.stringify(log).includes('f6322fa1'), '不得把金鑰寫進日誌');
+  assert.equal(beaboxMeta.settings[0].key, 'diag');
 });

@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.guipian',
   name: '鬼片網',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '鬼片網：恐怖片、国产剧、动漫，多线路分集与播放解析',
@@ -255,7 +255,8 @@ export default function createPlugin(hg) {
     const response = await hg.http.fetch({
       url,
       headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
-      responseType: 'text', signal: ctx && ctx.signal, timeoutMs, maxBytes: 8 * 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx && ctx.signal, timeoutMs, maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '鬼片網暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     return text(response.data);

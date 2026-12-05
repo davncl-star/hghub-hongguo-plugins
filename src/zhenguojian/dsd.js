@@ -4,7 +4,7 @@
 export const meta = {
   id: 'zhenguojian.dsd',
   name: '帝果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '帝果：線上影片目錄、搜尋與播放來源',
@@ -313,7 +313,8 @@ export default function createPlugin(hg) {
       url,
       headers: { Accept: 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', 'User-Agent': UA, Referer: referer || SITE + '/' },
       responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000,
-      maxBytes: 8 * 1024 * 1024, retry: 1
+      maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '帝果暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     return text(response.data);

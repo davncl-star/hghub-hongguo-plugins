@@ -2,7 +2,7 @@ import { stableImageRef } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.heitao',
   name: '黑桃影视',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '黑桃影视（heitaodj）站源移植',

@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.niuguo',
   name: '牛果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '牛果短劇：/list、/detail 加密回傳與 jx 解析播放',
@@ -398,7 +398,8 @@ export default function createPlugin(hg) {
     const response = await hg.http.fetch({
       url, headers: {
         'User-Agent': UA, Accept: '*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/'
-      }, responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1
+      }, responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 8 * 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '牛果暫時不可用', { retryable: response.status >= 500, details: { status: response.status, url } });
     return decryptResponse(hg, text(response.data), url);
@@ -434,8 +435,9 @@ export default function createPlugin(hg) {
         const url = base + '/jx/' + script + '?url=' + encodeURIComponent(internalID);
         const response = await hg.http.fetch({
           url, headers: { 'User-Agent': UA, Accept: '*/*', Referer: base + '/' },
-          responseType: 'text', signal: ctx.signal, timeoutMs: 15000, maxBytes: 2 * 1024 * 1024, retry: 0
-        });
+          responseType: 'text', signal: ctx.signal, timeoutMs: 15000, maxBytes: 2 * 1024 * 1024, retry: 0,
+          credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+    });
         if (!response.ok) { lastCode = 'UPSTREAM_ERROR'; continue; }
         let data;
         try { data = JSON.parse(text(response.data)); } catch { lastCode = 'UPSTREAM_CHANGED'; continue; }

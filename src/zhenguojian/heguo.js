@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.heguo',
   name: '河果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '河果短劇：Next.js 頁面資料目錄、詳情與分集',
@@ -144,7 +144,8 @@ export default function createPlugin(hg) {
         'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/', ...(opts.headers || {})
       },
       body: opts.body, responseType: 'text', signal: ctx.signal,
-      timeoutMs: opts.timeoutMs || 20000, maxBytes: opts.maxBytes || 8 * 1024 * 1024, retry: 1
+      timeoutMs: opts.timeoutMs || 20000, maxBytes: opts.maxBytes || 8 * 1024 * 1024, retry: 1,
+      ...(opts.method ? {} : { credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 } })
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '河果暫時不可用', { retryable: response.status >= 500, details: { status: response.status, url } });
     return text(response.data);

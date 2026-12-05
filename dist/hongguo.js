@@ -633,7 +633,7 @@ return { sign, app: portableSign.app };
 export const meta = {
   id: 'zhenguojian.hongguo',
   name: '紅果',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '紅果真人劇、漫劇與 AI 劇來源',
@@ -897,7 +897,9 @@ export default function createPlugin(hg) {
 
   async function webText(url, ctx) {
     cancelled(hg, ctx);
-    const response = await hg.http.fetch({ url, headers: { 'User-Agent': WEB_UA, Referer: WEB_BASE + '/', Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'zh-CN,zh;q=0.9' }, responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 4 * 1024 * 1024, retry: 1 });
+    const response = await hg.http.fetch({ url, headers: { 'User-Agent': WEB_UA, Referer: WEB_BASE + '/', Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'zh-CN,zh;q=0.9' }, responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: 4 * 1024 * 1024, retry: 1,
+    credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+    });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '紅果網頁暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     const body = text(response.data);
     if (/_cf_chl_opt|Just a moment|Access denied/i.test(body)) pluginError(hg, 'INTERACTION_REQUIRED', '紅果網頁要求人機驗證');
@@ -919,7 +921,8 @@ export default function createPlugin(hg) {
     const response = await hg.http.fetch({
       url: WEB_BASE + '/incent_resource/suggestion?' + orderedQuery({ app_id: '8662', query, count: String(count) }),
       headers: { 'User-Agent': WEB_UA, Referer: WEB_BASE + '/', Accept: 'application/json', 'Accept-Language': 'zh-CN,zh;q=0.9' },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 12000, maxBytes: 1024 * 1024, retry: 1
+      responseType: 'text', signal: ctx.signal, timeoutMs: 12000, maxBytes: 1024 * 1024, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '紅果搜尋聯想暫時不可用', { retryable: response.status >= 500 });
     const data = jsonResponse(response), records = Array.isArray(data?.suggest_list) ? data.suggest_list : list(data?.data?.suggest_list);
@@ -1029,7 +1032,9 @@ export default function createPlugin(hg) {
       const fallback = firstText(model.fallback_api, object(model.fallback_api).fallback_api, list(model.fallback_api)[0]);
       const url = new URL(fallback, MODEL_API);
       if (!/(^|\.)(fqnovel\.com|snssdk\.com)$/.test(url.hostname)) pluginError(hg, 'UPSTREAM_CHANGED', '紅果播放回退網域不被允許');
-      const response = await hg.http.fetch({ url: url.toString(), headers: { 'User-Agent': VIDEO_UA }, responseType: 'text', signal: ctx.signal, timeoutMs: 15000, maxBytes: MAX_BODY, retry: 1 });
+      const response = await hg.http.fetch({ url: url.toString(), headers: { 'User-Agent': VIDEO_UA }, responseType: 'text', signal: ctx.signal, timeoutMs: 15000, maxBytes: MAX_BODY, retry: 1,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+    });
       if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '紅果播放回退介面暫時不可用', { retryable: response.status >= 500 });
       const outer = jsonResponse(response); data = object(object(outer?.video_info).data); model = object(data.video_model);
     }

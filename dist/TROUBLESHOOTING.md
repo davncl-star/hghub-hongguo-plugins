@@ -1,7 +1,7 @@
 # HGhub 真果鑑插件集：問題與修復記錄
 
 更新日期：2026-12-04  
-適用版本：42 源插件集 v0.6.4
+適用版本：42 源插件集 v0.6.7
 裝置：MI 8（62e1d64c）、Neo 7（realme RMX5060）、Android 10、arm64-v8a、`com.hghub.player`
 
 本文件整理移植、建置、登入、播放與實機驗收期間遇到的問題。只記錄已有程式碼、測試或實機證據的結論；未定位的機制明確標為未定位。
@@ -248,3 +248,42 @@ v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真�
 - 驗證：84/84 unit tests、42/42 合約檢查；dev_host 實測 38 個分類，「黑丝」第一頁與第二頁各 20 筆且 ID 不重疊，首頁三區各 20 筆。
 - 實機驗收：使用者於 2026-12-04 在 neo 7 測試後確認未發現問題。
 - 完整量化與官方模組對照見 `FIXES-v063.md`。
+
+## 11. v0.6.7 筆盒熔斷的診斷日誌（2026-12-05）
+
+背景：v0.6.6 修掉 `fetchRaw` 對 POST 誤帶 cache 的問題後，本機 dev_host 與 91 個 unit test 全過，但 neo 7 實機切換到筆盒仍出現「連續故障，已停止」。宿主熔斷條件是 `runtime.rs:594-605` 連續 3 次 `pump` 失敗，錯誤訊息被壓成一句話，沒有呼叫堆疊。
+
+v0.6.7 在 `src/guoapp/beabox.js` 內加持久化診斷：storage key `guoapp.beabox.diag`，環形 150 筆、TTL 7 天，記錄 `boot`／`fetch`／`fetch.ok`／`fetch.err`／`api.ok`／`api.fail`／`catalog`／`cats.*`／`call`／`done`／`fail`。URL 只留 host + pathname；插件設定 `diag` 可關。
+
+拉取（app 私有目錄，需 `run-as`）：
+
+```powershell
+adb -s <serial> exec-out run-as com.hghub.player cat hpp/zhenguojian.beabox/storage.json > storage.json
+```
+
+內容是 `{ "guoapp.beabox.diag": { "t": 到期秒, "v": [...] } }`，`v` 為記錄陣列。宿主日誌面板可見即時版本（記憶體 ring buffer，重啟清空）。
+
+注意：本版只加觀測，未修熔斷；真因待實機日誌。
+
+## 12. 「連續故障，已停止」的真因：取消被當成插件故障（2026-12-05）
+
+v0.6.7 的診斷日誌把問題釘死在宿主端：事發 420 ms 內 9 次 `catalog.list` 的 `fetch.ok`／`api.ok`／`catalog` 全正常，**沒有任何 `fetch.err`／`api.fail`**，只有 2 次寫到 `done` —— JS 是被外力中止的，不是插件回錯。
+
+根因在 `src-tauri/crates/hpp/src/runtime.rs:571-593`：前端切換片源／分頁會對所有 pending request 送 `cancel`（`src/plugins/usePluginRequests.ts:13/18`、`metadataCache.ts:14/19`），取消觸發引擎 interrupt（`:67-83`），`pump` 因此失敗；失敗分支無條件 `failures += 1`，連續 3 次就熔斷。取消是呼叫方主動走人，不是插件故障。請求慢、切換時有東西可取消的筆盒因此中槍；4kav 這類秒失敗的源不會。
+
+修法在宿主：`host-patch/hghub-cancel-fault.patch` 讓失敗分支先判斷 owner 呼叫是否已被取消，取消則不累計，真實例外與 1 秒 slice 超時照舊計數。插件程式碼不變。
+
+A/B（同一工具鏈的 `dev_host.exe`，8 輪「6 併發 + 60 ms 後全取消」）：baseline 在第 3 輪熔斷、健康檢查 `INTERNAL 运行时连续故障`；patched 8 輪不熔斷、健康檢查 rows=20 total=388210、宿主錯誤日誌 0 筆。完整證據見 `FIXES-host-cancel-fault.md`。
+
+症狀與修法都要跟 APK 綁定：只換插件 ZIP 不會好，必須重裝套了 patch 的 host APK（`ANDROID-BUILD.md`）。
+
+## 13. 首頁「N 個片源暫不可用」與縮圖重複下載（2026-12-05，host 0.0.8 → 0.0.11）
+
+兩個症狀都在宿主，不在插件：
+
+1. **逾時是 slice 中斷造成的誤報。** CDP 直接呼叫 `catalog.list` 回 `code=TIMEOUT`、`details.engine` 帶 `Exception { message: Some("interrupted") }`；同一插件 `catalog.getCategories` 只要 14–549ms。引擎每個 job 的 slice 原本是 1 秒（`runtime.rs` interrupt handler），手機上解析 20 筆列表就超過，42 源同時載入時成批失敗。改 12 秒後逾時歸零。
+2. **縮圖沒有磁碟快取。** 每次滾動都重打上游。`media.rs` 新增 `image_cache`（4 MiB/檔、256 MiB 總量、30 天 TTL）。實測 `.img` 滾動前後 37 → 37 不變，重啟 App 仍命中。
+
+另外首頁載入改 5 併發池 + 單次失敗重試一次 + 橫幅 15 秒自動收起，避免整排片源同時開引擎互搶。
+
+剩餘仍報錯的源屬上游本身：絕對影視（第三方廣告驗證 302）、小紅影視（302 非 JSON）、發果（目錄格式無效）、Hanime1（HTTP 403）；劇果／MissAV 在首頁偶發失敗但單獨呼叫成功。

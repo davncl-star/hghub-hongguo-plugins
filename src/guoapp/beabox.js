@@ -2,13 +2,16 @@ import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',
   homepage: 'https://bh4066.top/',
   defaultHeaders: { Referer: 'https://bh4066.top/', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36' },
-  timeouts: { read: 12, detail: 12, playback: 12 }
+  timeouts: { read: 12, detail: 12, playback: 12 },
+  settings: [
+    { key: 'diag', type: 'switch', label: '诊断日志（排查故障用）', description: '记录最近 150 次请求与错误，反馈问题时可在插件日志或 storage.json 中查看', default: true }
+  ]
 };
 
 const BASE = 'https://bh4066.top';
@@ -21,6 +24,9 @@ const COVER_DECRYPT_BYTES = 4096;
 const PAGE_SIZE = 20;
 const REQUEST_TIMEOUT_MS = 12000;
 const CATEGORY_TTL_MS = 30 * 60 * 1000;
+const DIAG_KEY = 'guoapp.beabox.diag';
+const DIAG_MAX = 150;
+const DIAG_TTL_SEC = 7 * 24 * 3600;
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
 function unwrap(value) {
@@ -64,6 +70,62 @@ function truncate(value, limit) { const chars = [...text(value)]; return chars.l
 function pluginError(hg, code, message, options) { throw new hg.PluginError(code, message, options); }
 function cancelled(hg, ctx) { if (ctx && ctx.signal && ctx.signal.aborted) pluginError(hg, 'CANCELLED', '操作已取消'); }
 function safeJSON(body) { return String(body).replace(/(^|[:,\s])(\d{16,})(?=\s*[,}\]])/g, '$1"$2"'); }
+
+function readDiagSetting(hg) {
+  try {
+    const value = hg.settings && hg.settings.get ? hg.settings.get('diag') : undefined;
+    if (value === undefined || value === null) return true;
+    return value !== false && value !== 'false' && value !== 0 && value !== '0';
+  } catch { return true; }
+}
+
+// v0.6.7：持久化診斷。宿主日誌只在記憶體、且熔斷後看不到呼叫細節，
+// 因此把最近 DIAG_MAX 筆事件寫進 hg.storage（每個插件 storage.json，可 adb 拉出）。
+function createDiag(hg, enabled) {
+  let entries = [];
+  let stored = [];
+  let loaded = false;
+  let chain = Promise.resolve();
+  async function load() {
+    if (loaded) return;
+    loaded = true;
+    try {
+      const saved = await hg.storage.get(DIAG_KEY);
+      if (Array.isArray(saved)) stored = saved.filter(item => item && typeof item === 'object').slice(-DIAG_MAX);
+    } catch {}
+  }
+  function list() { return [...stored, ...entries].slice(-DIAG_MAX); }
+  function flush() {
+    if (!enabled) return chain;
+    chain = chain.then(async () => {
+      await load();
+      await hg.storage.set(DIAG_KEY, list(), { ttlSec: DIAG_TTL_SEC });
+    }).catch(() => {});
+    return chain;
+  }
+  function record(event, data) {
+    try {
+      const entry = { t: Date.now(), e: String(event).slice(0, 40) };
+      if (data) {
+        for (const key of Object.keys(data)) {
+          const value = data[key];
+          if (value === undefined || value === null || value === '') continue;
+          if (typeof value === 'number' || typeof value === 'boolean') entry[key] = value;
+          else entry[key] = String(value).slice(0, 300);
+        }
+      }
+      entries.push(entry);
+      if (entries.length > DIAG_MAX) entries = entries.slice(-DIAG_MAX);
+      void flush();
+    } catch {}
+  }
+  function where(url) {
+    try { const parsed = new URL(String(url)); return parsed.host + parsed.pathname; }
+    catch { return String(url || '').slice(0, 120); }
+  }
+  return { record, flush, where, list, enabled };
+}
+
 function validId(id) { return /^[A-Za-z0-9]{1,64}$/.test(text(id)); }
 function validSite(value) {
   try {
@@ -145,6 +207,8 @@ export default function createPlugin(hg) {
   const categoryCacheStore = createCache(hg, 'guoapp.beabox.categories', { ttlSec: 1800, maxAgeMs: CATEGORY_TTL_MS, swrMs: 0 });
   let activeSite = '';
   let savedSitePromise = null;
+  const diag = createDiag(hg, readDiagSetting(hg));
+  diag.record('boot', { v: meta.version, app: hg.env && hg.env.app && hg.env.app.version, os: hg.env && hg.env.platform, proto: hg.env && hg.env.protocol, media: hg.env && hg.env.media && (hg.env.media.codecs || []).join('+') });
 
   function savedSite() {
     if (!savedSitePromise) savedSitePromise = siteCache.get('site', async () => '', { maxAgeMs: 86400000 * 365, swrMs: 0 }).then(hit => text(unwrap(hit.value))).catch(() => '');
@@ -159,14 +223,34 @@ export default function createPlugin(hg) {
 
   async function fetchRaw(url, ctx, method, body) {
     cancelled(hg, ctx);
-    const response = await hg.http.fetch({
-      url, method: method || 'GET', body: body ? { json: body } : undefined,
-      headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: (new URL(url)).origin + '/home' },
+    const verb = method || 'GET';
+    const started = Date.now();
+    const headers = { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: (new URL(url)).origin + '/home' };
+    const request = {
+      url, method: verb, headers,
       responseType: 'text', signal: ctx && ctx.signal, timeoutMs: REQUEST_TIMEOUT_MS, maxBytes: 20 * 1024 * 1024, retry: 0
-    });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    // host 代理會自動要求 gzip 並解壓；讓它處理，JS 這層只收純文字 JSON。
-    return text(response.data);
+    };
+    // v0.6.7：host cache 只接受匿名只讀 GET；beabox /api/* 全為 POST，
+    // 明確只對 GET 帶 cache/credentials，POST 一律帶 body，避免 host 判定混亂造成連續故障。
+    if (verb === 'GET' && !body) {
+      request.credentials = 'omit';
+      request.cache = { ttlSec: 300, staleIfErrorSec: 86400 };
+    } else {
+      request.body = { json: body || {} };
+    }
+    diag.record('fetch', { h: diag.where(url), m: verb, b: body ? String(JSON.stringify(body)).length : 0 });
+    try {
+      const response = await hg.http.fetch(request);
+      const payload = text(response.data);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      // host 代理會自動要求 gzip 並解壓；讓它處理，JS 這層只收純文字 JSON。
+      diag.record('fetch.ok', { h: diag.where(url), st: response.status, ms: Date.now() - started, n: payload.length, cache: response.fromCache === true });
+      return payload;
+    } catch (error) {
+      diag.record('fetch.err', { h: diag.where(url), m: verb, ms: Date.now() - started, code: error && error.code, err: error && error.message });
+      await diag.flush();
+      throw error;
+    }
   }
 
   async function discover(ctx) {
@@ -180,7 +264,7 @@ export default function createPlugin(hg) {
         const plain = hg.codec.utf8Decode(Uint8Array.from(bytes, (byte, index) => byte ^ keyBytes[index % keyBytes.length]));
         const domains = JSON.parse(safeJSON(plain));
         const found = Array.isArray(domains) ? domains.map(text).find(host => /bh4066\.top/i.test(host)) : '';
-        if (found) { const site = 'https://' + found.replace(/^https?:\/\//i, '').replace(/\/+$/, ''); if (validSite(site)) return site; }
+        if (found) { const site = 'https://' + found.replace(/^https?:\/\//i, '').replace(/\/+$/, ''); if (validSite(site)) { diag.record('site.discover', { h: diag.where(site) }); return site; } }
       } catch {}
     }
     return '';
@@ -192,15 +276,21 @@ export default function createPlugin(hg) {
     const sites = [...new Set([activeSite, saved, BASE].filter(validSite))];
     let last = null;
     for (const site of [...sites]) {
+      const started = Date.now();
       try {
         const url = site + '/api' + route + (params && Object.keys(params).length ? '?' + queryString(params) : '');
         const data = await fetchRaw(url, ctx, body ? 'POST' : 'GET', body);
         const envelope = object(JSON.parse(safeJSON(data)));
         const code = text(envelope.code);
         if (code && code !== '200') throw new Error('code=' + code + ' ' + text(envelope.msg));
+        const decoded = decodePayload(hg, envelope.data);
+        diag.record('api.ok', { r: route, h: diag.where(site).split('/')[0], ms: Date.now() - started, keys: Object.keys(object(decoded)).slice(0, 12).join(',') });
         rememberSite(site);
-        return decodePayload(hg, envelope.data);
-      } catch (error) { last = error; }
+        return decoded;
+      } catch (error) {
+        diag.record('api.fail', { r: route, h: diag.where(site).split('/')[0], ms: Date.now() - started, code: error && error.code, err: error && error.message });
+        last = error;
+      }
     }
     const found = await discover(ctx);
     if (found && !sites.includes(found)) {
@@ -234,6 +324,7 @@ export default function createPlugin(hg) {
     const body = object(data);
     const totalPages = integer(firstText(body.totalPages, body.pageCount, body.total_page));
     const total = integer(firstText(body.total, body.totalCount, body.total_count));
+    diag.record('catalog', { p: page, k: term ? 'search' : 'latest', q: keyword ? boxText(keyword).slice(0, 20) : '', rows: rows.length, items: items.length, total: total || items.length });
     return { items, hasMore: totalPages ? page < totalPages : rows.length >= PAGE_SIZE, total: total || items.length };
   }
 
@@ -316,6 +407,7 @@ export default function createPlugin(hg) {
           try {
             const config = object(await api('/configs', ctx, { platformType: 'h5' }));
             const tags = boxText(firstText(config.home_tags, config.homeTags, config.tags)).split(/[,，、]/).map(tag => tag.trim()).filter(Boolean).slice(0, 64);
+            diag.record('cats.config', { keys: Object.keys(config).slice(0, 10).join(','), tags: tags.length });
             if (tags.length) return [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
             configError = '/configs 沒有回 tags';
           } catch (error) {
@@ -331,6 +423,7 @@ export default function createPlugin(hg) {
               }
               if (tags.length >= 64) break;
             }
+            diag.record('cats.fallback', { rows: rowsOf(data).length, tags: tags.length });
             if (tags.length) return [{ id: 'all', label: '全部' }, ...tags.map(tag => ({ id: tag, label: tag }))];
           } catch (error) { lastCategoryError = String(error && error.details?.reason || error && error.message || error || ''); }
           return null;
@@ -382,5 +475,33 @@ export default function createPlugin(hg) {
       }
     }
   };
-  return plugin;
+  // v0.6.7：入口記錄。熔斷是宿主 runtime 層，JS 無法攔；但每次呼叫與失敗明細都會落到 storage，
+  // 並在失敗時鏡像最近 5 筆到宿主日誌（App 內「插件日誌」可直接看，不必 adb）。
+  const guarded = {};
+  for (const group of Object.keys(plugin)) {
+    const value = plugin[group];
+    if (typeof value === 'function') { guarded[group] = value; continue; }
+    if (!value || typeof value !== 'object') { guarded[group] = value; continue; }
+    const copy = {};
+    for (const name of Object.keys(value)) {
+      const fn = value[name];
+      if (typeof fn !== 'function' || (group === 'media' && name === 'matchUrl')) { copy[name] = fn; continue; }
+      copy[name] = async function guardedCall(...args) {
+        const label = group + '.' + name;
+        diag.record('call', { m: label });
+        try {
+          const result = await fn.apply(value, args);
+          diag.record('done', { m: label });
+          return result;
+        } catch (error) {
+          diag.record('fail', { m: label, code: error && error.code, err: error && error.message, d: error && error.details ? JSON.stringify(error.details).slice(0, 240) : '' });
+          try { hg.log.warn('beabox ' + label + ' 失败：' + String((error && error.message) || error) + ' 最近：' + JSON.stringify(diag.list().slice(-5))); } catch {}
+          await diag.flush();
+          throw error;
+        }
+      };
+    }
+    guarded[group] = copy;
+  }
+  return guarded;
 }

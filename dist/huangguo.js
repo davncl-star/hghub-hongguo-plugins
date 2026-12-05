@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.huangguo',
   name: '黄果短剧',
-  version: '0.6.4',
+  version: '0.6.7',
   protocol: 1,
   description: '黄果短剧站点源：首页、分类、搜索、详情、HLS 播放与图文。封面走站点公开的 AES-CBC 图片协议。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -210,6 +210,7 @@ export default function (hg) {
       timeoutMs: 15000,
       retry: 1,
       signal: ctx && ctx.signal,
+      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     return asData(res, label || path);
   }
@@ -222,7 +223,7 @@ export default function (hg) {
       body: { json: json || {} },
       responseType: 'json',
       timeoutMs: 20000,
-      signal: ctx && ctx.signal,
+      signal: ctx && ctx.signal
     });
     return asData(res, label || path);
   }
@@ -391,7 +392,7 @@ export default function (hg) {
         cats.push({
           id: String(row.id),
           label: String(row.name || row.title || row.id),
-          route: row.route ? String(row.route) : undefined,
+          route: row.route ? String(row.route) : undefined
         });
       }
       if (cats.length) {
@@ -505,7 +506,7 @@ export default function (hg) {
           layout: 'grid',
           imageAspect: 'portrait',
           items: latest.items,
-          more: true,
+          more: true
         });
         for (let i = 0; i < cats.length; i++) {
           const cat = cats[i];
@@ -518,7 +519,7 @@ export default function (hg) {
                 layout: 'row',
                 imageAspect: 'portrait',
                 items: page.items,
-                more: true,
+                more: true
               });
             }
           } catch (_) {}
@@ -555,13 +556,13 @@ export default function (hg) {
           tree.push({
             id: cats[i].id,
             label: cats[i].label,
-            sorts: SORTS,
+            sorts: SORTS
           });
         }
         tree.push({
           id: 'ranks',
           label: '排行榜',
-          children: RANK_CATES.map(function (c) { return { id: c.id, label: c.label }; }),
+          children: RANK_CATES.map(function (c) { return { id: c.id, label: c.label }; })
         });
         return tree;
       },
@@ -663,7 +664,7 @@ export default function (hg) {
         }
         const eps = episodesFrom(data);
         const detail = Object.assign({}, item, {
-          playlists: [{ id: 'main', label: '正片', kind: 'main', episodes: eps }],
+          playlists: [{ id: 'main', label: '正片', kind: 'main', episodes: eps }]
         });
         if (people.length) detail.people = people;
         return detail;
@@ -700,7 +701,7 @@ export default function (hg) {
             codec: key === 'hevc' ? 'hevc' : 'h264',
             label: key === 'hevc' ? 'HEVC' : (key === 'preview' ? '预览' : '主线'),
             cdnKey,
-            cdnValue,
+            cdnValue
           }));
         }
         if (!streams.length) fail('CONTENT_LOCKED', '未拿到播放地址');
@@ -802,7 +803,7 @@ export default function (hg) {
               kind: 'media',
               format: isMp4 ? 'progressive' : 'hls',
               label: '第' + (i + 1) + '段',
-              headers: { Referer: origin() + '/', 'User-Agent': UA },
+              headers: { Referer: origin() + '/', 'User-Agent': UA }
             });
           }
           if (streams.length) detail.streams = streams;
