@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.wuguo',
   title: '伍果',
   name: '伍果',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   kind: 'source',
   description: '伍果：短劇 maccms 網頁站源',
@@ -248,6 +248,7 @@ export default function createPlugin(hg) {
       if (!episodes.length) { lastError = new Error('未解析到分集列表'); continue; }
       const metaTag = regexExec(/<meta\b[^>]*name\s*=\s*["']description["'][^>]*>/i, html)?.[0];
       const title = cleanTitle(firstText(
+        regexExec(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i, html)?.[0],
         classText(html, ['module-info-heading', 'detail-title', 'video-info-title', 'page-title']),
         regexExec(/<title\b[^>]*>([\s\S]*?)<\/title>/i, html)?.[0]
       ));
@@ -257,8 +258,10 @@ export default function createPlugin(hg) {
         metaTag ? attr(metaTag, 'content') : ''
       ), 2000);
       let cover = '';
+      const heroTag = regexExec(/<img\b[^>]*class\s*=\s*["'][^"']*(?:bookCover|detail-?pic|video-info-pic)[^"']*["'][^>]*>/i, html)?.[0];
+      if (heroTag) cover = absoluteURL(firstText(attr(heroTag, 'data-original'), attr(heroTag, 'data-src'), attr(heroTag, 'src')), url);
       const pic = containerBlocks(html, ['module-item-pic', 'detail-pic', 'video-info-pic', 'pic']);
-      for (const block of pic.length ? pic : [html]) {
+      if (!cover) for (const block of pic.length ? pic : [html]) {
         for (const image of block.matchAll(/<img\b[^>]*>/gi)) {
           cover = absoluteURL(firstText(attr(image[0], 'data-original'), attr(image[0], 'data-src'), attr(image[0], 'src')), url);
           if (cover) break;

@@ -1,6 +1,6 @@
 # HGhub 插件集收錄來源
 
-版本：v0.6.13。移植規則（使用者 2026-12-02 指示）：
+版本：v0.6.14。移植規則（使用者 2026-12-02 指示）：
 
 1. 黃果相關使用 CoderL98 版本；黃果視頻與黃果舊版暫緩。
 2. 限制級來源照樣加入。
@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（既有 4 + 新增 38 = 42）
+## 來源清單（既有 4 + 新增 37 = 41）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -27,7 +27,6 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.hdmoli | hdmoli | CoderL98 | |
 | zhenguojian.hkdoll | HKDoll | CoderL98 | ✓ |
 | zhenguojian.huangguo | 黃果AI | CoderL98 | ✓ |
-| zhenguojian.jdys | jdys | CoderL98 | |
 | zhenguojian.jpyy | 金牌影視 | CoderL98 | |
 | zhenguojian.madou | 麻豆 | CoderL98 | ✓ |
 | zhenguojian.pornhub | Pornhub | CoderL98 | ✓ |
@@ -71,7 +70,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 ## v0.6.3 驗證結果（2026-12-04）
 
 - `node --test tests/*.test.mjs`：84/84 pass。
-- `node scripts/check-plugin.mjs`：42/42 contract check passed，exit 0。
+- `node scripts/check-plugin.mjs`：41/41 contract check passed，exit 0。
 - v0.6.3 dev_host：beabox 38 個分類；「黑丝」第一頁 20 筆、第二頁 20 筆且 ID 不重疊；首頁三區各 20 筆。
 - 實機驗收：使用者於 2026-12-04 在 neo 7 測試 v0.6.3，確認筆盒列表未發現問題。
 - v0.4.0 `scripts/smoke-all.mjs`（dev_host 真上游）：48 個插件全部 import=ok；36 個來源取得非空目錄，其餘為已知上游限制或 Timeout。
@@ -110,11 +109,11 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | 來源 | 結果 | 性質 |
 | --- | --- | --- |
 | qingkong | NETWORK DNS 解析失敗 | 該時段 DNS 抖動；先前 MI 8 已實機驗證登入與播放。 |
-| jdys | 第三方廣告驗證 302 | 非重試上游錯誤，插件已明確回報。 |
+| jdys | 已刪除 | v0.6.14 依使用者要求移除絕對影視。 |
 | tiantian | 已刪除 | v0.6.2 依使用者要求移除天天影視。 |
 
 | saohuo | 已刪除 | v0.6.2 依使用者要求移除燒火電影。 |
-| xiaohys | HTTP 429／302，非合法 JSON | 上游限流／跳轉。 |
+| xiaohys | JS 挑戰 + 廣告閘門（302 至 ad 站）、限流 429 | 上游對非瀏覽器請求加廣告驗證，純 HTTP 客戶端無法過閘；插件如實回報並停用重試。 |
 | yeguo | HTTP 404 | 上游介面不可用。 |
 | huaguo | 最後一次 408 / Timeout | Xcdn 挑戰不穩定。 |
 | maoguo | 全量 smoke 曾有 Timeout | verify-run4 有代理成功證據，代理依賴風險見 `FIXES-v040.md`。 |

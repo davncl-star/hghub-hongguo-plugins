@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.heitao',
   name: '黑桃影视',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   kind: 'source',
   description: '黑桃影视（heitaodj）站源移植',
@@ -288,6 +288,8 @@ export default function createPlugin(hg) {
       async getSections(params, ctx) {
         const home = await fetchHTML('/', ctx);
         const sections = [];
+        const free = await listPage('/index.php/vod/free.html', ctx).catch(() => ({ items: [] }));
+        if (free.items.length) sections.push({ id: 'free', title: '免费专区', layout: 'row', imageAspect: 'landscape', items: free.items.slice(0, 20) });
         const latest = parseCards(home);
         if (latest.length) sections.push({ id: 'latest', title: '最新上线', layout: 'row', imageAspect: 'landscape', items: latest });
         for (const category of parseCategories(home).slice(0, 2)) {
@@ -300,15 +302,17 @@ export default function createPlugin(hg) {
     catalog: {
       async getCategories(ctx) {
         const home = await fetchHTML('/', ctx);
-        return parseCategories(home);
+        return [{ id: 'free', label: '免费专区' }].concat(parseCategories(home));
       },
       async list({ categoryId, cursor }, ctx) {
         let state = {};
         if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
         const page = Number.isInteger(state.page) && state.page > 0 ? state.page : 1;
-        const path = categoryId
-          ? '/index.php/vod/show/id/' + encodeURIComponent(categoryId) + '/page/' + page + '.html'
-          : '/index.php/vod/show/page/' + page + '.html';
+        const path = categoryId === 'free'
+          ? (page === 1 ? '/index.php/vod/free.html' : '/index.php/vod/free/page/' + page + '.html')
+          : categoryId
+            ? '/index.php/vod/show/id/' + encodeURIComponent(categoryId) + '/page/' + page + '.html'
+            : '/index.php/vod/show/page/' + page + '.html';
         const result = await listPage(path, ctx);
         return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: categoryId || '' }) : null, total: result.items.length };
       }
@@ -360,7 +364,12 @@ export default function createPlugin(hg) {
           if (raw) { try { source = object(JSON.parse(safeJSON(raw))); } catch { source = {}; } }
         }
         const url = decodePlayerURL(hg, firstText(source.url, /['"](https?:\/\/[^'"]+?\.(?:m3u8|mp4)[^'"]*)['"]/i.exec(body)?.[1]), Number(source.encrypt) || 0);
-        if (!url) pluginError(hg, 'UPSTREAM_CHANGED', '黑桃影视 播放地址缺失');
+        if (!url) {
+          if (/pw-gate|会员专享|開通會員|开通会员|请先登录/.test(body)) {
+            pluginError(hg, 'UPSTREAM_CHANGED', '黑桃影視主目錄已改為會員專享，這一集需開通會員才能播放；可改看「免費專區」分類', { retryable: false });
+          }
+          pluginError(hg, 'UPSTREAM_CHANGED', '黑桃影视 播放地址缺失');
+        }
         return { streams: [{ url, format: /\.m3u8(?:[?#]|$)/i.test(url) ? 'hls' : 'progressive', headers: { Referer: SITE + '/', 'User-Agent': UA } }], servers: [{ id: 'main', label: '默认线路' }] };
       },
       matchUrl({ url }) {

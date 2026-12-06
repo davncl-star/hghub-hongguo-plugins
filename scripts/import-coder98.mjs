@@ -11,7 +11,7 @@ const version = pkg.version;
 const names = {
   '4kav': '4kav', apple: '小蘋果',
   avtoday: 'AVToday', hanime: 'Hanime1', hdmoli: 'hdmoli',
-  hkdoll: 'HKDoll', huangguo: '黃果AI', jdys: 'jdys',
+  hkdoll: 'HKDoll', huangguo: '黃果AI',
   jpyy: '金牌影視', madou: '麻豆', pornhub: 'Pornhub', saohuo: '燒火電影',
   tiantian: '天天影視', wwgz: '農民影視', xhamster: 'xHamster',
   xiaohys: 'xiaohys', xingya: '芽果'

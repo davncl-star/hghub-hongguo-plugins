@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.agedm',
   name: 'AGE動漫',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   kind: 'source',
   description: 'AGE 動漫番劇來源（測試站源）',

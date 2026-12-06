@@ -341,7 +341,8 @@ test('heitao：分類、卡片、分集分組與 player_aaaa', async () => {
   });
   const plugin = heitao(host);
   const cats = await plugin.catalog.getCategories(context());
-  assert.equal(cats[0].id, '1');
+  assert.equal(cats[0].id, 'free');
+  assert.equal(cats[1].id, '1');
   const list = await plugin.catalog.list({ categoryId: '1' }, context());
   assert.equal(list.items[0].id, 'heitao:123');
   const item = await plugin.media.getDetail({ id: 'heitao:123' }, context());
@@ -352,8 +353,8 @@ test('heitao：分類、卡片、分集分組與 player_aaaa', async () => {
 });
 
 test('ikanbot：簽名線路 API、詳情與兩集播放', async () => {
-  const token = '0123456789abcdef0123456789abcdef';
-  const resData = JSON.stringify({ name: '線路1', url: '1$https://cdn.example.com/ik.m3u8#2$https://cdn.example.com/ik2.mp4' });
+  const token = '0123456789abcdef0123456789abcdef0123456789abcdef';
+  const resData = JSON.stringify([{ flag: 'xlm3u8', url: '正片$https://cdn.example.com/ik.m3u8#第2集$https://cdn.example.com/ik2.mp4' }]);
   const pageHTML = '<h1 id="video_title">ikan 範例</h1><img class="cover" data-src="/cover.jpg">' +
     '<input type="hidden" id="current_id" value="123456"><input type="hidden" id="e_token" value="' + token + '">' +
     '<input type="hidden" id="mtype" value="1"><h3 class="meta">動作</h3>';
@@ -361,7 +362,7 @@ test('ikanbot：簽名線路 API、詳情與兩集播放', async () => {
     const url = new URL(request.url);
     const pathname = decodeURIComponent(url.pathname);
     if (pathname === '/hot/index-movie-热门.html') return { data: '<div class="item"><a href="/play/555.html"><img src="/i.jpg"><h3>ikan 範例</h3></a></div>' };
-    if (url.pathname === '/play/555.html') return { data: pageHTML };
+    if (url.pathname === '/play/555') return { data: pageHTML };
     if (url.pathname === '/api/getResN') {
       assert.equal(url.searchParams.get('videoId'), '123456');
       assert.equal(url.searchParams.get('token').length, 32);

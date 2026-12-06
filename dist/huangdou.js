@@ -127,7 +127,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.huangdou',
   name: '黃豆',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   kind: 'source',
   description: '黃豆短劇（hdaisp.com 官方選線），需解開上游 App 公開的 AES-CBC / HMAC-SHA256 請求協定',

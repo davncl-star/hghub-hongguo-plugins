@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-42 條站源（v0.6.13）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 17 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+41 條站源（v0.6.14）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 14 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
@@ -25,7 +25,7 @@
 1. 建置：`npm run build`
 2. 將 `dist` 目錄整體傳到 Android 裝置。
 3. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
-4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 42 源按需逐檔導入。
+4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 41 源按需逐檔導入。
 5. 青空第一次播放前，從插件頁完成 WebView 登入。
 
 manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
@@ -80,7 +80,7 @@ npm run test:cenc-host
 ## 文件
 
 - `PLUGIN-DEVELOPMENT.md`：結合 HGhub 0.0.13／HPP protocol 1 的插件開發手冊，含最小範例、資料模型、能力、快取、CENC、平台限制與驗收清單；完整範例見 [`examples/demo-source.js`](examples/demo-source.js)。
-- `SOURCES.md`：42 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
+- `SOURCES.md`：41 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
@@ -100,8 +100,8 @@ npm run test:cenc-host
 
 https://github.com/davncl-star/hghub-hongguo-plugins
 
-可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；42 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；41 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 ## 分發
 
-`dist` 包含 42 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.11-docs.zip` 是含插件開發手冊與範例的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.11 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 41 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.14-docs.zip` 是含插件開發手冊與範例的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.14 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

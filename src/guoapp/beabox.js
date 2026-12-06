@@ -2,7 +2,7 @@ import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',

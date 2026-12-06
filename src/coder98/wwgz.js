@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.wwgz',
   name: '农民影视',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   description: '农民影视：分类、搜索、多线路详情与 nmvod 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -195,6 +195,16 @@ export default function (hg) {
         const episodeId = params && params.episodeId;
         if (!episodeId) fail('INVALID_ARGUMENT', '缺少分集 ID');
         const playParam = decodeURIComponent(episodeId);
+        if (/^https?:\/\//i.test(playParam) && /\.(?:m3u8|mp4)(?:[?#]|$)/i.test(playParam)) {
+          return {
+            streams: [{
+              url: playParam,
+              kind: 'media',
+              format: guessFormat(playParam),
+              headers: { 'User-Agent': UA, Referer: origin() + '/' },
+            }],
+          };
+        }
         const html = await fetchHtml('https://api.nmvod.me:520/player/?url=' + encodeURIComponent(playParam), ctx, {
           Referer: origin() + '/',
           'sec-fetch-site': 'cross-site',

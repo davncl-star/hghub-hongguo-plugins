@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHost, context, PluginError } from './helpers.mjs';
 
 const MODS = Object.fromEntries(await Promise.all([
-  '4kav', 'hanime', 'jdys', 'pornhub', 'avtoday',
+  '4kav', 'hanime', 'pornhub', 'avtoday',
 ].map(async (id) => [id, await import('../src/coder98/' + id + '.js')])));
 
 // 極簡 DOM stub：只實作插件實際用到的 select/first/attr/text。
@@ -169,14 +169,4 @@ test('pornhub：非 PluginError 例外降級空頁，PluginError 仍正常上報
   await assert.rejects(s2.plugin.catalog.list({ categoryId: 'cm' }, ctx()), (e) => e.code === 'UPSTREAM_ERROR');
 });
 
-test('jdys：廣告站 302 不被跟随，回報非重試的上游錯誤而非空白資料', async () => {
-  const s = setup('jdys', () => ({ data: '', status: 302,
-    headers: { location: 'http://click-v4.junimedclk.com/click?i=token' } }));
-  await assert.rejects(s.plugin.catalog.list({ categoryId: '/' }, ctx()), (e) => {
-    assert.equal(e.code, 'UPSTREAM_ERROR');
-    assert.equal(e.retryable, false);
-    assert.match(e.message, /第三方广告验证.*click-v4.junimedclk.com/);
-    return true;
-  });
-});
 

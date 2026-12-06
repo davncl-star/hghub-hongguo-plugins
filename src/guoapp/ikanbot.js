@@ -3,7 +3,7 @@ import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',
@@ -96,13 +96,15 @@ function parseSearchCards(html) {
 function signToken(hg, currentId, token) {
   const tail = text(currentId).slice(-4);
   const values = [];
+  let rest = text(token);
   for (const ch of tail) {
     const digit = Number(ch);
     if (!Number.isFinite(digit)) pluginError(hg, 'UPSTREAM_CHANGED', 'ikanbot 签名输入异常');
     const start = digit % 3 + 1;
-    values.push(text(token).slice(start, start + 8));
+    values.push(rest.slice(start, start + 8));
+    rest = rest.slice(start + 8);
   }
-  return values.join('').slice(0, 32);
+  return values.join('');
 }
 
 function parsePlayPage(html) {
@@ -122,21 +124,25 @@ function parsePlayPage(html) {
 
 function decodeResData(hg, raw) {
   const wrapper = JSON.parse(safeJSON(text(raw)));
-  const list = Array.isArray(wrapper?.data?.list) ? wrapper.data.list : [];
+  const list = Array.isArray(wrapper?.data?.list) ? wrapper.data.list : (Array.isArray(wrapper?.list) ? wrapper.list : []);
   const lines = [];
   for (const row of list) {
-    const payload = JSON.parse(safeJSON(text(row.resData)));
+    let payload;
+    try { payload = JSON.parse(safeJSON(text(row.resData))); } catch { payload = null; }
+    const sources = Array.isArray(payload) ? payload : [];
     const entries = [];
-    for (const pair of text(payload.url).split('#')) {
-      const [name, link, suffix] = pair.split('$');
-      if (!name || !link) continue;
-      const url = validMediaURL(link);
-      if (!url) continue;
-      const order = Number(/(\d+)/.exec(name)?.[1]) || entries.length + 1;
-      entries.push({ order, url, name: truncate(unescapeHTML(name), 120), quality: /(2160|1440|1080|720|480)/.exec(name)?.[1] || '' });
+    for (const item of sources) {
+      const rawUrl = text(item && item.url);
+      if (!rawUrl) continue;
+      for (const pair of rawUrl.split('#')) {
+        const [name, link] = pair.split('$');
+        const url = validMediaURL(link);
+        if (!url) continue;
+        const label = firstText(name, item && item.flag, '正片');
+        entries.push({ order: entries.length + 1, url, name: truncate(unescapeHTML(label), 120), quality: /(2160|1440|1080|720|480)/.exec(label)?.[1] || '' });
+      }
     }
-    entries.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-    if (entries.length) lines.push({ title: truncate(firstText(payload.name, row.name, text(row.line) || '线路'), 120), entries });
+    if (entries.length) lines.push({ title: truncate(firstText(row.name, row.line, '线路'), 120), entries });
   }
   lines.sort((a, b) => b.entries.length - a.entries.length);
   return lines.slice(0, MAX_LINES);
@@ -165,7 +171,7 @@ export default function createPlugin(hg) {
 
   async function playPage(videoId, ctx) {
     if (!/^[1-9][0-9]{0,11}$/.test(videoId)) pluginError(hg, 'INVALID_ARGUMENT', 'ikanbot ID 无效');
-    const pageURL = SITE + '/play/' + videoId + '.html';
+    const pageURL = SITE + '/play/' + videoId;
     const body = await fetchText(pageURL, ctx, SAFE_REFERER);
     const parsed = parsePlayPage(body);
     if (!parsed.title) pluginError(hg, 'UPSTREAM_CHANGED', 'ikanbot 详情缺少标题');
@@ -202,7 +208,8 @@ export default function createPlugin(hg) {
     return {
       ...item,
       playlists: [{ id: 'main', episodes: Array.from({ length: count }, (_, index) => ({
-        id: episodeID(videoId, index + 1), index: index + 1, title: '第' + (index + 1) + '集'
+        id: episodeID(videoId, index + 1), index: index + 1,
+        title: (lines[0] && lines[0].entries[index] && lines[0].entries[index].name) || ('第' + (index + 1) + '集')
       })) }]
     };
   }

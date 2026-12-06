@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.xiaohys',
   name: '小红影视',
-  version: '0.6.13',
+  version: '0.6.14',
   protocol: 1,
   description: '小红影视：DS 列表接口、详情多线路与 AES 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -186,6 +186,14 @@ export default function (hg) {
     try { return new URL(absUrl(href)).pathname; } catch (_) { return String(href || ''); }
   }
 
+  function assertNotGated(body) {
+    const raw = String(body == null ? '' : body).trim();
+    if (/^</.test(raw) || /^Redirecting$/i.test(raw) || /survey-twist|junimedclk|backtorr/i.test(raw)) {
+      fail('UPSTREAM_CHANGED', '小紅影視目前對非瀏覽器請求啟用廣告驗證（上游反爬），暫時取不到資料；請改用其他片源', { retryable: false });
+    }
+    return raw;
+  }
+
   async function fetchHtml(url, ctx) {
     const res = await hg.http.fetch({
       url,
@@ -198,7 +206,7 @@ export default function (hg) {
       credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
     });
     if (!res.ok) fail('UPSTREAM_ERROR', '页面暂时不可用（HTTP ' + res.status + '）');
-    return res.data;
+    return assertNotGated(res.data);
   }
 
   async function listVod(type, page, ctx) {
@@ -214,12 +222,20 @@ export default function (hg) {
           page: String(page), time: String(time), key,
         },
       },
-      responseType: 'json',
+      responseType: 'text',
       timeoutMs: 15000,
       signal: ctx && ctx.signal
     });
-    if (!res.ok) fail('UPSTREAM_ERROR', '列表暂时不可用（HTTP ' + res.status + '）');
-    const rows = res.data && res.data.list;
+    if (!res.ok) {
+      if (res.status === 429) fail('UPSTREAM_ERROR', '小紅影視上游限流（HTTP 429），請稍後再試；該站已加廣告驗證', { retryable: true });
+      fail('UPSTREAM_ERROR', '列表暂时不可用（HTTP ' + res.status + '）');
+    }
+    let payload;
+    try { payload = JSON.parse(assertNotGated(res.data)); } catch (err) {
+      if (err && err.code) throw err;
+      fail('UPSTREAM_CHANGED', '小紅影視列表回應不是合法 JSON（上游已改版），請改用其他片源', { retryable: false });
+    }
+    const rows = payload && payload.list;
     const items = [];
     if (Array.isArray(rows)) {
       for (let i = 0; i < rows.length; i++) {
