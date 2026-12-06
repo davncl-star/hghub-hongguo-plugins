@@ -1,7 +1,7 @@
 # HGhub 真果鑑插件集：問題與修復記錄
 
 更新日期：2026-12-05
-適用版本：41 源插件集 v0.6.14／宿主 0.0.13
+適用版本：40 源插件集 v0.6.15／宿主 0.0.13
 裝置：MI 8（62e1d64c）、Neo 7（realme RMX5060）、Android 10、arm64-v8a、`com.hghub.player`
 
 本文件整理移植、建置、登入、播放與實機驗收期間遇到的問題。只記錄已有程式碼、測試或實機證據的結論；未定位的機制明確標為未定位。
@@ -158,7 +158,7 @@ node scripts/test-cg51-cover-host.mjs
 
 v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真實上游列表與封面 host 變換通過。
 
-## 7. v0.3.0 新增來源的合約與上游問題（現況 41 源）
+## 7. v0.3.0 新增來源的合約與上游問題（現況 40 源）
 
 註：本節記錄 v0.3.0 時點的抽測結果。第 8 節列出 v0.4.0 已修復的 17 源；舊的限制清單僅供追溯。
 
@@ -180,7 +180,7 @@ v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真�
 
 - DNS／連線：huangdou（tideember.cc 無法解析）、aowu、hjkk、tiantian。
 - HTTP 403／404／496／522：hanime、missav、yeguo、guanguo、piguo、saohuo。
-- 302 非 JSON：xiaohys。
+- 302 非 JSON：無（xiaohys 已於 v0.6.15 移除）。
 - 上游回空或占位頁：chaoliu（mjv011.com 回 1814 bytes 占位頁）、maoguo（验签失败）、anfuns、duanjutt、jdys。
 - 處置：保留插件並在 `SOURCES.md` 標記真實抽測結果；待上游恢復或改版後再調整解析器。
 
@@ -227,7 +227,7 @@ v0.2.2 結果：32 個 unit tests 全過；四源合約檢查通過；51cg 真�
 - `node scripts/check-plugin.mjs`：48/48 contract check passed。
 - `scripts/smoke-all.mjs`：48 個插件全部 import=ok；36 源非空目錄。
 - 封面 proxy：beabox、chaoliu、missav、guanguo、huangdou、maoguo、piguo 皆回真實圖片 magic。
-- 仍受限：qingkong DNS 抖動、anfuns 广告跳轉、aowu/hjkk/tiantian DNS、duanjutt 空列表、saohuo 522、yeguo 404、huaguo 不穩定、maoguo 代理Timeout；xiaohys 為全站 JS 挑戰＋廣告閘門（非插件邏輯缺陷）。jdys 已於 v0.6.14 依使用者要求移除。
+- 仍受限：qingkong DNS 抖動、anfuns 广告跳轉、aowu/hjkk/tiantian DNS、duanjutt 空列表、saohuo 522、yeguo 404、huaguo 不穩定、maoguo 代理Timeout。jdys 已於 v0.6.14、xiaohys 已於 v0.6.15 依使用者要求移除。
 
 ## 9. v0.6.2 變更（2026-12-04）
 
@@ -286,7 +286,7 @@ A/B（同一工具鏈的 `dev_host.exe`，8 輪「6 併發 + 60 ms 後全取消�
 
 另外首頁載入改 5 併發池 + 單次失敗重試一次 + 橫幅 15 秒自動收起，避免整排片源同時開引擎互搶。
 
-剩餘仍報錯的源屬上游本身：絕對影視（第三方廣告驗證 302）、小紅影視（302 非 JSON）、發果（目錄格式無效）、Hanime1（HTTP 403）；劇果／MissAV 在首頁偶發失敗但單獨呼叫成功。
+剩餘仍報錯的源屬上游本身：Hanime1（HTTP 403）、劇果／MissAV 在首頁偶發失敗但單獨呼叫成功。絕對影視（v0.6.14）、小紅影視（v0.6.15）已依使用者要求移除。
 
 ## 14. 筆盒縮圖超時與切源重下（2026-12-05，v0.6.8／host 0.0.12）
 

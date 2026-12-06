@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.hanxiaoquan',
   name: '韓小圈',
-  version: '0.6.14',
+  version: '0.6.15',
   protocol: 1,
   kind: 'source',
   description: '韩小圈：最新韩剧、韩国电影、韩国综艺、韩国动漫，多线路分集与播放解析',

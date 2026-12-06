@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.apple',
   name: '小苹果',
-  version: '0.6.14',
+  version: '0.6.15',
   protocol: 1,
   description: '小苹果影视 App 接口：分类、搜索、详情与 HLS 播放。上游为 HTTP。',
   author: 'CoderL98/hghub-plugins (adapted)',

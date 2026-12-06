@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-41 條站源（v0.6.14）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 14 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+40 條站源（v0.6.15）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 需求
 
@@ -25,7 +25,7 @@
 1. 建置：`npm run build`
 2. 將 `dist` 目錄整體傳到 Android 裝置。
 3. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
-4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 41 源按需逐檔導入。
+4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 40 源按需逐檔導入。
 5. 青空第一次播放前，從插件頁完成 WebView 登入。
 
 manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
@@ -76,15 +76,17 @@ npm run test:cenc-host
 - v0.6.10：Y700 筆盒分類修復——分類 loader 兩路來源都失敗時改拋 `UPSTREAM_ERROR`，不再把 `null` 寫進快取；讀到舊 `null`／空陣列立即 `invalidate('tags')` 後重試。104/104 unit tests、42/42 合約檢查；MI 8 與 Y700 實機均為 42 插件 v0.6.10，兩機筆盒分類各取回 38 筆（storage `at` 分別為 2026-12-05 21:07 與 20:35），Y700 舊插件組備份後刪除重建。改動見 `FIXES-v0610.md`。
 - v0.6.11：四源解析修復——牛果 jx 明文 http 端點被宿主 URL 政策擋下（報「資源地址協議或信息不合法」），改為吞掉該錯誤並把多線路假分集收斂成單集「全集」；網果換新版單檔播放模板，改抓 `data-umbra-source` 的 base64 m3u8 與 `/fastplay/<id>m1.html`；發果桌面 UA 被 403、卡片 class 被混淆，UA 改行動版並補新 class 與 base64 播放源；皮果詳情改根路徑 `/{id}`、分集錨點改 `/<id>/<line>/<ep>`。104/104 unit tests、42/42 合約檢查；dev_host 四源 list→detail→playback 全通，MI 8 與 Y700 已裝 42 插件 v0.6.11。改動見 `FIXES-v0611.md`。
 - v0.6.13：皮果 CDNLah 驗證拆兩段——先只打指紋 `/__cdnlah/fp`，被擋才做工作量驗證，且 PoW 狀態可跨呼叫續算（`cdnlah.pow`，TTL 15 分鐘，單次最多 24 秒預算），`meta.timeouts` 改 `{read: 30, playback: 60}`；網果詳情改抓 `img-box`／`hero[data-bg]` 並以 `_` 切掉站點後綴；牛果 djzy-only 片改白話錯誤並標 `retryable: false`。附帶宿主前端片源標籤改版（最近 5 顆 chip + 地球鈕每行 3 個的彈窗，APK 0.0.13 重打）。105/105 unit tests、42/42 合約檢查；MI 8 實機四源 list→detail→play 全通，djzy-only 片顯示新文案。改動見 `FIXES-v0613.md`。
+- v0.6.14：農民影視改為直連 URL-encoded m3u8（不再依賴已停止解析的 `api.nmvod.me`）；黑桃影視主目錄被上游改會員專享，新增「免費專區」分類與首頁區塊並給明確付費牆文案；ikanbot 改新版 `/play/<id>`、漸進消耗 token、`resData` 陣列解析；小紅影視判定為上游 JS 挑戰＋廣告閘門（插件如實報錯、停用重試）；依指示刪除絕對影視（42→41 源）。104/104 unit tests、41/41 合約檢查；MI 8 實機黑桃免費專區可播。改動見 `FIXES-v0614.md`。
+- v0.6.15：依指示刪除小紅影視（上游全站廣告閘門，純 HTTP 客戶端無法通過，保留只會持續報錯），站源 41→40。改動見 `FIXES-v0615.md`。
 
 ## 文件
 
 - `PLUGIN-DEVELOPMENT.md`：結合 HGhub 0.0.13／HPP protocol 1 的插件開發手冊，含最小範例、資料模型、能力、快取、CENC、平台限制與驗收清單；完整範例見 [`examples/demo-source.js`](examples/demo-source.js)。
-- `SOURCES.md`：41 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
+- `SOURCES.md`：40 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
-- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法；`FIXES-v068.md`：筆盒縮圖／詳情修正與宿主圖片 singleflight；`FIXES-v069.md`：AVToday 播放修正；`FIXES-v0610.md`：Y700 筆盒分類 null 快取修正；`FIXES-v0611.md`：網果／發果／皮果／牛果四源解析修復；`FIXES-v0613.md`：皮果 CDNLah 兩段式驗證、網果標題／封面、牛果錯誤文案與片源標籤改版。
+- `FIXES-v064-cache.md`：v0.6.4 快取 helper 與 SWR；`FIXES-v065.md`：41 個匿名只讀 GET 補 host HTTP cache 參數；`FIXES-v066.md`：筆盒熔斷修復；`FIXES-v067.md`：筆盒診斷日誌與拉取方法；`FIXES-v068.md`：筆盒縮圖／詳情修正與宿主圖片 singleflight；`FIXES-v069.md`：AVToday 播放修正；`FIXES-v0610.md`：Y700 筆盒分類 null 快取修正；`FIXES-v0611.md`：網果／發果／皮果／牛果四源解析修復；`FIXES-v0613.md`：皮果 CDNLah 兩段式驗證、網果標題／封面、牛果錯誤文案與片源標籤改版；`FIXES-v0614.md`：農民／黑桃／ikanbot 修復與絕對影視移除；`FIXES-v0615.md`：小紅影視移除。
 - `QINGKONG-TEST.md`：青空站源測試。
 - `LOGIN-AND-AGEDM.md`：青空登入設計搜尋與 AGE 加入記錄。
 - `LOGIN-FIX.md`、`PLAYBACK-FIX.md`：青空登入與播放修復。
@@ -100,8 +102,8 @@ npm run test:cenc-host
 
 https://github.com/davncl-star/hghub-hongguo-plugins
 
-可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；41 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；40 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 ## 分發
 
-`dist` 包含 41 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.14-docs.zip` 是含插件開發手冊與範例的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.14 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 40 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。`hghub-hongguo-0.6.15-docs.zip` 是含插件開發手冊與範例的交付包，SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.15 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

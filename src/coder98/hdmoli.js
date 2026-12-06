@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.hdmoli',
   name: 'hdmoli',
-  version: '0.6.14',
+  version: '0.6.15',
   protocol: 1,
   description: 'hdmoli：电影、剧集、动画分类、搜索、详情与播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',

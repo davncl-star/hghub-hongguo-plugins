@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.6.14',
+  version: '0.6.15',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',

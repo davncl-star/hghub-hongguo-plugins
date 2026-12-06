@@ -1,5 +1,5 @@
 {
-  "version": "0.6.14",
+  "version": "0.6.15",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -120,13 +120,6 @@
       "file": "src/coder98/xhamster.js",
       "dist": "xhamster.js",
       "mature": true
-    },
-    {
-      "id": "zhenguojian.xiaohys",
-      "name": "xiaohys",
-      "source": "coder98",
-      "file": "src/coder98/xiaohys.js",
-      "dist": "xiaohys.js"
     },
     {
       "id": "zhenguojian.xingya",

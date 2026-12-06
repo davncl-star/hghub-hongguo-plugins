@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.avtoday',
   name: 'avtoday',
-  version: '0.6.14',
+  version: '0.6.15',
   protocol: 1,
   description: 'avtoday：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',

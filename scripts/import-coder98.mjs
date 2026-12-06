@@ -14,7 +14,7 @@ const names = {
   hkdoll: 'HKDoll', huangguo: '黃果AI',
   jpyy: '金牌影視', madou: '麻豆', pornhub: 'Pornhub', saohuo: '燒火電影',
   tiantian: '天天影視', wwgz: '農民影視', xhamster: 'xHamster',
-  xiaohys: 'xiaohys', xingya: '芽果'
+  xingya: '芽果'
 };
 const ids = Object.keys(names);
 await mkdir(outDir, { recursive: true });

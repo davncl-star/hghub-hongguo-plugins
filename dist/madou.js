@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.madou',
   name: '麻豆社',
-  version: '0.6.14',
+  version: '0.6.15',
   protocol: 1,
   description: '麻豆社：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
