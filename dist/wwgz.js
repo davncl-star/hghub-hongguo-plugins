@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.wwgz',
   name: '农民影视',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   description: '农民影视：分类、搜索、多线路详情与 nmvod 播放解析。',
   author: 'CoderL98/hghub-plugins (adapted)',

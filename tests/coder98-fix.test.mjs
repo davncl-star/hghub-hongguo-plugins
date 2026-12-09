@@ -118,7 +118,7 @@ test('4kav：真卡片 .virow .NTMitem 解析出標題與 https 封面，舊 end
   assert.equal(s.requests[0].headers.Referer, 'https://4k-av.com/');
 });
 
-test('hanime：改用 hanime1.com，導覽標籤與 .video-item-container 卡片可解析', async () => {
+test('hanime：改用 hanimeone.me 鏡像，導覽標籤與 .video-item-container 卡片可解析', async () => {
   const nav = doc({
     '#main-nav-home > a.nav-item': [
       el({ href: '/search?genre=%E8%A3%9D%E7%95%AA' }, ' 裏番 '),
@@ -143,12 +143,28 @@ test('hanime：改用 hanime1.com，導覽標籤與 .video-item-container 卡片
   const cats = await s.plugin.catalog.getCategories({}, ctx());
   assert.deepEqual(cats.map((c) => c.label), ['裏番', '泡麵番', 'Motion Anime']);
   assert.ok(cats.some((c) => c.label === '泡麵番'));
-  assert.equal(s.requests[0].url, 'https://hanime1.com/');
+  assert.equal(s.requests[0].url, 'https://hanimeone.me/');
   const { items } = await s.plugin.catalog.list({ categoryId: cats[0].id }, ctx());
   assert.equal(items.length, 1);
   assert.equal(items[0].title, '元アイドル系ユー〇ューバー');
   assert.equal(items[0].cover, 'https://vdownload.hembed.com/image/thumbnail/409131l.jpg?secure=abc==,1797310237');
   assert.equal(items[0].badge, '02:06');
+});
+
+test('hanime：搜尋頁模板（a[href*=watch] + .home-rows-videos-title）也能解析並去重', async () => {
+  const anchor = el({ href: 'https://hanimeone.me/watch?v=1' }, '', {
+    '.home-rows-videos-title': [el({}, ' 作品 A ')],
+    img: [el({ src: 'https://vdownload.hembed.com/image/cover/1.jpg?secure=x' })],
+  });
+  const ad = el({ href: 'https://l.erodalabs.com/s/x' }, '', { img: [el({ src: 'https://x/ad.jpg' })] });
+  const page = doc({ a: [ad, anchor, anchor] });
+  const s = setup('hanime', () => ({ data: 'page', status: 200 }), { parse: () => page, endpointUrl: 'https://hanime1.me' });
+  const listed = await s.plugin.catalog.list({ categoryId: 'https://hanime1.me/search?genre=x' }, ctx());
+  assert.equal(s.requests[0].url, 'https://hanimeone.me/search?genre=x');
+  assert.equal(listed.items.length, 1);
+  assert.equal(listed.items[0].id, 'https://hanimeone.me/watch?v=1');
+  assert.equal(listed.items[0].title, '作品 A');
+  assert.equal(listed.items[0].cover, 'https://vdownload.hembed.com/image/cover/1.jpg?secure=x');
 });
 
 test('pornhub：HTML 解析器拋錯時 catalog.list 以正則兜底回傳普通物件，不拋例外', async () => {

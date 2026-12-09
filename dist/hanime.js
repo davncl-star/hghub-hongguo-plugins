@@ -122,31 +122,35 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.hanime',
   name: 'Hanime1',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   description: 'Hanime1：分类、搜索、详情与直链播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
   kind: 'source',
   mature: true,
-  linkDomains: ['hanime1.me', 'hanime1.com', 'www.hanime1.com', 'hanimeone.me'],
+  linkDomains: ['hanimeone.me', 'hanime1.me', 'hanime1.com', 'www.hanime1.com'],
   defaultHeaders: {
-    Referer: 'https://hanime1.com/',
+    Referer: 'https://hanimeone.me/',
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
   },
   timeouts: { read: 20, playback: 30 },
   homepage: 'https://github.com/CoderL98/hghub-plugins',
 };
 
-const SITE = 'https://hanime1.com';
+// hanime1.me 與 hanime1.com 已被 Cloudflare 403，hanimeone.me 是同一站的可訪問鏡像。
+const SITE = 'https://hanimeone.me';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 
 export default function (hg) {
+  // 舊線路（hanime1.me / hanime1.com / 鏡像自身）一律歸一到可訪問鏡像。
+  function mirrorUrl(url) {
+    return String(url || '').replace(/^https?:\/\/(?:www\.)?(?:hanime1\.(?:me|com)|hanimeone\.me)(?=\/|$)/i, SITE);
+  }
+
   function origin() {
     const cur = hg.endpoint && hg.endpoint.current;
-    let url = cur && typeof cur.url === 'string' && cur.url ? cur.url.replace(/\/$/, '') : SITE;
-    // hanime1.me 已被 Cloudflare 403；旧线路自动改走可访问镜像。
-    url = url.replace(/^https?:\/\/(?:www\.)?hanime1\.me(?=\/|$)/i, SITE);
-    return url;
+    const url = cur && typeof cur.url === 'string' && cur.url ? cur.url.replace(/\/$/, '') : SITE;
+    return mirrorUrl(url);
   }
 
   function headers() {
@@ -174,10 +178,10 @@ export default function (hg) {
 
   function absUrl(href) {
     if (!href) return '';
-    if (/^https?:\/\//i.test(href)) return href;
-    if (href.startsWith('//')) return 'https:' + href;
+    if (/^https?:\/\//i.test(href)) return mirrorUrl(href);
+    if (href.startsWith('//')) return mirrorUrl('https:' + href);
     const o = origin();
-    return href.startsWith('/') ? o + href : o + '/' + href;
+    return mirrorUrl(href.startsWith('/') ? o + href : o + '/' + href);
   }
 
   function pageOf(cursor) {
@@ -206,6 +210,27 @@ export default function (hg) {
         if (note) item.badge = note.slice(0, 8);
       }
       items.push(item);
+    }
+    // 搜尋／分類頁是另一種模板：<a href="/watch?v=…"> 內含 .home-rows-videos-title 與 img。
+    if (!items.length) {
+      const seen = {};
+      const anchors = doc.select('a');
+      for (let i = 0; i < anchors.length; i++) {
+        const a = anchors[i];
+        const href = a.attr('href');
+        if (!href || href.indexOf('/watch?v=') < 0) continue;
+        const id = absUrl(href);
+        if (seen[id]) continue;
+        const titleEl = a.first('.home-rows-videos-title');
+        const title = ((titleEl && titleEl.text()) || a.attr('title') || '').trim();
+        if (!title) continue;
+        const img = a.first('img');
+        const cover = img && (img.attr('src') || img.attr('data-src'));
+        const item = { id, title, type: 'anime' };
+        if (cover) item.cover = absUrl(cover);
+        seen[id] = true;
+        items.push(item);
+      }
     }
     return items;
   }
@@ -321,13 +346,25 @@ export default function (hg) {
         const episodeId = params && params.episodeId;
         if (!episodeId) fail('INVALID_ARGUMENT', '缺少分集 ID');
         const html = await fetchHtml(absUrl(episodeId), ctx);
-        const m = html.match(/contentUrl"\s*:\s*"(.*?)"/);
-        if (!m) fail('UPSTREAM_CHANGED', '未解析到播放地址');
+        // 鏡像播放頁用 plyr 的 <source src="…mp4" size="720">；舊模板給 contentUrl。
+        const sources = [];
+        const tagRe = /<source\b[^>]*>/gi;
+        let tag;
+        while ((tag = tagRe.exec(html))) {
+          const src = (tag[0].match(/\bsrc="([^"]+)"/) || [])[1];
+          if (!src) continue;
+          const size = parseInt((tag[0].match(/\bsize="(\d+)"/) || [])[1] || '0', 10) || 0;
+          sources.push({ url: src, size });
+        }
+        sources.sort((a, b) => b.size - a.size);
+        const legacy = html.match(/contentUrl"\s*:\s*"(.*?)"/);
+        const address = (sources[0] && sources[0].url) || (legacy && legacy[1]) || '';
+        if (!address) fail('UPSTREAM_CHANGED', '未解析到播放地址');
         return {
           streams: [{
-            url: m[1],
+            url: address,
             kind: 'media',
-            format: guessFormat(m[1]),
+            format: guessFormat(address),
             headers: headers(),
           }],
         };

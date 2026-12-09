@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.guipian',
   name: '鬼片網',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   kind: 'source',
   description: '鬼片網：恐怖片、国产剧、动漫，多线路分集与播放解析',

@@ -4,7 +4,7 @@
 export const meta = {
   id: 'zhenguojian.huangju',
   name: '劇果',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   kind: 'source',
   description: '劇果短劇（huangju.net），使用上游匿名訪客授權與 CloudFront 簽章媒体憑證',
@@ -113,9 +113,10 @@ function headerValues(headers, name) {
   }
   return values;
 }
-function cloudfrontCookie(hg, headers, address, site, expiresAt) {
+function cloudfrontCookie(hg, headers, setCookies, address, site, expiresAt) {
   const cookies = {};
-  const lines = headerValues(headers, 'set-cookie');
+  // 宿主把重複的 Set-Cookie 收斂成單一 header，完整清單在 response.setCookies。
+  const lines = headerValues(headers, 'set-cookie').concat(list(setCookies).map(value => String(value)));
   for (const line of lines) {
     const first = String(line).split(';')[0], split = first.indexOf('=');
     if (split < 1) continue;
@@ -178,14 +179,15 @@ export default function createPlugin(hg) {
       });
       if ((response.status === 401 || response.status === 403) && attempt === 0) { token = null; last = response; continue; }
       if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '劇果介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
-      return { data: payload(parseJSON(hg, response.data)), headers: response.headers };
+      return { data: payload(parseJSON(hg, response.data)), headers: response.headers, setCookies: list(response.setCookies) };
     }
     pluginError(hg, 'UPSTREAM_ERROR', '劇果訪客授權已失效，請重試', { retryable: true, details: { status: last && last.status } });
   }
   async function loadCategories(ctx) {
     const { data } = await request('/categories', null, ctx);
     const rows = list(data);
-    if (!rows.length || rows.length > 300) pluginError(hg, 'UPSTREAM_CHANGED', '劇果分類資料格式無效');
+    // 上游分類會持續成長（2026-12 已 438 筆），上限只防失控回應，不是 UI 容量。
+    if (!rows.length || rows.length > 5000) pluginError(hg, 'UPSTREAM_CHANGED', '劇果分類資料格式無效');
     const result = [{ id: NEWEST, label: '最新' }], seen = new Set([NEWEST]);
     for (const entry of rows) {
       const row = object(entry), id = text(row.slug), label = text(row.name);
@@ -244,10 +246,10 @@ export default function createPlugin(hg) {
     return { ...item, playlists: [{ id: 'main', episodes }] };
   }
   async function playback(episodeID, ctx) {
-    const { data, headers } = await request('/play/' + encodeURIComponent(episodeID), null, ctx);
+    const { data, headers, setCookies } = await request('/play/' + encodeURIComponent(episodeID), null, ctx);
     const address = text(object(data).url);
     if (!address) pluginError(hg, 'UPSTREAM_CHANGED', '劇果未返回播放位址');
-    const cookie = cloudfrontCookie(hg, headers, address, SITE, object(data).expiresAt);
+    const cookie = cloudfrontCookie(hg, headers, setCookies, address, SITE, object(data).expiresAt);
     return {
       streams: [{ url: address, format: /\.m3u8(?:[?#]|$)/i.test(address) ? 'hls' : 'progressive', headers: { Referer: SITE + '/', Origin: SITE, 'User-Agent': UA, Cookie: cookie } }],
       servers: [{ id: 'main', label: '主線路' }]

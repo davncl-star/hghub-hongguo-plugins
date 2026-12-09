@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.xingguo',
   name: '星果',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   kind: 'source',
   description: '星果短劇：標誌資源目錄、搜尋、章節列表與播放',
@@ -39,16 +39,21 @@ function decodeEntities(value) {
 }
 function stripTags(value) { return decodeEntities(text(value).replace(/<[^>]{1,80}>/g, ' ').replace(/\s+/g, ' ')); }
 function sanitizeIntro(value) { return stripTags(value).replace(/[:：]/g, ' ').replace(/\s+/g, ' ').slice(0, 120); }
-function validSeries(value) { return /^[0-9]{1,32}(?:@[^\s:]{1,120})?$/.test(text(value)); }
+function baseSeries(value) {
+  const raw = text(value);
+  const at = raw.indexOf('@');
+  const base = at >= 0 ? raw.slice(0, at) : raw;
+  return /^[0-9]{1,32}$/.test(base) ? base : '';
+}
 function parseId(value) {
   const parts = text(value).split(':');
-  const raw = parts.length > 1 ? (parts[0] === SOURCE ? parts[1] : '') : parts[0];
-  return validSeries(raw) ? raw : '';
+  return baseSeries(parts.length > 1 ? (parts[0] === SOURCE ? parts[1] : '') : parts[0]);
 }
 function parseEpisode(value) {
   const parts = text(value).split(':');
-  if (parts.length !== 3 || parts[0] !== SOURCE || !validSeries(parts[1]) || !integer(parts[2])) return null;
-  return { seriesID: parts[1], number: integer(parts[2]) };
+  if (parts.length !== 3 || parts[0] !== SOURCE || !integer(parts[2])) return null;
+  const seriesID = baseSeries(parts[1]);
+  return seriesID ? { seriesID, number: integer(parts[2]) } : null;
 }
 function absoluteURL(value, base) {
   const raw = text(value);
@@ -81,7 +86,7 @@ function mapBook(row, base) {
   const title = stripTags(firstText(data.name, data.title));
   if (!title) return null;
   const item = {
-    id: SOURCE + ':' + id + (intro ? '@' + intro : ''), title: truncate(title, 256), type: 'series',
+    id: SOURCE + ':' + id, title: truncate(title, 256), type: 'series',
     description: truncate(stripTags(firstText(data.introduction, data.desc)), 12000),
     category: '短劇', tags: []
   };
@@ -125,12 +130,14 @@ export default function createPlugin(hg) {
     if (page > 1000) return { items: [], hasMore: false };
     const url = BASE + '/novel-api/app/pageModel/getResourceById?' + query(publicQuery({ resourceId: resourceID, pageNum: String(page), pageSize: '10' }));
     const data = await fetchJSON(url, ctx);
+    const rows = list(object(data.data).datalist);
     const items = [], seen = new Set();
-    for (const entry of list(object(data.data).datalist)) {
+    for (const entry of rows) {
       const item = mapBook(entry, BASE);
       if (item && !seen.has(item.id)) { seen.add(item.id); items.push(item); }
     }
-    return { items, hasMore: items.length >= 10 };
+    // 分頁以原始筆數判斷：映射失敗的項目不應讓下一頁提早結束。
+    return { items, hasMore: rows.length >= 10 };
   }
 
   async function searchList(keyword, ctx) {
@@ -150,10 +157,17 @@ export default function createPlugin(hg) {
     const intro = at >= 0 ? seriesID.slice(at + 1) : '';
     const url = BASE + '/novel-api/basedata/book/getChapterList?' + query(publicQuery({ bookId: bookID }));
     const data = await fetchJSON(url, ctx);
+    let info = {};
+    try {
+      const infoData = await fetchJSON(BASE + '/novel-api/basedata/book/getBookInfo?' + query(publicQuery({ bookId: bookID })), ctx);
+      info = object(infoData.data);
+    } catch { info = {}; }
     const item = {
-      id: SOURCE + ':' + seriesID, title: '第 ' + bookID + ' 部短劇', type: 'series',
-      description: truncate(intro, 12000), category: '短劇', tags: []
+      id: SOURCE + ':' + bookID, title: truncate(stripTags(firstText(info.name, info.title)) || '第 ' + bookID + ' 部短劇', 256), type: 'series',
+      description: truncate(firstText(stripTags(info.introduction), intro), 12000), category: '短劇', tags: []
     };
+    const cover = coverURL(firstText(info.icon, info.cover), BASE);
+    if (cover) item.cover = { url: cover, headers: { Referer: BASE + '/' } };
     const episodes = [], seen = new Set();
     const chapters = flattenChapters(list(data.data), 0);
     for (const [index, node] of chapters.entries()) {

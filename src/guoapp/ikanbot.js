@@ -3,7 +3,7 @@ import { createCache } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',

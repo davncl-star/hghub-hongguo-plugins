@@ -451,9 +451,13 @@ test('missav：绝对域名与中文编码 genre slug 仍能列出分类', async
   const genreHTML = '<a href="https://missav.fans/cn/genres/%E9%AB%98%E6%B8%85" class="text-nord13">高清</a><p><a href="https://missav.fans/cn/genres/%E9%AB%98%E6%B8%85">294261 条影片</a></p>' +
     '<a href="https://missav.fans/cn/genres/VR" class="text-nord13">VR</a>';
   const card = '<div class="thumbnail group"><a href="/cn/abc-123"><img data-src="/i.jpg"><h6 class="my-2">X</h6></a></div>';
+  const seen = [];
   const { host } = createHost(async request => {
     const url = new URL(request.url);
+    seen.push(decodeURI(url.pathname));
     if (url.pathname === '/cn/genres') return { data: genreHTML };
+    if (url.pathname === '/cn/new') return { data: card };
+    if (url.pathname === '/cn/genres/%E9%AB%98%E6%B8%85') return { data: card };
     if (url.pathname.startsWith('/cn/genres/')) return { data: card };
     return { status: 404, data: '' };
   });
@@ -462,6 +466,13 @@ test('missav：绝对域名与中文编码 genre slug 仍能列出分类', async
   assert.deepEqual(cats, [{ id: '%E9%AB%98%E6%B8%85', label: '高清' }, { id: 'VR', label: 'VR' }]);
   const list = await plugin.catalog.list({ categoryId: 'VR' }, context());
   assert.equal(list.items[0].id, 'missav:abc-123');
+  // 中文 genre id 已在 href 內編碼，不得再編一次（否則上游 404/403）
+  const zh = await plugin.catalog.list({ categoryId: '%E9%AB%98%E6%B8%85' }, context());
+  assert.equal(zh.items[0].id, 'missav:abc-123');
+  assert.ok(seen.includes('/cn/genres/高清'));
+  assert.ok(!seen.some(path => path.includes('%25')));
+  const sections = await plugin.home.getSections({}, context());
+  assert.ok(sections.items.some(section => section.id === '%E9%AB%98%E6%B8%85'));
 });
 
 test('missav：卡片、詳情與 surrit m3u8 映射', async () => {

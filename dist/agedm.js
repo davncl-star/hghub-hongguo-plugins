@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.agedm',
   name: 'AGE動漫',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   kind: 'source',
   description: 'AGE 動漫番劇來源（測試站源）',

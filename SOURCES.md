@@ -84,9 +84,9 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 | 來源 | v0.3.0 失敗原因 | v0.4.0 處置與目前狀態 |
 | --- | --- | --- |
-| hanime | 舊域名失效、selector 過期 | 修復：改 hanime1.com、更新卡片與導覽 selector。unit test 通過；全量 smoke 曾回 HTTP 403，屬上游波動，插件已修復。 |
+| hanime | 舊域名失效、selector 過期 | 修復：v0.6.18 改走鏡像 hanimeone.me（hanime1.me／hanime1.com 已被 Cloudflare 403），補搜尋頁卡片與 `<source>` 播放解析。dev_host 實測 cats=10、list=41、detail 與 playback 正常。 |
 | chaoliu | 上游占位頁 | 修復：詳細頁 href 由相對改絕對，parser 改用 `<div class='post'>` 錨點。dev_host cats=10 items=24，封面 200 image/jpeg。 |
-| missav | 上游 403／驗證 | 修復：鏡像降級 missav.fans/media 與中文／VR genre slug。dev_host cats=37 items=10，封面 200 image/jpeg。 |
+| missav | 上游 403／驗證 | 修復：鏡像降級 missav.fans/media、中文／VR genre slug 只編碼一次（v0.6.17）、播放通用 m3u8 擷取。實機 5 分區全載入、詳情與播放正常。 |
 | huangdou | 舊域 DNS 失效 | 修復：主站改 hdaisp.com 並保留備援域。verify-run4 cats=6 items=20，封面 200 image/jpeg。 |
 | maoguo | 官方 API 验签失败 42010120 | 修復：官方驗簽失敗時降級公開代理 api.suyanw.cn。verify-run4 cats=1 items=10，封面 200 image/jpeg；代理為依賴風險。 |
 | guanguo | 上游回空 | 修復：有效 subject 改為 全部／都市／重生／愛情，id 放寬到 32 位數字。verify-run4 cats=4 items=30，封面 200。 |

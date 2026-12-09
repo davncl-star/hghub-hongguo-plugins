@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.6.15',
+  version: '0.6.18',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',
@@ -149,6 +149,13 @@ function unescapeHTML(value) {
     .replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code) || 0));
 }
 function stripTags(value) { return unescapeHTML(text(value).replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim(); }
+function genrePath(value) {
+  const raw = text(value);
+  if (!raw) return '';
+  let decoded = raw;
+  try { decoded = decodeURIComponent(raw); } catch { decoded = raw; }
+  return encodeURIComponent(decoded);
+}
 function absoluteURL(value, site = SITES[0]) {
   const raw = unescapeHTML(value);
   if (!raw) return '';
@@ -224,14 +231,22 @@ function unpack(js) {
   return body;
 }
 
+/* 播放域名會換（surrit.com → mrstcdn.store 等），只認 m3u8 路徑本身。 */
+function mediaURLIn(source) {
+  const text = source.replace(/\\\//g, '/');
+  const found = [];
+  for (const match of text.matchAll(/https?:\/\/[^'"\s<>\\)]+?\.m3u8/gi)) found.push(match[0]);
+  if (!found.length) return '';
+  return found.find(url => /\/playlist\.m3u8$/i.test(url)) || found.find(url => /\/index\.m3u8$/i.test(url)) || found[0];
+}
 function extractMediaURL(html) {
-  const direct = /https?:\/\/surrit\.com\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/playlist\.m3u8/i.exec(html)?.[0];
+  const direct = mediaURLIn(html);
   if (direct) return direct;
-  for (const match of html.matchAll(/(?:eval\(|\b\w+\s*=\s*)?(function\(p,a,c,k,e,d\)\{[\s\S]{0,4000}?\}\s*\(['"][\s\S]*?\)\s*;?)/gi)) {
-    const url = extractMediaURL(unpack(match[1]));
+  // 直接從 packed 函式起點取一段視窗交給 unpack，避免外層正則在函式內的第一個 ')' 就被截斷。
+  for (const match of html.matchAll(/(?:eval\()?function\(p,a,c,k,e,d\)\{/gi)) {
+    const url = mediaURLIn(unpack(html.slice(match.index, match.index + 20000)));
     if (url) return url;
   }
-  for (const match of html.matchAll(/https?:\/\/surrit\.com\/[^'"\s<>]+playlist\.m3u8/gi)) return match[0];
   return '';
 }
 
@@ -296,7 +311,7 @@ export default function createPlugin(hg) {
         const { html } = await fetchPage('/cn/genres', ctx);
         const categories = parseCategories(html).slice(0, 4);
         for (const category of categories) {
-          const result = await listing('/cn/genres/' + encodeURIComponent(category.id) + '?page=1', ctx);
+          const result = await listing('/cn/genres/' + genrePath(category.id) + '?page=1', ctx);
           if (result.items.length) sections.push({ id: category.id, title: category.label, layout: 'row', imageAspect: 'landscape', items: result.items });
         }
         return { items: sections, next: null };
@@ -313,8 +328,8 @@ export default function createPlugin(hg) {
         const page = Number.isInteger(state.page) && state.page > 0 ? state.page : 1;
         const category = categoryId && GENRE_SLUG.test(categoryId) ? categoryId : '';
         const path = page === 1
-          ? '/cn/' + (category ? 'genres/' + encodeURIComponent(category) : 'new') + '?page=1'
-          : '/cn/' + (category ? 'genres/' + encodeURIComponent(category) : 'new') + '?page=' + page;
+          ? '/cn/' + (category ? 'genres/' + genrePath(category) : 'new') + '?page=1'
+          : '/cn/' + (category ? 'genres/' + genrePath(category) : 'new') + '?page=' + page;
         const result = await listing(path, ctx);
         return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: category }) : null, total: result.items.length };
       }
