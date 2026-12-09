@@ -86,7 +86,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | --- | --- | --- |
 | hanime | 舊域名失效、selector 過期 | 修復：v0.6.18 改走鏡像 hanimeone.me（hanime1.me／hanime1.com 已被 Cloudflare 403），補搜尋頁卡片與 `<source>` 播放解析。dev_host 實測 cats=10、list=41、detail 與 playback 正常。 |
 | chaoliu | 上游占位頁 | 修復：詳細頁 href 由相對改絕對，parser 改用 `<div class='post'>` 錨點。dev_host cats=10 items=24，封面 200 image/jpeg。 |
-| missav | 上游 403／驗證 | 修復：鏡像降級 missav.fans/media、中文／VR genre slug 只編碼一次（v0.6.17）、播放通用 m3u8 擷取。實機 5 分區全載入、詳情與播放正常。 |
+| missav | 上游 403／驗證 | 修復：鏡像降級 missav.fans/media、中文／VR genre slug 只編碼一次（v0.6.17）、播放通用 m3u8 擷取、移除「獨家」分類（v0.6.19）。實機 5 分區全載入、詳情與播放正常。 |
 | huangdou | 舊域 DNS 失效 | 修復：主站改 hdaisp.com 並保留備援域。verify-run4 cats=6 items=20，封面 200 image/jpeg。 |
 | maoguo | 官方 API 验签失败 42010120 | 修復：官方驗簽失敗時降級公開代理 api.suyanw.cn。verify-run4 cats=1 items=10，封面 200 image/jpeg；代理為依賴風險。 |
 | guanguo | 上游回空 | 修復：有效 subject 改為 全部／都市／重生／愛情，id 放寬到 32 位數字。verify-run4 cats=4 items=30，封面 200。 |
@@ -100,7 +100,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | saohuo | 已刪除 | v0.6.2 依使用者要求移除燒火電影。 |
 | yeguo | HTTP 404 | 上游介面不可用；插件回 `UPSTREAM_ERROR`，非重試。 |
 
-另有 `huaguo` 不在此 16 源清單，但 v0.4.0 加入 Xcdn 408 PoW 挑戰處理；最後一次真上游仍 408 / items=0，列為不穩定，不宣稱修復完成。
+另有 `huaguo` 不在此 16 源清單。v0.4.0 加入 Xcdn 408 PoW 挑戰處理，但當時仍 408 / items=0。v0.6.19 改為分塊續算（進度存 storage、跨呼叫完成，取得 1 天期驗證 Cookie），並同步新版詳情頁；dev_host 實測目錄、詳情與播放皆通。首次驗證可能需重試一兩次，之後 Cookie 有效期內直接可用。
 
 ## 仍受限來源（非插件邏輯可解，2026-12-04 驗證）
 
@@ -113,7 +113,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | saohuo | 已刪除 | v0.6.2 依使用者要求移除燒火電影。 |
 | xiaohys | 已刪除 | v0.6.15 依使用者要求移除小紅影視（上游全站廣告閘門，純 HTTP 不可解）。 |
 | yeguo | HTTP 404 | 上游介面不可用。 |
-| huaguo | 最後一次 408 / Timeout | Xcdn 挑戰不穩定。 |
+| huaguo | Xcdn 408（已改善） | v0.6.19 起分塊續算完成驗證；首次需重試，Cookie 有效期內正常。 |
 | maoguo | 全量 smoke 曾有 Timeout | verify-run4 有代理成功證據，代理依賴風險見 `FIXES-v040.md`。 |
 
 插件本體皆保留；上游恢復後無需改插件即可重新取得內容。

@@ -39,15 +39,25 @@ test('meta and categories match contract', () => {
 });
 
 test('catalog maps cards and advances cursor', async () => {
-  const { host, requests } = hostFor([[/\/category\/wpcz\//, () => page(html)]]);
+  const { host, requests } = hostFor([[/\/category\//, () => page(html)]]);
   const result = await plugin(host).catalog.list({ categoryId: 'wpcz' }, context());
   assert.equal(result.items[0].id, 'cg51:285657');
   assert.equal(result.items[0].title, '測試標題 & 吃瓜');
   assert.equal(result.items[0].year, 2026);
   assert.ok(result.items[0].cover.url.startsWith('https://pic.example/'));
   assert.deepEqual(result.items[0].cover.transform, { type: 'aes-cbc', key: 'ZjVkOTY1ZGY3NTMzNjI3MA==', iv: 'OTdiNjAzOTRhYmMyZmJlMQ==', padding: 'pkcs7' });
-  assert.deepEqual(JSON.parse(result.next), { page: 2, categoryId: 'wpcz' });
+  assert.deepEqual(JSON.parse(result.next), { categoryId: 'wpcz', next: 'https://51cg1.com/category/wpcz/page/2/' });
   assert.match(requests[0].url, /category\/wpcz\//);
+
+  // 第二頁照游標存的 rel=next 真實網址走，不再自己拼 /page/N/（站方已改格式，舊寫法回 410）。
+  const second = await plugin(host).catalog.list({ categoryId: 'wpcz', cursor: result.next }, context());
+  assert.equal(second.items[0].id, 'cg51:285657');
+  assert.match(requests[1].url, /category\/wpcz\/page\/2\/$/);
+
+  // 換分類時游標失效，回到該分類首頁。
+  const other = await plugin(host).catalog.list({ categoryId: 'sjb', cursor: result.next }, context());
+  assert.ok(other.next);
+  assert.match(requests[2].url, /category\/sjb\/$/);
 });
 
 test('home builds three section rows', async () => {

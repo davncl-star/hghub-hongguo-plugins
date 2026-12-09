@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.faguo',
   title: '发果',
   name: '发果',
-  version: '0.6.18',
+  version: '0.6.21',
   protocol: 1,
   kind: 'source',
   description: '发果：短劇 maccms 網頁站源',

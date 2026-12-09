@@ -123,7 +123,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.qingkong',
   name: '青空',
-  version: '0.6.18',
+  version: '0.6.21',
   protocol: 1,
   kind: 'source',
   description: '青空次元：番剧、剧场动画、特摄',

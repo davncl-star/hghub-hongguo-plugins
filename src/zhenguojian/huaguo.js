@@ -5,7 +5,7 @@ export const meta = {
   id: 'zhenguojian.huaguo',
   title: '花果',
   name: '花果',
-  version: '0.6.18',
+  version: '0.6.21',
   protocol: 1,
   kind: 'source',
   description: '花果：短劇 maccms 網頁站源',
@@ -19,11 +19,22 @@ const PROFILE = {
   name: '花果',
   base: 'https://www.zywest263.com',
   hosts: ["www.zywest263.com","zywest263.com"],
-  categories: [{"id":"27","label":"短剧"}],
+  categories: [
+    {"id":"27","label":"短剧"},
+    {"id":"s:向晚","label":"向晚"},
+    {"id":"s:孙樾","label":"孙樾"},
+    {"id":"s:傅廷修","label":"傅廷修"},
+    {"id":"s:孟宁","label":"孟宁"},
+    {"id":"s:秦云上","label":"秦云上"},
+    {"id":"s:顾铭修","label":"顾铭修"},
+    {"id":"s:夏沫染","label":"夏沫染"},
+    {"id":"s:叶景淮","label":"叶景淮"}
+  ],
   defaultCategory: '27',
   catalogURL(category, page) {
       const c = category || '27';
       if (page <= 1 && !category) return SITE + '/';
+      if (c.startsWith('s:')) return SITE + '/search.html?page=' + page + '&searchtype=1&searchword=' + encodeURIComponent(c.slice(2));
       return SITE + '/search.html?page=' + page + '&searchtype=5&tid=' + encodeURIComponent(c) + '&year=';
     },
   searchURL(keyword) { return SITE + '/search.html?searchword=' + encodeURIComponent(keyword); },
@@ -36,7 +47,7 @@ const CARD_CLASSES = ['col-lg-2', 'col-xl-2', 'module-item', 'module-poster-item
 const PLAYLIST_CLASSES = ['content__playlist', 'playlink', 'pcDrama_catalogItem', 'catalogItem', 'playlist', 'tab-pane', 'playList'];
 const REMARK_CLASSES = ['meta-post-type2', 'imagelabel', 'module-item-note', 'pic-text', 'lastChapter', 'SecondList_totalChapterNum', 'SecondList_bookType'];
 const DETAIL_LINK = /(?:voddetail|zywdetail|zywview|xzyxvd|xzyxvt|detail|vod|show|drama|movie|tv|p\/66\/d)\//i;
-const PLAY_LINK = /(?:^|\/)(?:vod\/)?play\/|\/vodplay\/|\/drama-play|episode_id=/i;
+const PLAY_LINK = /(?:^|\/)(?:vod\/)?play\/|\/vodplay\/|\/drama-play|episode_id=|\/zyw?play\//i;
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
 function list(value) { return Array.isArray(value) ? value : []; }
@@ -49,102 +60,166 @@ function truncate(value, limit) { const chars = [...text(value)]; return chars.l
 function regexExec(pattern, input) { const match = pattern.exec(input); return match ? match.slice(1) : null; }
 function numericID(value) { const raw = text(value); return /^[0-9]{1,64}$/.test(raw) && integer(raw) > 0; }
 const SHA256_K = [
-  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
 ];
-// PoW 需大量 SHA-256；此純 JS 實作避免每次 host IPC 被插件呼叫中斷。
-function sha256Hex(hg, value) {
-  const bytes = hg.codec.utf8Encode(typeof value === 'string' ? value : String(value));
-  const bitLen = bytes.length * 8;
-  const padded = new Uint8Array((Math.floor((bytes.length + 8) / 64) + 1) * 64);
-  padded.set(bytes);
-  padded[bytes.length] = 0x80;
-  padded[padded.length - 4] = (bitLen / 0x1000000) & 0xff;
-  padded[padded.length - 3] = (bitLen >>> 16) & 0xff;
-  padded[padded.length - 2] = (bitLen >>> 8) & 0xff;
-  padded[padded.length - 1] = bitLen & 0xff;
-  let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
-  let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+// Xcdn 人機驗證：init 取得 challenge/difficulty（票據由宿主 Cookie 罐保存），
+// 以 SHA-256(challenge + 十進位 nonce) 前導零搜尋，再帶 nonce/結果標頭呼叫 verify。
+// 搜尋分塊執行：純 JS 每 6 秒讓出一次（宿主 12 秒 slice 看門狗），進度寫入 storage 供下次續算；
+// 首次會比較原生摘要與純 JS 的速度，選較快的一個。
+const XCDN_STATE_KEY = 'xcdn.pow';
+const XCDN_STATE_TTL_MS = 30 * 60 * 1000;
+const XCDN_YIELD_MS = 6000;
+
+function jsChunk(seedBytes, difficulty, start, deadline, limit) {
+  const seedLen = seedBytes.length;
   const w = new Uint32Array(64);
-  const ror = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
-  for (let offset = 0; offset < padded.length; offset += 64) {
-    for (let i = 0; i < 16; i++) {
-      const at = offset + i * 4;
-      w[i] = ((padded[at] << 24) | (padded[at + 1] << 16) | (padded[at + 2] << 8) | padded[at + 3]) >>> 0;
+  const fullWords = Math.floor(difficulty / 8), rem = difficulty % 8, remShift = 32 - 4 * rem;
+  const fullBytes = Math.floor(difficulty / 2), oddNibble = difficulty % 2;
+  const hex = '0123456789abcdef';
+  let pad = null, digitCount = 0, total = 0;
+  let counter = start;
+  for (let done = 0; done < limit; done++, counter++) {
+    const digits = String(counter);
+    if (digits.length !== digitCount) {
+      digitCount = digits.length;
+      const msgLen = seedLen + digitCount;
+      if (msgLen + 9 > 128) return { nonce: 0, hash: '', counter };
+      total = msgLen + 9 <= 64 ? 64 : 128;
+      pad = new Uint8Array(total);
+      pad.set(seedBytes);
+      pad[msgLen] = 0x80;
+      const bits = msgLen * 8;
+      pad[total - 4] = (bits >>> 24) & 0xff; pad[total - 3] = (bits >>> 16) & 0xff;
+      pad[total - 2] = (bits >>> 8) & 0xff; pad[total - 1] = bits & 0xff;
     }
-    for (let i = 16; i < 64; i++) {
-      const x = w[i - 15], y = w[i - 2];
-      const s0 = (ror(x, 7) ^ ror(x, 18) ^ (x >>> 3)) >>> 0;
-      const s1 = (ror(y, 17) ^ ror(y, 19) ^ (y >>> 10)) >>> 0;
-      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+    for (let i = 0; i < digitCount; i++) pad[seedLen + i] = digits.charCodeAt(i);
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    for (let offset = 0; offset < total; offset += 64) {
+      for (let i = 0; i < 16; i++) {
+        const at = offset + i * 4;
+        w[i] = ((pad[at] << 24) | (pad[at + 1] << 16) | (pad[at + 2] << 8) | pad[at + 3]) >>> 0;
+      }
+      for (let i = 16; i < 64; i++) {
+        const x = w[i - 15], y = w[i - 2];
+        const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3);
+        const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+      }
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, hh = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ (~e & g);
+        const t1 = (hh + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        hh = g; g = f; f = e; e = (d + t1) >>> 0;
+        d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+      h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + hh) >>> 0;
     }
-    let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, hh = h7;
-    for (let i = 0; i < 64; i++) {
-      const s1 = (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) >>> 0;
-      const ch = ((e & f) ^ (~e & g)) >>> 0;
-      const t1 = (hh + s1 + ch + SHA256_K[i] + w[i]) >>> 0;
-      const s0 = (ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) >>> 0;
-      const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
-      const t2 = (s0 + maj) >>> 0;
-      hh = g; g = f; f = e; e = (d + t1) >>> 0;
-      d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    let ok = true;
+    if (fullWords > 0 && h0 !== 0) ok = false;
+    if (ok && fullWords > 1 && h1 !== 0) ok = false;
+    if (ok && rem && (((fullWords > 0 ? h1 : h0) >>> remShift) !== 0)) ok = false;
+    if (ok) {
+      let hash = '';
+      for (const v of [h0, h1, h2, h3, h4, h5, h6, h7]) for (let shift = 28; shift >= 0; shift -= 4) hash += hex[(v >>> shift) & 15];
+      return { nonce: counter, hash };
     }
-    h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
-    h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + hh) >>> 0;
+    if ((done & 255) === 255 && Date.now() > deadline) return { nonce: 0, hash: '', counter: counter + 1 };
   }
-  const digest = new Uint8Array(32);
-  const words = [h0, h1, h2, h3, h4, h5, h6, h7];
-  for (let i = 0; i < 8; i++) {
-    const v = words[i];
-    digest[i * 4] = (v >>> 24) & 0xff; digest[i * 4 + 1] = (v >>> 16) & 0xff;
-    digest[i * 4 + 2] = (v >>> 8) & 0xff; digest[i * 4 + 3] = v & 0xff;
-  }
-  return hg.codec.hexEncode(digest);
+  return { nonce: 0, hash: '', counter };
 }
+
+function nativeChunk(hg, seedBytes, difficulty, start, deadline, limit) {
+  const seedLen = seedBytes.length;
+  const fullWords = Math.floor(difficulty / 4), rem = difficulty % 4, remShift = 32 - 4 * rem;
+  const fullBytes = Math.floor(difficulty / 2), oddNibble = difficulty % 2;
+  let bytes = null, digitCount = 0, counter = start;
+  for (let done = 0; done < limit; done++, counter++) {
+    const digits = String(counter);
+    if (digits.length !== digitCount) { digitCount = digits.length; bytes = new Uint8Array(seedLen + digitCount); bytes.set(seedBytes); }
+    for (let i = 0; i < digitCount; i++) bytes[seedLen + i] = digits.charCodeAt(i);
+    const digest = hg.crypto.digest('sha256', bytes);
+    let ok = true;
+    for (let i = 0; i < fullBytes; i++) if (digest[i] !== 0) { ok = false; break; }
+    if (ok && oddNibble && (digest[fullBytes] >>> 4) !== 0) ok = false;
+    if (ok) return { nonce: counter, hash: hg.codec.hexEncode(digest) };
+    if ((done & 63) === 63 && Date.now() > deadline) return { nonce: 0, hash: '', counter: counter + 1 };
+  }
+  return { nonce: 0, hash: '', counter };
+}
+
+async function powSolve(hg, state, deadline) {
+  const seedBytes = hg.codec.utf8Encode(text(state.challenge));
+  const difficulty = integer(state.difficulty) || 4;
+  let engine = state.engine === 'native' || state.engine === 'js' ? state.engine : '';
+  if (!engine) {
+    let t = Date.now(); jsChunk(seedBytes, difficulty, 1, Number.MAX_SAFE_INTEGER, 64); const jsMs = Math.max(1, Date.now() - t);
+    t = Date.now(); nativeChunk(hg, seedBytes, difficulty, 1, Number.MAX_SAFE_INTEGER, 64); const nativeMs = Math.max(1, Date.now() - t);
+    engine = nativeMs <= jsMs ? 'native' : 'js';
+    try { hg.log.debug('xcdn-engine', engine, jsMs, nativeMs); } catch {}
+  }
+  let counter = integer(state.counter) || 1;
+  let nextYield = Date.now() + XCDN_YIELD_MS;
+  for (;;) {
+    const stop = Math.min(deadline, nextYield);
+    const result = engine === 'native'
+      ? nativeChunk(hg, seedBytes, difficulty, counter, stop, Number.MAX_SAFE_INTEGER)
+      : jsChunk(seedBytes, difficulty, counter, stop, Number.MAX_SAFE_INTEGER);
+    if (result.nonce) return result;
+    counter = result.counter;
+    await writePowState(hg, { ...state, engine, counter, savedAt: Date.now() });
+    if (Date.now() >= deadline) return null;
+    nextYield = Date.now() + XCDN_YIELD_MS;
+  }
+}
+
+async function readPowState(hg) {
+  try { const value = await hg.storage.get(XCDN_STATE_KEY); return value && typeof value === 'object' ? value : null; } catch { return null; }
+}
+async function writePowState(hg, state) {
+  try { await hg.storage.set(XCDN_STATE_KEY, state); } catch {}
+}
+
 // 上游 Xcdn 機器人挑戰：向公開端點取 challenge，算 SHA-256 nonce 換 Cookie，再由宿主 Cookie 罐重試。
 async function passXcdnChallenge(hg, ctx, timeoutMs) {
   try {
-    const init = await hg.http.fetch({
-      url: SITE + '/__xcdn/captcha/api/init',
-      headers: { 'User-Agent': UA, Accept: 'application/json', Referer: SITE + '/' },
-      responseType: 'json', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0,
-      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
-    });
-    if (!init.ok) return false;
-    const initObj = typeof init.data === 'string' ? JSON.parse(init.data) : object(init.data);
-    const challenge = text(initObj.challenge);
-    const difficulty = Math.min(integer(initObj.difficulty) || 4, 8);
-    if (!challenge) return false;
-    // 純 JS SHA-256 避免每次 host IPC；每 128 次讓出事件迴圈，避免被 slice timeout 斬斷。
-    const zeros = '0'.repeat(difficulty);
-    let nonce = 0, hash = '', found = false;
-    while (nonce < 2000000) {
-      nonce++;
-      const candidate = challenge + String(nonce);
-      const digest = sha256Hex(hg, candidate);
-      if (digest.slice(0, difficulty) === zeros) { hash = digest; found = true; break; }
-      if (nonce % 128 === 0) await Promise.resolve();
+    const now = Date.now();
+    let state = await readPowState(hg);
+    const resumable = state && text(state.challenge) && integer(state.counter) > 0 && now - Number(state.savedAt || 0) < XCDN_STATE_TTL_MS;
+    if (!resumable) {
+      const init = await hg.http.fetch({
+        url: SITE + '/__xcdn/captcha/api/init',
+        headers: { 'User-Agent': UA, Accept: 'application/json', Referer: SITE + '/' },
+        responseType: 'json', signal: ctx ? ctx.signal : undefined, timeoutMs: Math.min(timeoutMs || 15000, 15000), retry: 0,
+        credentials: 'include'
+      });
+      if (!init.ok) return false;
+      const initObj = typeof init.data === 'string' ? JSON.parse(init.data) : object(init.data);
+      const challenge = text(initObj.challenge);
+      if (!challenge) return false;
+      state = { challenge, difficulty: Math.min(integer(initObj.difficulty) || 4, 8), counter: 1, savedAt: now };
     }
-    if (!found) return false;
+    const budget = Math.max(4000, Math.min(Number(timeoutMs) || 30000, 30000) - 2500);
+    const result = await powSolve(hg, state, Date.now() + budget);
+    if (!result) return 'pending';
+    await writePowState(hg, { challenge: '', counter: 0, savedAt: 0 });
     const verify = await hg.http.fetch({
       url: SITE + '/__xcdn/captcha/api/verify',
       headers: {
         'User-Agent': UA, Accept: 'application/json', Referer: SITE + '/',
-        'X-CDN-VERIFY-NONCE': String(nonce), 'X-CDN-VERIFY-RESULT': hash
+        'X-CDN-VERIFY-NONCE': String(result.nonce), 'X-CDN-VERIFY-RESULT': result.hash
       },
-      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs, retry: 0,
-      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+      responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs: Math.min(timeoutMs || 15000, 15000), retry: 0,
+      credentials: 'include'
     });
-    return verify.ok || verify.status === 302;
+    return verify.ok || verify.status === 302 || verify.status === 303;
   } catch { return false; }
 }
-
 
 function decodeEntities(value) {
   return text(value)
@@ -178,6 +253,12 @@ function episodeNumber(raw, fallback) {
   const match = /(?:第\s*0*(\d+)\s*[集话期])|(?:更新至|共|全)\s*0*(\d+)\s*[集话期]|(?:episode|ep)\s*#?\s*0*(\d+)/i.exec(text(raw));
   if (match) for (const group of match.slice(1)) if (group && integer(group) > 0) return integer(group);
   return integer(raw) || fallback || 1;
+}
+// 卡片角標只認真的集數（「已完結」之類的備註不該變成 1 集）。
+function episodeCount(raw) {
+  const match = /(?:第\s*0*(\d+)\s*[集话期])|(?:(?:更新至|更|共|全)\s*0*(\d+)\s*[集话期])|(?:episode|ep)\s*#?\s*0*(\d+)/i.exec(text(raw));
+  if (match) for (const group of match.slice(1)) if (group && integer(group) > 0) return integer(group);
+  return integer(raw);
 }
 function sourceIDFromURL(link) {
   const raw = decodeEntities(link);
@@ -240,7 +321,7 @@ function mapCard(block) {
   }
   if (!cover) cover = absoluteURL(firstText(attr(target.tag, 'data-original'), attr(target.tag, 'data-src')), detailURL);
   const remark = classText(block, REMARK_CLASSES);
-  const count = episodeNumber(remark, 0);
+  const count = episodeCount(remark);
   const item = {
     id: PROFILE.source + ':' + seriesID,
     title: truncate(title, 256),
@@ -263,10 +344,14 @@ function cardsFrom(html) {
   }
   return items;
 }
+function episodeFromHref(href) {
+  const match = /\/zyw?play\/\d+-\d+-(\d+)(?:-\d+)?\.html/i.exec(text(href));
+  return match ? integer(match[1]) + 1 : 0;
+}
 function episodeLinks(html, pageURL) {
   const blocks = containerBlocks(html, PLAYLIST_CLASSES);
   const source = blocks.length ? blocks.flatMap(block => anchors(block)) : anchors(html).filter(row => PLAY_LINK.test(row.href));
-  const episodes = [], seen = new Set();
+  const episodes = [], seen = new Set(), numbers = new Set();
   for (const row of source) {
     if (!PLAY_LINK.test(row.href)) continue;
     const title = cleanTitle(tagText(row.tag));
@@ -274,7 +359,10 @@ function episodeLinks(html, pageURL) {
     const href = absoluteURL(row.href, pageURL);
     if (!href || seen.has(href)) continue;
     seen.add(href);
-    episodes.push({ index: episodes.length + 1, number: episodeNumber(title, episodes.length + 1), title: truncate(title, 256), url: href });
+    const number = episodeFromHref(href) || episodeNumber(title, episodes.length + 1);
+    if (numbers.has(number)) continue;
+    numbers.add(number);
+    episodes.push({ index: episodes.length + 1, number, title: truncate(title, 256), url: href });
   }
   return episodes;
 }
@@ -313,20 +401,48 @@ function normalizePlaybackURL(raw) {
 export default function createPlugin(hg) {
   async function fetchText(url, ctx, timeoutMs = 30000) {
     cancelled(hg, ctx);
-    const request = () => hg.http.fetch({
+    const requestOnce = () => hg.http.fetch({
       url,
       headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml,*/*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/' },
       responseType: 'text', signal: ctx ? ctx.signal : undefined, timeoutMs,
       maxBytes: 8 * 1024 * 1024, retry: 1,
-      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+      credentials: 'include'
     });
-    let response = await request();
-    const body = text(response.data);
-    if ((response.status === 408 || /__xcdn_pow_config|__xcdn_captcha|Bot detection/i.test(body)) && await passXcdnChallenge(hg, ctx, timeoutMs)) {
-      response = await request();
+    let response = await requestOnce();
+    let body = text(response.data);
+    if (response.status === 408 || /__xcdn_pow_config|__xcdn_captcha|Bot detection/i.test(body)) {
+      if (await hasVerifiedCookie()) {
+        for (const delay of [500, 1200, 2200]) {
+          await new Promise(resolve => setTimeout(resolve, delay));
+          response = await requestOnce();
+          body = text(response.data);
+          if (response.ok && !/__xcdn_pow_config|__xcdn_captcha|Bot detection/i.test(body)) break;
+        }
+      }
+      if (response.status === 408 || /__xcdn_pow_config|__xcdn_captcha|Bot detection/i.test(body)) {
+        const passed = await passXcdnChallenge(hg, ctx, timeoutMs);
+        if (passed === 'pending') challengePending();
+        if (passed) { response = await requestOnce(); body = text(response.data); }
+      }
     }
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', PROFILE.name + '暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
     return text(response.data);
+  }
+
+  function challengePending() {
+    pluginError(hg, 'UPSTREAM_ERROR', PROFILE.name + '需要完成一次瀏覽器驗證，請再試一次', { retryable: true, details: { status: 408 } });
+  }
+  // Xcdn 對未完成人機驗證的請求有時不是 408，而是把非首頁請求導回站點首頁外殼。
+  async function hasVerifiedCookie() {
+    try {
+      const rows = await hg.cookies.get({ url: SITE });
+      return Array.isArray(rows) && rows.some(row => text(row.name) === '__xcdn_captcha_verified');
+    } catch { return false; }
+  }
+  async function passSoftBlock(html, ctx) {
+    if (!/最近热播/.test(html) || /播放地址/.test(html)) return false;
+    if (await hasVerifiedCookie()) return false;
+    return passXcdnChallenge(hg, ctx, 30000);
   }
 
   async function catalog(page, category, ctx) {
@@ -347,10 +463,14 @@ export default function createPlugin(hg) {
         lastError = error;
         continue;
       }
+      const soft = await passSoftBlock(html, ctx);
+      if (soft === 'pending') { lastError = new Error('瀏覽器驗證未完成'); break; }
+      if (soft) html = await fetchText(url, ctx);
       const episodes = episodeLinks(html, url);
       if (!episodes.length) { lastError = new Error('未解析到分集列表'); continue; }
       const metaTag = regexExec(/<meta\b[^>]*name\s*=\s*["']description["'][^>]*>/i, html)?.[0];
       const title = cleanTitle(firstText(
+        regexExec(/<h1\b[^>]*class\s*=\s*["'][^"']*\btitle\b[^"']*["'][^>]*>([\s\S]*?)<\/h1>/i, html)?.[1],
         classText(html, ['module-info-heading', 'detail-title', 'video-info-title', 'page-title']),
         regexExec(/<title\b[^>]*>([\s\S]*?)<\/title>/i, html)?.[0]
       ));
@@ -360,7 +480,7 @@ export default function createPlugin(hg) {
         metaTag ? attr(metaTag, 'content') : ''
       ), 2000);
       let cover = '';
-      const pic = containerBlocks(html, ['module-item-pic', 'detail-pic', 'video-info-pic', 'pic']);
+      const pic = containerBlocks(html, ['module-item-pic', 'detail-pic', 'video-info-pic', 'content__thumb', 'pic']);
       for (const block of pic.length ? pic : [html]) {
         for (const image of block.matchAll(/<img\b[^>]*>/gi)) {
           cover = absoluteURL(firstText(attr(image[0], 'data-original'), attr(image[0], 'data-src'), attr(image[0], 'src')), url);
@@ -368,11 +488,15 @@ export default function createPlugin(hg) {
         }
         if (cover) break;
       }
-      const category = truncate(classText(html, ['module-info-tag-link', 'detail-tag', 'video-info-actor']), 256);
+      const category = truncate(firstText(
+        classText(html, ['module-info-tag-link', 'detail-tag', 'video-info-actor']),
+        stripTags(regexExec(/<a\b[^>]*href="\/zywtype\/\d+\.html"[^>]*>([\s\S]*?)<\/a>/i, html)?.[1])
+      ), 256);
       const item = { id: PROFILE.source + ':' + seriesID, title: truncate(title, 256), type: 'series', description, category: category || '短剧' };
       if (cover) item.cover = { url: cover, headers: { Referer: SITE + '/' } };
       return { item, episodes };
     }
+    if (lastError && lastError.message === '瀏覽器驗證未完成') challengePending();
     pluginError(hg, 'UPSTREAM_CHANGED', PROFILE.name + '詳情無法解析' + (lastError ? '：' + text(lastError.message).slice(0, 120) : ''));
   }
 
@@ -396,7 +520,7 @@ export default function createPlugin(hg) {
     home: {
       async getSections(params, ctx) {
         const sections = [];
-        for (const category of PROFILE.categories.slice(0, 3)) {
+        for (const category of PROFILE.categories.filter(row => /^\d+$/.test(row.id)).slice(0, 3)) {
           const items = await catalog(1, normalizeCategory(category.id), ctx);
           sections.push({ id: category.id, title: category.label, layout: 'row', imageAspect: 'landscape', items });
         }
@@ -445,11 +569,25 @@ export default function createPlugin(hg) {
         const { episodes } = await loadDetail(parsed.seriesID, ctx);
         const episode = episodes.find(row => row.number === parsed.number);
         if (!episode) pluginError(hg, 'UPSTREAM_CHANGED', PROFILE.name + ' 找不到指定分集');
-        const body = await fetchText(episode.url, ctx);
-        const address = normalizePlaybackURL(playerURL(body));
+        let body = await fetchText(episode.url, ctx);
+        let address = normalizePlaybackURL(playerURL(body));
+        // 花果 iframe 播放器把 m3u8 交給 tv.juzi11.com 公開 API 換成帶 sign/t 的播放 URL。
+        // 部分網路環境下 cdn.yddsha2.com 的 DNS 被劫持到 127.0.0.1；改走播放器橋接頁由其腳本重新簽名。
+        if (/^https?:\/\//i.test(address)) {
+          try {
+            const bridge = 'https://tv.juzi11.com/api/publicApi.php?&code=vip&next=&url=' + encodeURIComponent(address);
+            const bridged = await fetchText(bridge, ctx, 15000);
+            const signed = normalizePlaybackURL(playerURL(bridged));
+            if (/^https?:\/\//i.test(signed) && /[?&]sign=/.test(signed)) address = signed;
+          } catch { /* 橋接失敗保留原始 m3u8 */ }
+        }
         if (!/^https?:\/\//i.test(address)) pluginError(hg, 'UPSTREAM_CHANGED', PROFILE.name + ' 未返回播放位址');
+        // 上游對部分片只給 VIP 佔位：單集「全集」指向同一支廣告影片（路徑 share/<id>/0/…），
+        // 例：四段婚姻同一个秘密、红印风波我触发全局封锁 都是 share/4094267/0/…。
+        // 寧可明確報錯，也不要讓使用者以為在看正片結果是廣告。
+        if (/\/share\/\d+\/0\//.test(address)) pluginError(hg, 'UPSTREAM_ERROR', PROFILE.name + '上游僅提供廣告，無法播放', { retryable: false });
         return {
-          streams: [{ url: address, format: /\.m3u8(?:[?#]|$)/i.test(address) ? 'hls' : 'progressive', headers: { Referer: episode.url, 'User-Agent': UA } }],
+          streams: [{ url: address, format: /\.m3u8(?:[?#]|$)/i.test(address) ? 'hls' : 'progressive', headers: { Referer: 'https://tv.juzi11.com/', 'User-Agent': UA }, proxy: true }],
           servers: [{ id: 'main', label: '主線路' }]
         };
       },

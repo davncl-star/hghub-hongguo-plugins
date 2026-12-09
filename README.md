@@ -1,6 +1,61 @@
 # HGhub 真果鑑插件集
 
-40 條站源（v0.6.18）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+40 條站源（v0.6.21）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+
+## 站源與實際網址
+
+每個站源的實際入口（2026-12-10 依插件內 `meta.homepage`、`PROFILE.base` 與主機常量核對）。未特別註明者，上游可達性以 `SOURCES.md` 的對照表為準。
+
+| 站源 | 插件 ID | 實際網址 | 已知限制 |
+| --- | --- | --- | --- |
+| 紅果 | `zhenguojian.hongguo` | hongguoduanju.com | CENC 加密片需宿主 `cenc` feature 與 host patch，否則插件保持停用。 |
+| 青空 | `zhenguojian.qingkong` | www.sorani.net（API api.sorani.cc） | 首次播放前必須在 WebView 完成登入（宿主需支援 `webview` 與 `localStorageKey`）。 |
+| AGE動漫 | `zhenguojian.agedm` | m.agedm.io（API api.agedm.io） | 第三方播放器頁只給明文 `Vurl`，需解析成原生 HLS。 |
+| 51吃瓜 | `zhenguojian.cg51` | 51cg1.com | 分頁只能用站方 `rel=next`；自拼 `/category/<id>/page/N/` 會被站方回 HTTP 410。吃瓜榜單合集貼文的集數以內文貼文計。 |
+| 4kav | `zhenguojian.4kav` | 4k-av.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 小蘋果 | `zhenguojian.apple` | c.xpgtv.net | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| AVToday | `zhenguojian.avtoday` | avtoday.io | v0.6.9 修播放：`episodeId` 去掉 `.html`、空 `m3u8_url` 回退簽名 MP4、列表改打 `/catalog`。 |
+| Hanime1 | `zhenguojian.hanime` | hanimeone.me（鏡像） | hanime1.me／hanime1.com 已被 Cloudflare 403，v0.6.18 起改走鏡像。 |
+| hdmoli | `zhenguojian.hdmoli` | hdmoli.pro（播放 v.damoli.pro） | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| HKDoll | `zhenguojian.hkdoll` | hongkongdollvideo.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 黃果AI | `zhenguojian.huangguo` | huangguoai.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 金牌影視 | `zhenguojian.jpyy` | www.jiabaide.cn | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 麻豆 | `zhenguojian.madou` | madou.club | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| Pornhub | `zhenguojian.pornhub` | cn.pornhub.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 農民影視 | `zhenguojian.wwgz` | vip.wwgz.cn | `api.nmvod.me` 已停止解析；v0.6.14 改直連 URL-encoded m3u8。 |
+| xHamster | `zhenguojian.xhamster` | zh.xhamster.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 芽果 | `zhenguojian.xingya` | app.whjzjx.cn | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 笔盒 | `zhenguojian.beabox` | bh4066.top（beabox.cc、beabox.live） | 需宿主 HTTP cache 且保留 POST body；分類 loader 失敗要拋錯，不能把 `null` 寫進快取。 |
+| 潮流AV | `zhenguojian.chaoliu` | mjv011.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| 黑桃影视 | `zhenguojian.heitao` | heitaodj.com | 主目錄被上游改為會員專享，只保留「免費專區」並給明確付費牆文案。 |
+| ikanbot | `zhenguojian.ikanbot` | www.ikanbot.com | v0.6.14 改新版 `/play/<id>`，token 需漸進消耗。 |
+| 禁果短剧 | `zhenguojian.jinguoduanju` | jinguoduanju.app | 分類上限由 300 放寬到 5000（上游已 438 筆）。 |
+| MissAV | `zhenguojian.missav` | missav.live（missav.fans、missav.media） | genre id 只能編碼一次（中文分區雙重編碼會 404／403）；已移除「獨家」分類。 |
+| 黃豆 | `zhenguojian.huangdou` | hdaisp.com | 見 `SOURCES.md`。 |
+| 劇果 | `zhenguojian.huangju` | huangju.net | 見 `SOURCES.md`。 |
+| 野果 | `zhenguojian.yeguo` | ygdj7.com（www.yeguodj.com） | v0.6.2 修新 API host。 |
+| 帝果 | `zhenguojian.dsd` | www.dsd.com.se | 見 `SOURCES.md`。 |
+| 鬼片 | `zhenguojian.guipian` | guipianwu.com | 見 `SOURCES.md`。 |
+| 韓小圈 | `zhenguojian.hanxiaoquan` | www.jennyhow.com | 見 `SOURCES.md`。 |
+| 貓果 | `zhenguojian.maoguo` | api-store.qmplaylet.com | 見 `SOURCES.md`。 |
+| 飯果 | `zhenguojian.fanguo` | xifan-api-cn.youlishipin.com | 見 `SOURCES.md`。 |
+| 觀果 | `zhenguojian.guanguo` | api.drama.9ddm.com | 見 `SOURCES.md`。 |
+| 河果 | `zhenguojian.heguo` | www.kuaikaw.cn | 見 `SOURCES.md`。 |
+| 星果 | `zhenguojian.xingguo` | read.api.duodutek.com | ID 為 `星果:<bookId>`，以 `getBookInfo` 取真實書名。 |
+| 花果 | `zhenguojian.huaguo` | www.zywest263.com | Xcdn PoW（1 天期 Cookie）；`cdn.yddsha2.com` 在部分網路解析到 127.0.0.1，需宿主 DNS fallback；部分片是上游 VIP 廣告佔位，插件直接報「上游僅提供廣告」。 |
+| 牛果 | `zhenguojian.niuguo` | ccc.chaojichaojichanga.com:35620 | jx 明文 http 端點會被宿主 URL 政策擋；多線路假分集收斂成單集；djzy-only 片回白話錯誤。 |
+| 網果 | `zhenguojian.wangguo` | www.duanju2.com | 新版單檔播放模板：抓 `data-umbra-source` 的 base64 m3u8 與 `/fastplay/<id>m1.html`；詳情讀 `img-box`／`hero[data-bg]`。 |
+| 發果 | `zhenguojian.faguo` | www.xzyx168.com | 桌面 UA 被 403，必須用行動版 UA。 |
+| 皮果 | `zhenguojian.piguo` | ptt.red | CDNLah 兩段式驗證（先 `/__cdnlah/fp`，被擋才做 PoW）；詳情用根路徑 `/{id}`。 |
+| 伍果 | `zhenguojian.wuguo` | www.duanju55.com | 見 `SOURCES.md`。 |
+
+### 跨源限制（插件端無法修）
+
+- **CDN DNS 被劫持到回環位址**：花果的影片 CDN `cdn.yddsha2.com` 曾以系統 DNS、AliDNS、Cloudflare、doh.pub、8.8.8.8、1.1.1.1 都解析成 `127.0.0.1`，只有 114.114.114.114 回真實公網 IP。宿主 `network_policy.rs` 已加 DNS fallback（解析出回環／未指定位址時改問 114.114.114.114、223.5.5.5）；沒有這個 host patch 的宿主會顯示「連接失敗」。
+- **VIP 廣告佔位**：花果部分片的上游詳情只有一個「全集」，播放器指向同一支廣告 m3u8（路徑 `/share/<id>/0/…`）。這是上游行為；插件現在明確報「花果上游僅提供廣告，無法播放」，不播廣告。
+- **上游 403／522／302／改版**：部分站源被 Cloudflare 或站方限制，插件只能如實回錯。
+- **已移除**：小紅影視（全站廣告閘門，純 HTTP 客戶端無法通過）、絕對影視（依指示刪除）。
+- **宿主前提**：CENC、WebView 登入、圖片 singleflight、取消熔斷的 patch 見 `HOST-PATCH.md`；未套用時相應能力不可用。
 
 ## 需求
 
@@ -80,6 +135,8 @@ npm run test:cenc-host
 - v0.6.15：依指示刪除小紅影視（上游全站廣告閘門，純 HTTP 客戶端無法通過，保留只會持續報錯），站源 41→40。改動見 `FIXES-v0615.md`。
 - v0.6.16：星果 ID 改 `星果:<bookId>`（不再把簡介塞進 ID）並以 `getBookInfo` 取真實書名、hasMore 以原始筆數判斷；劇果 CloudFront cookie 改讀 `response.setCookies`；MissAV 播放改通用 m3u8 擷取。
 - v0.6.17：MissAV 分類 genre id 雙重編碼修正（`genrePath()` 只編一次，中文分區不再 404／403）。改動見 `FIXES-v0617.md`。
+- v0.6.19：花果 Xcdn 驗證改為分塊續算（進度存 storage，跨呼叫完成後取得 1 天期 Cookie），詳情頁改版同步（`/zywplay/` 分集、`h1.title`、`content__thumb`）；51cg 吃瓜榜單合集貼文把內文貼文視為集數；MissAV 移除「獨家」分類。改動見 `FIXES-v0619.md`。
+- v0.6.21：花果卡片集數角標改嚴格解析（「更221集」→221；「已完结」不再顯示 1 集）；花果 VIP 廣告佔位改明確報錯「上游僅提供廣告」不播廣告；51cg 分頁改用站方 `rel=next`（自拼 page/N 會 410）。105/105 unit tests。
 - v0.6.18：Hanime1 改走可訪問鏡像 `hanimeone.me`（hanime1.me／hanime1.com 已被 Cloudflare 403），並補搜尋頁卡片解析與 `<source>` 播放解析；劇果分類上限由 300 放寬到 5000（上游已 438 筆，原本直接報分類錯誤）。改動見 `FIXES-v0618.md`。
 
 ## 文件

@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.cg51',
   name: '51吃瓜',
-  version: '0.6.18',
+  version: '0.6.21',
   protocol: 1,
   kind: 'source',
   description: '51吃瓜圖文短片來源（測試站源）',
@@ -165,12 +165,32 @@ function absoluteURL(value) {
   return '';
 }
 function numericID(value) { const raw = text(value); return /^[0-9]{1,32}$/.test(raw) && integer(raw) > 0; }
+// rel=next 可能是絕對或相對網址；站方分頁格式會變（/category/x/2/ 舊寫法 /page/2/ 已 410），一律以抓到的為準。
+function resolveURL(value, base) {
+  const raw = decodeEntities(value);
+  if (!raw) return '';
+  try { return new URL(raw, base).href; } catch { return ''; }
+}
 function regexExec(pattern, input) { const match = pattern.exec(input); return match ? match.slice(1) : null; }
 function coverURL(block) {
   return absoluteURL(firstText(
     regexExec(/<div class="post-card"[^>]*>[\s\S]*?[xz]-bg-loader-url="([^"]+)"/i, block)?.[0],
     regexExec(/[xz]-bg-loader-url="([^"]+)"/i, block)?.[0]
   ));
+}
+
+// 榜單／合集貼文的正文以按鈕連到各篇貼文；這些貼文就是可分集播放的集數。
+function innerPostLinks(html, selfID) {
+  const out = [], seen = new Set();
+  for (const match of html.matchAll(/<a\b([^>]*)href="([^"]*\/archives\/([0-9]+)\/)"([^>]*)>([\s\S]*?)<\/a>/gi)) {
+    if (!/class="[^"]*btn-primary/i.test(match[1] + match[4])) continue;
+    const postID = match[3];
+    if (!numericID(postID) || postID === selfID || seen.has(postID)) continue;
+    seen.add(postID);
+    const title = stripTags(match[5]).replace(/^[👉\s]+/, "").replace(/[｜|]?\s*点击查看详情[\s\S]*$/, "").trim();
+    out.push({ id: postID, title });
+  }
+  return out;
 }
 
 function mapCard(block) {
@@ -218,7 +238,11 @@ export default function createPlugin(hg) {
     const html = await fetchText(url, ctx);
     const items = cardsFrom(html);
     if (!items.length) pluginError(hg, 'UPSTREAM_CHANGED', '51吃瓜列表格式無效');
-    return { items, hasMore: /<link rel="next"/i.test(html) };
+    const relNext = regexExec(/<link\s+rel="next"\s+href="([^"]+)"/i, html)?.[0]
+      || regexExec(/<link\s+href="([^"]+)"\s+rel="next"/i, html)?.[0]
+      || regexExec(/<a\b[^>]*rel="next"[^>]*href="([^"]+)"/i, html)?.[0]
+      || regexExec(/<a\b[^>]*href="([^"]+)"[^>]*rel="next"/i, html)?.[0] || '';
+    return { items, hasMore: !!relNext, nextUrl: resolveURL(relNext, url) };
   }
 
   async function resolveStream(id, ctx) {
@@ -243,7 +267,19 @@ export default function createPlugin(hg) {
     const html = await fetchText(SITE + '/archives/' + id + '/', ctx);
     const title = stripTags(regexExec(/<h1 class="post-title[^"]*"[^>]*>([\s\S]*?)<\/h1>/i, html)?.[0]);
     if (!title) pluginError(hg, 'UPSTREAM_CHANGED', '51吃瓜詳情沒有標題');
-    await resolveStream(id, ctx);
+    let ownStream = null;
+    try { ownStream = await resolveStream(id, ctx); }
+    catch (error) { if (error && error.code === 'CANCELLED') throw error; }
+    const episodes = [];
+    if (ownStream) {
+      episodes.push({ id: 'cg51:' + id + ':1', index: 1, title: title, label: '第1集' });
+    } else {
+      for (const post of innerPostLinks(html, id)) {
+        const index = episodes.length + 1;
+        episodes.push({ id: 'cg51:' + id + ':' + index + ':' + post.id, index, title: truncate(post.title || ('第' + index + '集'), 256), label: '第' + index + '集' });
+      }
+    }
+    if (!episodes.length) pluginError(hg, 'UPSTREAM_CHANGED', '51吃瓜詳情沒有影片播放源');
     const description = stripTags(regexExec(/<div class="post-content"[^>]*itemprop="articleBody">([\s\S]*?)<\/div>/i, html)?.[0]).slice(0, 4000);
     const item = {
       id: 'cg51:' + id, title: truncate(title, 256), type: 'article',
@@ -253,13 +289,7 @@ export default function createPlugin(hg) {
     if (year) item.year = integer(year[1]);
     const image = regexExec(/<div class="blog-background"[^>]*[xz]-bg-loader-url="([^"]+)"/i, html);
     if (image?.[0]) { const cover = absoluteURL(image[0]); if (cover) item.cover = coverRef(cover); }
-    return {
-      ...item,
-      playlists: [{
-        id: 'main',
-        episodes: [{ id: 'cg51:' + id + ':1', index: 1, title: title, label: '第1集' }]
-      }]
-    };
+    return { ...item, playlists: [{ id: 'main', episodes }] };
   }
 
   function parseId(id) {
@@ -285,10 +315,14 @@ export default function createPlugin(hg) {
         const category = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[0];
         let state = {};
         if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
-        const page = integer(state.page) || 1;
-        const url = SITE + '/category/' + category.id + '/' + (page > 1 ? 'page/' + page + '/' : '');
+        // 游標直接存上一頁 rel=next 的真實網址；站方把分頁從 /page/2/ 改成 /2/ 後，舊式游標一律回到首頁重來。
+        const stored = text(state.next);
+        const url = text(state.categoryId) === category.id && /^https?:\/\//.test(stored)
+          ? stored
+          : SITE + '/category/' + category.id + '/';
         const result = await listPage(url, ctx);
-        return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: category.id }) : null, total: result.items.length };
+        const next = result.hasMore && result.nextUrl ? JSON.stringify({ categoryId: category.id, next: result.nextUrl }) : null;
+        return { items: result.items, next, total: result.items.length };
       }
     },
     search: {
@@ -307,9 +341,11 @@ export default function createPlugin(hg) {
         return detail(seriesID, ctx);
       },
       async resolvePlayback({ episodeId }, ctx) {
+        const parts = text(episodeId).split(':');
         const seriesID = parseId(episodeId);
         if (!seriesID) pluginError(hg, 'INVALID_ARGUMENT', '51吃瓜 ID 無效');
-        const stream = await resolveStream(seriesID, ctx);
+        const postID = parts.length > 3 && numericID(parts[3]) ? parts[3] : seriesID;
+        const stream = await resolveStream(postID, ctx);
         return { streams: [stream], servers: [{ id: 'main', label: '主線路' }] };
       },
       matchUrl({ url }) {

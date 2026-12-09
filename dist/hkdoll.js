@@ -122,7 +122,7 @@ function stableImageRef(url, headers) {
 export const meta = {
   id: 'zhenguojian.hkdoll',
   name: '玩偶姐姐',
-  version: '0.6.18',
+  version: '0.6.21',
   protocol: 1,
   description: '玩偶姐姐：分类、搜索、详情与 XOR 解密播放。',
   author: 'CoderL98/hghub-plugins (adapted)',

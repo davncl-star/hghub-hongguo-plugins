@@ -2,7 +2,7 @@ import { stableImageRef } from '../_shared/cache.js';
 export const meta = {
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.6.18',
+  version: '0.6.21',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',
@@ -75,12 +75,19 @@ function parseCards(html, site = SITES[0]) {
   return out;
 }
 
+// 使用者要求取消「獨家」分類：slug 是 URL-encoded 的站內分類名。
+function excludedGenre(slug, label) {
+  if (/^(獨家|独家)$/.test(text(label))) return true;
+  let decoded = text(slug);
+  try { decoded = decodeURIComponent(decoded); } catch { decoded = text(slug); }
+  return /^(獨家|独家)$/.test(decoded);
+}
 function parseCategories(html) {
   const out = [], seen = new Set();
   for (const match of html.matchAll(/href=["'](?:https?:\/\/[^"'\s]*?\/)?\/?(?:dm\d+\/)?cn\/genres\/([^"'\/?#]+)\/?["'][^>]*>([\s\S]{1,160}?)<\/a>/gi)) {
     const slug = match[1];
     const label = stripTags(match[2]);
-    if (!GENRE_SLUG.test(slug) || seen.has(slug) || !label || /^\d+\s*条影片$/.test(label)) continue;
+    if (!GENRE_SLUG.test(slug) || seen.has(slug) || !label || /^\d+\s*条影片$/.test(label) || excludedGenre(slug, label)) continue;
     seen.add(slug);
     out.push({ id: slug, label: truncate(label, 60) });
   }

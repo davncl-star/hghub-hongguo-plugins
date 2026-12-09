@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.xhamster',
   name: 'xHamster',
-  version: '0.6.18',
+  version: '0.6.21',
   protocol: 1,
   description: 'xHamster：分类、搜索、详情与多清晰度播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
