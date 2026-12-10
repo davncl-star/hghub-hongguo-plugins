@@ -8,6 +8,7 @@ const vendor = await readFile(resolve(root, 'vendor/thl-sign.js'), 'utf8');
 const cacheHelper = await readFile(resolve(root, 'src/_shared/cache.js'), 'utf8')
   .then(source => source.replace(/^export\s+/gm, '').replace(/\bexport\s*\{[^}]*\}\s*;?/g, ''));
 const signer = vendor.replace('module.exports = { sign };', 'return { sign, app: portableSign.app };');
+const UPDATE_BASE = 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/';
 const prelude = 'globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));\n';
 await mkdir(resolve(root, 'dist'), { recursive: true });
 const manifest = {
@@ -25,6 +26,13 @@ for (const entry of catalog.plugins) {
     bundle += 'globalThis.__hghubHongguoSigner = (() => {\n' + signer + '\n})();\n';
   }
   bundle += sourceNoImport;
+  // 宿主與更新檢查讀的是 dist 裡的 meta：成人分類與更新地址在這裡注入，src 保持站點原始內容。
+  const injected = [
+    ...(entry.mature && !/\bmature\s*:/.test(bundle) ? ['  mature: true,'] : []),
+    `  updateUrl: '${UPDATE_BASE}${entry.dist}',`,
+  ].join('\n');
+  if (!/export const meta = \{\r?\n/.test(bundle)) throw new Error('meta block not found: ' + entry.dist);
+  bundle = bundle.replace(/export const meta = \{\r?\n/, match => match + injected + '\n');
   await writeFile(resolve(root, 'dist', entry.dist), bundle);
   manifest.plugins.push({ id: entry.id, name: entry.name, version: catalog.version, url: entry.dist });
   console.log('Built dist/' + entry.dist + ' (' + Buffer.byteLength(bundle) + ' bytes)');

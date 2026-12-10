@@ -121,6 +121,7 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/xingya.js',
   id: 'zhenguojian.xingya',
   name: '星芽短剧',
   version: '0.6.21',

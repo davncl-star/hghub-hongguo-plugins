@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/hanxiaoquan.js',
   id: 'zhenguojian.hanxiaoquan',
   name: '韓小圈',
   version: '0.6.21',

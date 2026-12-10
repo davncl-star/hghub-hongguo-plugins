@@ -123,6 +123,7 @@ function stableImageRef(url, headers) {
 // 本站介面與金鑰均取自上游公開頁面 / 公開 JS，不是使用者憑據。
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/yeguo.js',
   id: 'zhenguojian.yeguo',
   name: '野果',
   version: '0.6.21',

@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/madou.js',
   id: 'zhenguojian.madou',
   name: '麻豆社',
   version: '0.6.21',

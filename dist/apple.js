@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/apple.js',
   id: 'zhenguojian.apple',
   name: '小苹果',
   version: '0.6.21',

@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/maoguo.js',
   id: 'zhenguojian.maoguo',
   name: '貓果',
   version: '0.6.21',

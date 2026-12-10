@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/wwgz.js',
   id: 'zhenguojian.wwgz',
   name: '农民影视',
   version: '0.6.21',

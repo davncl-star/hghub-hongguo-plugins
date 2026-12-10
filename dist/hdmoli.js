@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/hdmoli.js',
   id: 'zhenguojian.hdmoli',
   name: 'hdmoli',
   version: '0.6.21',

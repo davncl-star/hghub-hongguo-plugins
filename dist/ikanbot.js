@@ -122,6 +122,7 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/ikanbot.js',
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
   version: '0.6.21',

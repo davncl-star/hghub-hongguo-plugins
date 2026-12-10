@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/xhamster.js',
   id: 'zhenguojian.xhamster',
   name: 'xHamster',
   version: '0.6.21',

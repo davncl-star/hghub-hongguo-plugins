@@ -121,6 +121,8 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  mature: true,
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/missav.js',
   id: 'zhenguojian.missav',
   name: 'MissAV',
   version: '0.6.21',

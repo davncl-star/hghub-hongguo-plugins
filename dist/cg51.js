@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/cg51.js',
   id: 'zhenguojian.cg51',
   name: '51吃瓜',
   version: '0.6.21',

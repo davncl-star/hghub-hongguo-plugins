@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/huangguo.js',
   id: 'zhenguojian.huangguo',
   name: '黄果短剧',
   version: '0.6.21',

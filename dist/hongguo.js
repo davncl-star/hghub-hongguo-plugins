@@ -631,6 +631,7 @@ return { sign, app: portableSign.app };
 })();
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/hongguo.js',
   id: 'zhenguojian.hongguo',
   name: '紅果',
   version: '0.6.21',

@@ -49,7 +49,22 @@
 | 皮果 | `zhenguojian.piguo` | ptt.red | CDNLah 兩段式驗證（先 `/__cdnlah/fp`，被擋才做 PoW）；詳情用根路徑 `/{id}`。 |
 | 伍果 | `zhenguojian.wuguo` | www.duanju55.com | 見 `SOURCES.md`。 |
 
-### 跨源限制（插件端無法修）
+### 插件更新來源
+
+自 v0.6.21 建置起，每個 `dist/*.js` 的 `meta` 都帶 `updateUrl`，指向本倉庫：`https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/<file>.js`。
+
+- 宿主解析更新地址的順序：`meta.updateUrl` → 導入時的來源 URL → 無（本地導入不檢查）。
+- 只接受同 ID、版本更高的更新；`updateUrl` 只決定下載位元組，不換安裝來源。
+- 自動檢查同一地址至少間隔 24 小時；「自動安裝」需在設定開啟，播放中會延後到播放結束（`hpp.playback.idle`）。
+- `updateUrl` 是 build 時注入的：已裝舊版（無此欄位）的裝置不會自動更新，需先手動導入一次新檔，之後才走這條更新鏈。`raw.githubusercontent.com` 在中國網路可能不可達，需宿主代理設定。
+
+## 成人內容分類
+
+`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 12 個：AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV。
+
+分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
+
+## 跨源限制（插件端無法修）
 
 - **CDN DNS 被劫持到回環位址**：花果的影片 CDN `cdn.yddsha2.com` 曾以系統 DNS、AliDNS、Cloudflare、doh.pub、8.8.8.8、1.1.1.1 都解析成 `127.0.0.1`，只有 114.114.114.114 回真實公網 IP。宿主 `network_policy.rs` 已加 DNS fallback（解析出回環／未指定位址時改問 114.114.114.114、223.5.5.5）；沒有這個 host patch 的宿主會顯示「連接失敗」。
 - **VIP 廣告佔位**：花果部分片的上游詳情只有一個「全集」，播放器指向同一支廣告 m3u8（路徑 `/share/<id>/0/…`）。這是上游行為；插件現在明確報「花果上游僅提供廣告，無法播放」，不播廣告。
@@ -137,6 +152,7 @@ npm run test:cenc-host
 - v0.6.17：MissAV 分類 genre id 雙重編碼修正（`genrePath()` 只編一次，中文分區不再 404／403）。改動見 `FIXES-v0617.md`。
 - v0.6.19：花果 Xcdn 驗證改為分塊續算（進度存 storage，跨呼叫完成後取得 1 天期 Cookie），詳情頁改版同步（`/zywplay/` 分集、`h1.title`、`content__thumb`）；51cg 吃瓜榜單合集貼文把內文貼文視為集數；MissAV 移除「獨家」分類。改動見 `FIXES-v0619.md`。
 - v0.6.21：花果卡片集數角標改嚴格解析（「更221集」→221；「已完结」不再顯示 1 集）；花果 VIP 廣告佔位改明確報錯「上游僅提供廣告」不播廣告；51cg 分頁改用站方 `rel=next`（自拼 page/N 會 410）。105/105 unit tests。
+- v0.6.21 設定頁站源管理與成人屏蔽（2026-12-10）：宿主設定頁新增「內容源」清單，可直接開關既有站源（走 `hpp_manage` 的 `enable`）；插件 meta 由 build 注入 `updateUrl`（本倉庫 raw dist）與 `mature`（catalog 12 源）。MI 8 實機：Hanime1 開關切換顯示已停用／已啟用；關閉「顯示成人內容」後 mature 源從清單消失，重開恢復。
 - v0.6.18：Hanime1 改走可訪問鏡像 `hanimeone.me`（hanime1.me／hanime1.com 已被 Cloudflare 403），並補搜尋頁卡片解析與 `<source>` 播放解析；劇果分類上限由 300 放寬到 5000（上游已 438 筆，原本直接報分類錯誤）。改動見 `FIXES-v0618.md`。
 
 ## 文件

@@ -121,6 +121,8 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  mature: true,
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/beabox.js',
   id: 'zhenguojian.beabox',
   name: '笔盒',
   version: '0.6.21',

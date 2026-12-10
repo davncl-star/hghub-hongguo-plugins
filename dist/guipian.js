@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/guipian.js',
   id: 'zhenguojian.guipian',
   name: '鬼片網',
   version: '0.6.21',

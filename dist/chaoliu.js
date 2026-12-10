@@ -120,6 +120,8 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  mature: true,
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/chaoliu.js',
   id: 'zhenguojian.chaoliu',
   name: '潮流AV',
   version: '0.6.21',

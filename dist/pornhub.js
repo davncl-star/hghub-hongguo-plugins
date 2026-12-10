@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/pornhub.js',
   id: 'zhenguojian.pornhub',
   name: 'Pornhub',
   version: '0.6.21',

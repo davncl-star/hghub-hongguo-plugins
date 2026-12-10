@@ -121,6 +121,8 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  mature: true,
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/jinguoduanju.js',
   id: 'zhenguojian.jinguoduanju',
   name: '禁果短剧',
   version: '0.6.21',

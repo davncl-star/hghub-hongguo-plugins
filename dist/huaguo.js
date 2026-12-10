@@ -123,6 +123,7 @@ function stableImageRef(url, headers) {
 // Base URL / category tokens / path styles are upstream public site constants,
 // not user credentials. No user credential, signed URL or API key is stored.
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/huaguo.js',
   id: 'zhenguojian.huaguo',
   title: '花果',
   name: '花果',

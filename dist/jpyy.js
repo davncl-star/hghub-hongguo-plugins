@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/jpyy.js',
   id: 'zhenguojian.jpyy',
   name: '金牌影视',
   version: '0.6.21',

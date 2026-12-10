@@ -120,6 +120,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/avtoday.js',
   id: 'zhenguojian.avtoday',
   name: 'avtoday',
   version: '0.6.21',

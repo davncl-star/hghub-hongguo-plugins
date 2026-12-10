@@ -121,6 +121,7 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/qingkong.js',
   id: 'zhenguojian.qingkong',
   name: '青空',
   version: '0.6.21',
