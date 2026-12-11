@@ -387,8 +387,6 @@ export default function createPlugin(hg) {
     media = absoluteURL(media, host + '/');
     if (!/^https?:\/\//i.test(media)) pluginError(hg, 'UPSTREAM_CHANGED', '黃豆播放位址無效');
     const stream = { url: media, format: /\.m3u8(?:[?#]|$)/i.test(media) ? 'hls' : 'progressive', headers: { Referer: host + '/home', 'User-Agent': UA } };
-    const rawKey = text(data.hls_key);
-    if (/^[0-9a-f]{32}$/i.test(rawKey)) stream.decryption = { scheme: 'aes-128', key: rawKey };
     const duration = Number(firstText(data.duration));
     const result = { streams: [stream], servers: [{ id: 'main', label: '主線路' }] };
     if (Number.isFinite(duration) && duration > 0) result.durationSec = duration;

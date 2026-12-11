@@ -24,6 +24,7 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const COVER_KEY_B64 = 'ZjVkOTY1ZGY3NTMzNjI3MA==';
 const COVER_IV_B64 = 'OTdiNjAzOTRhYmMyZmJlMQ==';
 const IMG_HOSTS = {
+  'pic.jshdwz.cn': true,
   'pic.drleao.cn': true,
   'pic.eanfog.cn': true,
   'pic.zdmhyg.cn': true,

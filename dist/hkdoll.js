@@ -130,6 +130,7 @@ export const meta = {
   kind: 'source',
   mature: true,
   linkDomains: ['hongkongdollvideo.com'],
+  allowInsecureHttp: true,
   defaultHeaders: {
     Referer: 'https://hongkongdollvideo.com/',
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -320,8 +321,11 @@ export default function (hg) {
         const pageLoader = decodePageParams(m[1]);
         const embedUrl = pageLoader && pageLoader.player && pageLoader.player.embedUrl;
         if (!embedUrl) fail('UPSTREAM_CHANGED', '未找到播放嵌入地址');
-        const playUrl = getPlayUrl(embedUrl);
+        let playUrl = getPlayUrl(embedUrl);
         if (!playUrl) fail('UPSTREAM_CHANGED', '播放地址解密失败');
+        // cdn2020 的 TLS 端點握手失敗（2026-12 由 PC 與裝置實測），同一路徑以 http 供應且回 200；
+        // meta.allowInsecureHttp 讓宿主接受這條明文流。
+        if (/^https:\/\/[^/]*cdn2020\.com\//i.test(playUrl)) playUrl = playUrl.replace(/^https:/i, 'http:');
         return {
           streams: [{
             url: playUrl,
