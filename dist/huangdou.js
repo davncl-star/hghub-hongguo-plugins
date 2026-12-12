@@ -155,6 +155,15 @@ const CATEGORIES = [
   { id: 'finish', label: '完結榜', tab: 'finish' }
 ];
 const ACCESS_ERRORS = new Set(['813004', '813005', '813006', '813103', 'preview']);
+// 封面圖床（hzlld56.com 系列）回傳 AES-CBC 密文，金鑰在上游 App 的 AOT 快照裡，插件無法解密。
+// 寧可不出 cover（UI 顯示標題佔位圖）也不要把密文當圖片丟給宿主造成破圖。
+const ENCRYPTED_IMG_HOSTS = ['hzlld56.com'];
+function encryptedImage(url) {
+  try {
+    const name = new URL(url).hostname.toLowerCase();
+    return ENCRYPTED_IMG_HOSTS.some(suffix => name === suffix || name.endsWith('.' + suffix));
+  } catch { return false; }
+}
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
 function list(value) { return Array.isArray(value) ? value : []; }
@@ -442,7 +451,7 @@ export default function createPlugin(hg) {
     const episodeCount = integer(firstText(data.episode_count, data.free_episodes)) || records(data.episodes).length;
     if (episodeCount) item.episodeCount = episodeCount;
     const cover = absoluteURL(firstText(data.img_y, data.img_x, data.img, data.cover, data.pic), host + '/home');
-    if (cover) item.cover = { url: cover, headers: { Referer: host + '/home' } };
+    if (cover && !encryptedImage(cover)) item.cover = { url: cover, headers: { Referer: host + '/home' } };
     return item;
   }
   function pageItems(decoded) {
