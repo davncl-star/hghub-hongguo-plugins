@@ -23,13 +23,19 @@ const FALLBACK_ORIGIN = 'https://huangguoai.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const COVER_KEY_B64 = 'ZjVkOTY1ZGY3NTMzNjI3MA==';
 const COVER_IV_B64 = 'OTdiNjAzOTRhYmMyZmJlMQ==';
+// 封面主機會依網路/時段輪替（實測 pic.jshdwz.cn、pic.hfdqcn.cn …），
+// 全部由同一組 AES-CBC 圖床服務；任何 pic.* 主機都視為加密圖。
 const IMG_HOSTS = {
   'pic.jshdwz.cn': true,
+  'pic.hfdqcn.cn': true,
   'pic.drleao.cn': true,
   'pic.eanfog.cn': true,
   'pic.zdmhyg.cn': true,
   'pic.tuafjz.cn': true,
 };
+function encryptedCoverHost(host) {
+  return IMG_HOSTS[host] === true || /^pic\./i.test(host);
+}
 const STATIC_CATES = [
   { id: '24', label: 'AI短剧', route: 'ai-duanju' },
   { id: '25', label: 'AI漫剧', route: 'ai-manju' },
@@ -145,7 +151,7 @@ export default function (hg) {
     const href = String(url);
     let host = '';
     try { host = new URL(href).hostname; } catch (_) { return href; }
-    if (!IMG_HOSTS[host]) return href;
+    if (!encryptedCoverHost(host)) return href;
     return {
       url: href,
       transform: { type: 'aes-cbc', key: COVER_KEY_B64, iv: COVER_IV_B64, padding: 'none' },
