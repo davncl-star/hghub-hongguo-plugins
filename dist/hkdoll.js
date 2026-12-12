@@ -212,6 +212,24 @@ export default function (hg) {
     return json.stream;
   }
 
+  // 上游 CDN 常只開 http（https 憑證過期或 TLS 握手失敗；2026-12 實測 cdn2020 與 lj20250710new）。
+  // 先試原址，失敗再試 http；meta.allowInsecureHttp 讓宿主接受這條明文流。
+  async function playableUrl(url, ctx) {
+    if (!/^https:/i.test(url)) return url;
+    const probe = async (target) => {
+      try {
+        const res = await hg.http.fetch({
+          url: target, headers: headers(), responseType: 'text', timeoutMs: 8000, retry: 0,
+          signal: ctx && ctx.signal, credentials: 'omit',
+        });
+        return res.ok ? target : '';
+      } catch (_) { return ''; }
+    };
+    if (await probe(url)) return url;
+    const http = url.replace(/^https:/i, 'http:');
+    return (await probe(http)) ? http : url;
+  }
+
   function parseCards(html) {
     const doc = hg.html.parse(html);
     const items = [];
@@ -323,9 +341,7 @@ export default function (hg) {
         if (!embedUrl) fail('UPSTREAM_CHANGED', '未找到播放嵌入地址');
         let playUrl = getPlayUrl(embedUrl);
         if (!playUrl) fail('UPSTREAM_CHANGED', '播放地址解密失败');
-        // cdn2020 的 TLS 端點握手失敗（2026-12 由 PC 與裝置實測），同一路徑以 http 供應且回 200；
-        // meta.allowInsecureHttp 讓宿主接受這條明文流。
-        if (/^https:\/\/[^/]*cdn2020\.com\//i.test(playUrl)) playUrl = playUrl.replace(/^https:/i, 'http:');
+        playUrl = await playableUrl(playUrl, ctx);
         return {
           streams: [{
             url: playUrl,

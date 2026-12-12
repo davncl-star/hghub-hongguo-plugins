@@ -17,7 +17,7 @@
 | AVToday | `zhenguojian.avtoday` | avtoday.io | v0.6.9 修播放：`episodeId` 去掉 `.html`、空 `m3u8_url` 回退簽名 MP4、列表改打 `/catalog`。 |
 | Hanime1 | `zhenguojian.hanime` | hanimeone.me（鏡像） | hanime1.me／hanime1.com 已被 Cloudflare 403，v0.6.18 起改走鏡像。 |
 | hdmoli | `zhenguojian.hdmoli` | hdmoli.pro（播放 v.damoli.pro） | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
-| HKDoll | `zhenguojian.hkdoll` | hongkongdollvideo.com | 移植自 CoderL98/hghub-plugins；CDN `t33.cdn2020.com` 的 https 握手失敗、只有 http 可用，插件宣告 `allowInsecureHttp` 並把該 CDN 流地址改寫成 http。 |
+| HKDoll | `zhenguojian.hkdoll` | hongkongdollvideo.com | 移植自 CoderL98/hghub-plugins；CDN 常只開 http（https 憑證過期或握手失敗，實測 cdn2020、lj20250710new），插件宣告 `allowInsecureHttp`，播放前先探測原址、失敗才改走 http。 |
 | 黃果AI | `zhenguojian.huangguo` | huangguoai.com | 移植自 CoderL98/hghub-plugins；封面主機輪替（pic.jshdwz.cn／pic.hfdqcn.cn 等），全部是同一組 AES-CBC 加密圖，插件對所有 `pic.*` 主機解密。 |
 | 金牌影視 | `zhenguojian.jpyy` | www.jiabaide.cn | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | 麻豆 | `zhenguojian.madou` | madou.club | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
