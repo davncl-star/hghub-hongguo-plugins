@@ -17,8 +17,8 @@
 | AVToday | `zhenguojian.avtoday` | avtoday.io | v0.6.9 修播放：`episodeId` 去掉 `.html`、空 `m3u8_url` 回退簽名 MP4、列表改打 `/catalog`。 |
 | Hanime1 | `zhenguojian.hanime` | hanimeone.me（鏡像） | hanime1.me／hanime1.com 已被 Cloudflare 403，v0.6.18 起改走鏡像。 |
 | hdmoli | `zhenguojian.hdmoli` | hdmoli.pro（播放 v.damoli.pro） | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
-| HKDoll | `zhenguojian.hkdoll` | hongkongdollvideo.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
-| 黃果AI | `zhenguojian.huangguo` | huangguoai.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| HKDoll | `zhenguojian.hkdoll` | hongkongdollvideo.com | 移植自 CoderL98/hghub-plugins；CDN `t33.cdn2020.com` 的 https 握手失敗、只有 http 可用，插件宣告 `allowInsecureHttp` 並把該 CDN 流地址改寫成 http。 |
+| 黃果AI | `zhenguojian.huangguo` | huangguoai.com | 移植自 CoderL98/hghub-plugins；封面主機輪替（pic.jshdwz.cn／pic.hfdqcn.cn 等），全部是同一組 AES-CBC 加密圖，插件對所有 `pic.*` 主機解密。 |
 | 金牌影視 | `zhenguojian.jpyy` | www.jiabaide.cn | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | 麻豆 | `zhenguojian.madou` | madou.club | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | Pornhub | `zhenguojian.pornhub` | cn.pornhub.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
@@ -31,7 +31,7 @@
 | ikanbot | `zhenguojian.ikanbot` | www.ikanbot.com | v0.6.14 改新版 `/play/<id>`，token 需漸進消耗。 |
 | 禁果短剧 | `zhenguojian.jinguoduanju` | jinguoduanju.app | 分類上限由 300 放寬到 5000（上游已 438 筆）。 |
 | MissAV | `zhenguojian.missav` | missav.live（missav.fans、missav.media） | genre id 只能編碼一次（中文分區雙重編碼會 404／403）；已移除「獨家」分類。 |
-| 黃豆 | `zhenguojian.huangdou` | hdaisp.com | 見 `SOURCES.md`。 |
+| 黃豆 | `zhenguojian.huangdou` | hdaisp.com | 封面圖床主機輪替：hzlld56.com 回 AES-CBC 密文（插件省略 cover、顯示標題佔位），CloudFront 主機回正常 JPEG。見 `SOURCES.md`。 |
 | 劇果 | `zhenguojian.huangju` | huangju.net | 見 `SOURCES.md`。 |
 | 野果 | `zhenguojian.yeguo` | ygdj7.com（www.yeguodj.com） | v0.6.2 修新 API host。 |
 | 帝果 | `zhenguojian.dsd` | www.dsd.com.se | 見 `SOURCES.md`。 |
@@ -152,6 +152,7 @@ npm run test:cenc-host
 - v0.6.17：MissAV 分類 genre id 雙重編碼修正（`genrePath()` 只編一次，中文分區不再 404／403）。改動見 `FIXES-v0617.md`。
 - v0.6.19：花果 Xcdn 驗證改為分塊續算（進度存 storage，跨呼叫完成後取得 1 天期 Cookie），詳情頁改版同步（`/zywplay/` 分集、`h1.title`、`content__thumb`）；51cg 吃瓜榜單合集貼文把內文貼文視為集數；MissAV 移除「獨家」分類。改動見 `FIXES-v0619.md`。
 - v0.6.21：花果卡片集數角標改嚴格解析（「更221集」→221；「已完结」不再顯示 1 集）；花果 VIP 廣告佔位改明確報錯「上游僅提供廣告」不播廣告；51cg 分頁改用站方 `rel=next`（自拼 page/N 會 410）。105/105 unit tests。
+- v0.6.21（2026-12-12）三源修復：玩偶姐姐的 CDN `t33.cdn2020.com` https 握手失敗、同路徑 http 回 200（PC 與裝置都實測），插件宣告 `allowInsecureHttp` 並改寫成 http；黃豆的播放流誤宣告 `decryption: {scheme: "aes-128"}`，宿主只接受 `cenc`，整條流被丟棄而顯示「沒有合法可播放流」，移除宣告後恢復（標準 HLS AES-128 由播放器處理、宿主代理密鑰）；黃果封面主機新增 `pic.hfdqcn.cn` 等輪替，規則改為所有 `pic.*` 主機都套同一組 AES-CBC。驗證：dev_host 與 MI 8／Y700 WebView 回讀，黃果封面實際載入 1086x1448，黃豆／玩偶 `media.prepare` 成功。
 - v0.6.21 設定頁站源管理與成人屏蔽（2026-12-10）：宿主設定頁新增「內容源」清單，可直接開關既有站源（走 `hpp_manage` 的 `enable`）；插件 meta 由 build 注入 `updateUrl`（本倉庫 raw dist）與 `mature`（catalog 12 源）。MI 8 實機：Hanime1 開關切換顯示已停用／已啟用；關閉「顯示成人內容」後 mature 源從清單消失，重開恢復。
 - v0.6.18：Hanime1 改走可訪問鏡像 `hanimeone.me`（hanime1.me／hanime1.com 已被 Cloudflare 403），並補搜尋頁卡片解析與 `<source>` 播放解析；劇果分類上限由 300 放寬到 5000（上游已 438 筆，原本直接報分類錯誤）。改動見 `FIXES-v0618.md`。
 
