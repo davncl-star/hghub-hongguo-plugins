@@ -123,7 +123,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/apple.js',
   id: 'zhenguojian.apple',
   name: '小苹果',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   description: '小苹果影视 App 接口：分类、搜索、详情与 HLS 播放。上游为 HTTP。',
   author: 'CoderL98/hghub-plugins (adapted)',

@@ -124,7 +124,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/qingkong.js',
   id: 'zhenguojian.qingkong',
   name: '青空',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '青空次元：番剧、剧场动画、特摄',

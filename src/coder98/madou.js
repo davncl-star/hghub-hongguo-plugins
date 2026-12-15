@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.madou',
   name: '麻豆社',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   description: '麻豆社：分类、搜索、详情与 HLS 播放。',
   author: 'CoderL98/hghub-plugins (adapted)',
@@ -62,7 +62,7 @@ export default function (hg) {
     return Number.isFinite(n) && n > 0 ? n : 1;
   }
 
-  function parseCards(html) {
+  function parsePage(html) {
     const doc = hg.html.parse(html);
     const items = [];
     const nodes = doc.select('.excerpts-wrapper article');
@@ -83,7 +83,49 @@ export default function (hg) {
       }
       items.push(item);
     }
-    return items;
+    return { items, hasNext: hasNextPage(doc) };
+  }
+
+  function hasNextPage(doc) {
+    const links = doc.select('.pagination a');
+    for (let i = 0; i < links.length; i++) {
+      if (links[i].attr('rel') === 'next' || links[i].text().indexOf('下一页') >= 0) return true;
+    }
+    return false;
+  }
+
+  // 詳情頁只有播放框、沒有作品封面；把列表頁封面按作品 id 記住（內存 + 持久化），詳情優先取回。
+  const COVERS_KEY = 'madou.covers.v1';
+  const COVER_LIMIT = 800;
+  const covers = new Map();
+
+  async function rememberCovers(items) {
+    let changed = false;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.cover && covers.get(item.id) !== item.cover) { covers.set(item.id, item.cover); changed = true; }
+    }
+    if (!changed) return;
+    const entries = Array.from(covers.entries()).slice(-COVER_LIMIT);
+    covers.clear();
+    const saved = {};
+    for (let i = 0; i < entries.length; i++) {
+      covers.set(entries[i][0], entries[i][1]);
+      saved[entries[i][0]] = entries[i][1];
+    }
+    try { await hg.storage.set(COVERS_KEY, saved, { ttlSec: 30 * 86400 }); } catch { /* 儲存不可用時只保留內存。 */ }
+  }
+
+  async function coverOf(id) {
+    if (covers.has(id)) return covers.get(id);
+    try {
+      const saved = await hg.storage.get(COVERS_KEY);
+      if (saved && typeof saved === 'object' && typeof saved[id] === 'string') {
+        covers.set(id, saved[id]);
+        return saved[id];
+      }
+    } catch { /* 同上。 */ }
+    return '';
   }
 
   async function loadTabs(ctx) {
@@ -108,7 +150,9 @@ export default function (hg) {
     home: {
       async getSections(params, ctx) {
         const html = await fetchHtml(origin() + '/', ctx);
-        return { items: [{ id: 'latest', title: '最新', layout: 'grid', items: parseCards(html) }], next: null };
+        const page = parsePage(html);
+        await rememberCovers(page.items);
+        return { items: [{ id: 'latest', title: '最新', layout: 'grid', items: page.items }], next: null };
       },
     },
 
@@ -122,8 +166,9 @@ export default function (hg) {
         let url = absUrl(cat);
         if (page > 1) url = url.replace(/\/?$/, '') + '/page/' + page;
         const html = await fetchHtml(url, ctx);
-        const items = parseCards(html);
-        return { items, next: items.length ? String(page + 1) : null };
+        const result = parsePage(html);
+        await rememberCovers(result.items);
+        return { items: result.items, next: result.hasNext ? String(page + 1) : null };
       },
     },
 
@@ -133,8 +178,9 @@ export default function (hg) {
         if (!q) return { items: [], next: null };
         const page = pageOf(params && params.cursor);
         const html = await fetchHtml(origin() + '/page/' + page + '?s=' + encodeURIComponent(q), ctx);
-        const items = parseCards(html);
-        return { items, next: items.length ? String(page + 1) : null };
+        const result = parsePage(html);
+        await rememberCovers(result.items);
+        return { items: result.items, next: result.hasNext ? String(page + 1) : null };
       },
     },
 
@@ -142,23 +188,25 @@ export default function (hg) {
       async getDetail(params, ctx) {
         const id = params && params.id;
         if (!id) fail('INVALID_ARGUMENT', '缺少作品 ID');
-        const html = await fetchHtml(absUrl(id), ctx);
+        const idAbs = absUrl(id);
+        const html = await fetchHtml(idAbs, ctx);
         const doc = hg.html.parse(html);
         const titleEl = doc.first('h1') || doc.first('.article-title');
         const title = titleEl ? titleEl.text().trim() : String(id);
-        const img = doc.first('.article-content img') || doc.first('img');
-        const cover = img && (img.attr('data-src') || img.attr('src'));
+        const img = doc.first('.article-content img');
+        const inlineCover = img && (img.attr('data-src') || img.attr('src'));
+        const cover = (await coverOf(idAbs)) || (inlineCover ? absUrl(inlineCover) : '');
         const detail = {
-          id: absUrl(id),
+          id: idAbs,
           title,
           type: 'movie',
           playlists: [{
             id: 'main',
             label: '默认',
-            episodes: [{ id: absUrl(id), index: 1, episodeNumber: 1, label: '播放' }],
+            episodes: [{ id: idAbs, index: 1, episodeNumber: 1, label: '播放' }],
           }],
         };
-        if (cover) detail.cover = absUrl(cover);
+        if (cover) detail.cover = cover;
         return detail;
       },
 

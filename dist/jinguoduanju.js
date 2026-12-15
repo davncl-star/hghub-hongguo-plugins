@@ -125,7 +125,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/jinguoduanju.js',
   id: 'zhenguojian.jinguoduanju',
   name: '禁果短剧',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '禁果短剧站源移植',

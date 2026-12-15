@@ -125,7 +125,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/beabox.js',
   id: 'zhenguojian.beabox',
   name: '笔盒',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '笔盒影视（beabox）站源移植',

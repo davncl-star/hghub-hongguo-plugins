@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（既有 4 + 新增 37 = 41）
+## 來源清單（既有 4 + 新增 37 = 41；小紅影視已於 v0.6.15 移除，另於 2026-12-13 新增 DramasQ）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -56,6 +56,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.ikanbot | 愛看機器人 | 小果影視 | |
 | zhenguojian.jinguoduanju | 禁果短劇 | 小果影視 | ✓ |
 | zhenguojian.missav | MissAV | 小果影視 | ✓ |
+| zhenguojian.dramasq | DramasQ | 自建（dramasq.com.tr） | |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 

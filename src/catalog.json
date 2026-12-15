@@ -1,5 +1,5 @@
 {
-  "version": "0.6.21",
+  "version": "0.6.22",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -28,7 +28,8 @@
       "name": "51吃瓜",
       "source": "cg51",
       "file": "src/cg51.js",
-      "dist": "cg51.js"
+      "dist": "cg51.js",
+      "mature": true
     },
     {
       "id": "zhenguojian.4kav",
@@ -293,6 +294,13 @@
       "source": "zhenguojian",
       "file": "src/zhenguojian/wuguo.js",
       "dist": "wuguo.js"
+    },
+    {
+      "id": "zhenguojian.dramasq",
+      "name": "DramasQ",
+      "source": "dramasq",
+      "file": "src/dramasq.js",
+      "dist": "dramasq.js"
     }
   ]
 }

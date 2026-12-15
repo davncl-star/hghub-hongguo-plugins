@@ -1,7 +1,7 @@
 export const meta = {
   id: 'zhenguojian.cg51',
   name: '51吃瓜',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '51吃瓜圖文短片來源（測試站源）',
@@ -166,7 +166,7 @@ export default function createPlugin(hg) {
     };
     const year = /^(\d{4})/.exec(regexExec(/itemprop="datePublished" content="([^"]+)"/i, html)?.[0] || '');
     if (year) item.year = integer(year[1]);
-    const image = regexExec(/<div class="blog-background"[^>]*[xz]-bg-loader-url="([^"]+)"/i, html);
+    const image = regexExec(/<meta[^>]*itemprop="image"[^>]*content="([^"]+)"/i, html) || regexExec(/<meta[^>]*content="([^"]+)"[^>]*itemprop="image"/i, html) || regexExec(/<div class="blog-background"[^>]*[xz]-bg-loader-url="([^"]+)"/i, html);
     if (image?.[0]) { const cover = absoluteURL(image[0]); if (cover) item.cover = coverRef(cover); }
     return { ...item, playlists: [{ id: 'main', episodes }] };
   }

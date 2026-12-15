@@ -125,7 +125,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/heitao.js',
   id: 'zhenguojian.heitao',
   name: '黑桃影视',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '黑桃影视（heitaodj）站源移植',

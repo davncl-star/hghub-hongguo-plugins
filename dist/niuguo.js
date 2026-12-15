@@ -123,7 +123,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/niuguo.js',
   id: 'zhenguojian.niuguo',
   name: '牛果',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '牛果短劇：/list、/detail 加密回傳與 jx 解析播放',

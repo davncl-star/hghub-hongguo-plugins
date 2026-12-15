@@ -123,7 +123,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/fanguo.js',
   id: 'zhenguojian.fanguo',
   name: '飯果',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '飯果（西飯）短劇：標籤目錄、搜尋、分集與播放',

@@ -123,7 +123,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/guipian.js',
   id: 'zhenguojian.guipian',
   name: '鬼片網',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '鬼片網：恐怖片、国产剧、动漫，多线路分集与播放解析',

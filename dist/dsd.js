@@ -126,7 +126,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/dsd.js',
   id: 'zhenguojian.dsd',
   name: '帝果',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '帝果：線上影片目錄、搜尋與播放來源',

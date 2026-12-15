@@ -634,7 +634,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/hongguo.js',
   id: 'zhenguojian.hongguo',
   name: '紅果',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '紅果真人劇、漫劇與 AI 劇來源',

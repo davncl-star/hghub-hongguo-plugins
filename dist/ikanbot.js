@@ -125,7 +125,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/ikanbot.js',
   id: 'zhenguojian.ikanbot',
   name: 'ikanbot',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: 'ikanbot 站源移植',

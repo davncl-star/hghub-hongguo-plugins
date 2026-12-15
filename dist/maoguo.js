@@ -123,7 +123,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/maoguo.js',
   id: 'zhenguojian.maoguo',
   name: '貓果',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '貓果短劇（七猫）：目錄、搜尋、分集與播放',

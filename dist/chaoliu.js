@@ -124,7 +124,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/chaoliu.js',
   id: 'zhenguojian.chaoliu',
   name: '潮流AV',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '潮流AV（mjv 系列站台）站源移植',

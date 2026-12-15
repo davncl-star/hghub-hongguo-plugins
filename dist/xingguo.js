@@ -123,7 +123,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/xingguo.js',
   id: 'zhenguojian.xingguo',
   name: '星果',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: '星果短劇：標誌資源目錄、搜尋、章節列表與播放',

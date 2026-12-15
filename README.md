@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-40 條站源（v0.6.21）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+41 條站源（v0.6.22）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜與自建 DramasQ，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
@@ -48,6 +48,7 @@
 | 發果 | `zhenguojian.faguo` | www.xzyx168.com | 桌面 UA 被 403，必須用行動版 UA。 |
 | 皮果 | `zhenguojian.piguo` | ptt.red | CDNLah 兩段式驗證（先 `/__cdnlah/fp`，被擋才做 PoW）；詳情用根路徑 `/{id}`。 |
 | 伍果 | `zhenguojian.wuguo` | www.duanju55.com | 見 `SOURCES.md`。 |
+| DramasQ | `zhenguojian.dramasq` | dramasq.com.tr | maccms 模板站：分類 `/vodtype/<id>.html`、詳情 `/voddetail/<id>.html`、播放頁取 `player_aaaa.url`；10 個分類（陸劇／台劇／韓劇／日劇／泰劇／港劇／美劇／电影／綜藝／動漫）。 |
 
 ### 插件更新來源
 

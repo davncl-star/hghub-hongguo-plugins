@@ -125,7 +125,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/missav.js',
   id: 'zhenguojian.missav',
   name: 'MissAV',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   kind: 'source',
   description: 'MissAV 站源移植',

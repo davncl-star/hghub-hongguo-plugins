@@ -123,7 +123,7 @@ export const meta = {
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/jpyy.js',
   id: 'zhenguojian.jpyy',
   name: '金牌影视',
-  version: '0.6.21',
+  version: '0.6.22',
   protocol: 1,
   description: '金牌影视匿名接口：分类、搜索、详情与播放。签名用 MD5+SHA1。',
   author: 'CoderL98/hghub-plugins (adapted)',
