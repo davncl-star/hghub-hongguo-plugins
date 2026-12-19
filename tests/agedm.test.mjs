@@ -49,12 +49,41 @@ test('search maps data.videos response', async () => {
   assert.equal(result.items[0].id, 'agedm:20260305');
 });
 
-test('detail expands every line and episode', async () => {
+test('detail merges duplicate lines into one episode per number', async () => {
   const { host } = hostFor([[/\/detail\/20260305/, () => wrap(detailPayload)]]);
   const result = await plugin(host).media.getDetail({ id: 'agedm:20260305' }, context());
-  assert.deepEqual(result.playlists[0].episodes.map(e => e.id), ['agedm:20260305:xigua:1', 'agedm:20260305:ffm3u8:1', 'agedm:20260305:xigua:2']);
+  assert.deepEqual(result.playlists[0].episodes.map(e => e.id), ['agedm:20260305:xigua:1', 'agedm:20260305:xigua:2']);
+  assert.equal(result.episodeCount, 2);
   assert.equal(result.year, undefined);
-  assert.equal(result.playlists[0].episodes[0].label, '西瓜');
+  assert.equal(result.playlists[0].episodes[0].label, '第01集');
+  assert.equal(result.playlists[0].episodes[0].serverId, 'xigua');
+});
+
+test('detail dedupes six lines of the same episodes', async () => {
+  const playlists = {
+    xigua: [['第01集', 'a1'], ['第02集', 'a2'], ['第03集', 'a3']],
+    ffm3u8: [['第01集', 'b1'], ['第02集', 'b2'], ['第03集', 'b3']],
+    hnm3u8: [['第1集', 'c1'], ['第2集', 'c2'], ['第3集', 'c3']],
+    lzm3u8: [['第01集', 'd1']]
+  };
+  const payload = { code: 200, video: { ...detailRow, playlists }, player_jx: detailPayload.player_jx };
+  const { host } = hostFor([[/\/detail\/20260305/, () => wrap(payload)]]);
+  const result = await plugin(host).media.getDetail({ id: 'agedm:20260305' }, context());
+  assert.equal(result.playlists[0].episodes.length, 3);
+  assert.equal(result.episodeCount, 3);
+  assert.deepEqual(result.playlists[0].episodes.map(e => e.index), [1, 2, 3]);
+});
+
+test('playback falls back to another line by episode number', async () => {
+  const payload = { code: 200, video: { ...detailRow, playlists: { xigua: [['第01集', 'a1']], ffm3u8: [['第02集', 'b2']] } }, player_jx: detailPayload.player_jx };
+  const html = "var Vurl = 'https://cdn.example/stream/index.m3u8';";
+  const { host, requests } = hostFor([
+    [/\/detail\/20260305/, () => wrap(payload)],
+    [/^\/\?url=/, () => ({ data: html, ok: true, status: 200, headers: {} })]
+  ]);
+  const result = await plugin(host).media.resolvePlayback({ episodeId: 'agedm:20260305:xigua:2' }, context());
+  assert.equal(result.streams[0].serverId, 'ffm3u8');
+  assert.ok(requests.some(r => r.url.includes('url=b2')));
 });
 
 test('playback resolves native HLS from player page', async () => {
@@ -70,6 +99,29 @@ test('playback resolves native HLS from player page', async () => {
   assert.ok(requests.some(r => r.url.includes('url=age_first')));
 });
 
+test('episodeNumber keeps episode zero when a line has a prologue', async () => {
+  const playlists = {
+    xigua: [['第0集', 'a0'], ['第1集', 'a1']],
+    ffm3u8: [['第1集', 'b1']]
+  };
+  const payload = { code: 200, video: { ...detailRow, playlists }, player_jx: detailPayload.player_jx };
+  const { host } = hostFor([[/\/detail\/20260305/, () => wrap(payload)]]);
+  const result = await plugin(host).media.getDetail({ id: 'agedm:20260305' }, context());
+  assert.deepEqual(result.playlists[0].episodes.map(e => e.episodeNumber), [0, 1]);
+  assert.equal(result.episodeCount, 2);
+});
+
+test('playback uses another line as primary when parsed line lacks the episode', async () => {
+  const payload = { code: 200, video: { ...detailRow, playlists: { xigua: [['第01集', 'a1']], ffm3u8: [['第02集', 'b2']] } }, player_jx: detailPayload.player_jx };
+  const { host, requests } = hostFor([
+    [/\/detail\/20260305/, () => wrap(payload)],
+    [/^\/\?url=/, () => ({ data: 'no Vurl here', ok: true, status: 200, headers: {} })]
+  ]);
+  const result = await plugin(host).media.resolvePlayback({ episodeId: 'agedm:20260305:xigua:2' }, context());
+  assert.equal(result.streams[0].serverId, 'ffm3u8');
+  assert.ok(result.streams[0].url.includes('b2'));
+  assert.ok(requests.some(r => r.url.includes('url=b2')));
+});
 test('cancelled calls never reach upstream', async () => {
   const { host, requests } = hostFor([]);
   const controller = new AbortController(); controller.abort();

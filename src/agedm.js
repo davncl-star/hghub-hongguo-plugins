@@ -25,6 +25,12 @@ function list(value) { return Array.isArray(value) ? value : []; }
 function text(value) { return value == null ? '' : String(value).trim(); }
 function firstText(...values) { for (const value of values) { const out = text(value); if (out) return out; } return ''; }
 function integer(value) { const n = Number(value); return Number.isSafeInteger(n) && n > 0 ? n : 0; }
+function episodeNumber(title, fallback) {
+  const match = /第\s*(\d+)\s*[集話话期]/i.exec(text(title));
+  if (!match) return fallback;
+  const number = Number(match[1]);
+  return Number.isSafeInteger(number) && number >= 0 ? number : fallback;
+}
 function numericID(value) { const raw = text(value); return /^[0-9]{1,32}$/.test(raw) && integer(raw) > 0; }
 function pluginError(hg, code, message, options) { throw new hg.PluginError(code, message, options); }
 function cancelled(hg, ctx) { if (ctx.signal.aborted) pluginError(hg, 'CANCELLED', '操作已取消'); }
@@ -123,20 +129,29 @@ export default function createPlugin(hg) {
     const row = object(data.video);
     const item = mapDrama(row);
     if (!item || item.id !== 'agedm:' + seriesID) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 詳情與請求劇集不符');
-    const labels = object(data.player_label_arr), vip = text(data.player_vip).split(',').filter(Boolean);
-    const episodes = [], seen = new Set();
+    const vip = text(data.player_vip).split(',').filter(Boolean);
+    // playlists 以線路為 key，同一集會在每條線路各出現一次；用集數當唯一鍵合併，
+    // 否則 6 條線路各 12 集會被算成 60 集。id 沿用首條提供該集的線路，向後相容舊進度。
+    const byNumber = new Map();
     for (const [line, pairs] of Object.entries(object(row.playlists))) {
       for (let index = 0; index < list(pairs).length; index++) {
         const pair = list(pairs)[index];
-        const episodeID = 'agedm:' + seriesID + ':' + line + ':' + (index + 1);
-        if (seen.has(episodeID)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分集 ID 重複');
-        seen.add(episodeID);
-        episodes.push({ id: episodeID, index: index + 1, title: firstText(list(pair)[0]) || '第 ' + (index + 1) + ' 集', serverId: line, label: firstText(labels[line], line), vip: vip.includes(line) });
+        const title = firstText(list(pair)[0]) || '第 ' + (index + 1) + ' 集';
+        const number = episodeNumber(title, index + 1);
+        if (!byNumber.has(number)) byNumber.set(number, { number, title: truncate(title, 256), line, vip: vip.includes(line) });
       }
     }
-    episodes.sort((a, b) => a.index - b.index);
+    const episodes = [...byNumber.values()].sort((a, b) => a.number - b.number).map(entry => ({
+      id: 'agedm:' + seriesID + ':' + entry.line + ':' + entry.number,
+      index: entry.number,
+      episodeNumber: entry.number,
+      title: entry.title,
+      label: entry.title,
+      serverId: entry.line,
+      vip: entry.vip
+    }));
     if (!episodes.length) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 詳情沒有分集');
-    return { ...item, playlists: [{ id: 'main', episodes }] };
+    return { ...item, episodeCount: episodes.length, playlists: [{ id: 'main', episodes }] };
   }
 
   function parseEpisode(id) {
@@ -156,15 +171,33 @@ export default function createPlugin(hg) {
     return match ? firstText(match[1]) : '';
   }
 
+  function positionOf(entries, number) {
+    for (let index = 0; index < entries.length; index++) {
+      const pair = list(entries[index]);
+      if (episodeNumber(firstText(pair[0]), index + 1) === number) return index;
+    }
+    return -1;
+  }
+
   async function playback(parsed, ctx) {
     const data = await api('detail/' + encodeURIComponent(parsed.seriesID), ctx);
     const playlists = object(object(data.video).playlists);
     const base = firstText(object(data.player_jx).zj, object(data.player_jx).vip);
     if (!/^https?:\/\//i.test(base)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 播放器線路無效');
-    const lines = [parsed.line, ...Object.keys(playlists).filter(line => line !== parsed.line && list(playlists[line]).length > parsed.index - 1)];
+    // 各線路的陣列位置可能不同（例如只有 8 集），用集數重新定位而不是直接用 index-1。
+    const positions = new Map();
+    for (const [line, pairs] of Object.entries(playlists)) {
+      const position = positionOf(list(pairs), parsed.index);
+      if (position >= 0) positions.set(line, position);
+    }
+    const primaryLine = positions.has(parsed.line) ? parsed.line : [...positions.keys()][0];
+    if (!primaryLine) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 找不到指定分集');
+    const lines = [primaryLine, ...Object.keys(playlists).filter(line => line !== primaryLine && positions.has(line))];
     const servers = [], errors = [];
     for (const line of lines) {
-      const encoded = firstText(list(list(playlists[line])[parsed.index - 1])[1]);
+      const position = positions.get(line);
+      if (position === undefined) continue;
+      const encoded = firstText(list(list(playlists[line])[position])[1]);
       if (!encoded) continue;
       let vurl = '';
       try { vurl = await playerVurl(encoded, ctx); }
@@ -178,9 +211,11 @@ export default function createPlugin(hg) {
       }
       servers.push({ id: line, label: line });
     }
-    const playerURL = base + firstText(list(list(playlists[parsed.line])[parsed.index - 1])[1]);
+    const position = positions.get(primaryLine);
+    if (position === undefined) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 找不到指定分集');
+    const playerURL = base + firstText(list(list(playlists[primaryLine])[position])[1]);
     return {
-      streams: [{ url: playerURL, format: 'progressive', serverId: parsed.line, external: { app: 'browser', mime: 'text/html' } }],
+      streams: [{ url: playerURL, format: 'progressive', serverId: primaryLine, external: { app: 'browser', mime: 'text/html' } }],
       servers,
       note: errors.length ? '此源播放器需外部瀏覽器：' + errors.slice(0, 2).join('; ') : '此源為第三方 iframe 雲播放器，播放需在瀏覽器／WebView 中完成'
     };
