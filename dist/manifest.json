@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "41 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "42 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -139,6 +139,12 @@
       "name": "MissAV",
       "version": "0.6.22",
       "url": "missav.js"
+    },
+    {
+      "id": "zhenguojian.supjav",
+      "name": "SupJav",
+      "version": "0.6.22",
+      "url": "supjav.js"
     },
     {
       "id": "zhenguojian.huangdou",
