@@ -185,6 +185,22 @@
       "mature": true
     },
     {
+      "id": "zhenguojian.jable",
+      "name": "JableTV",
+      "source": "guoapp",
+      "file": "src/jable.js",
+      "dist": "jable.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.xvideos",
+      "name": "XVideos",
+      "source": "guoapp",
+      "file": "src/xvideos.js",
+      "dist": "xvideos.js",
+      "mature": true
+    },
+    {
       "id": "zhenguojian.huangdou",
       "name": "黃豆",
       "source": "zhenguojian",

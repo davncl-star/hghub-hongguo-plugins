@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-42 條站源（v0.6.22）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜與自建 DramasQ、SupJav，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+44 條站源（v0.6.22）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜與自建 DramasQ、SupJav、JableTV、XVideos，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 

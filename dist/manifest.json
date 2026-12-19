@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "42 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "44 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -145,6 +145,18 @@
       "name": "SupJav",
       "version": "0.6.22",
       "url": "supjav.js"
+    },
+    {
+      "id": "zhenguojian.jable",
+      "name": "JableTV",
+      "version": "0.6.22",
+      "url": "jable.js"
+    },
+    {
+      "id": "zhenguojian.xvideos",
+      "name": "XVideos",
+      "version": "0.6.22",
+      "url": "xvideos.js"
     },
     {
       "id": "zhenguojian.huangdou",
