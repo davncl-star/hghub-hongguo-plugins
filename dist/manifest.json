@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "53 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "54 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -319,6 +319,12 @@
       "name": "TubeSafari",
       "version": "0.6.22",
       "url": "tubesafari.js"
+    },
+    {
+      "id": "zhenguojian.ixxx",
+      "name": "iXXX",
+      "version": "0.6.22",
+      "url": "ixxx.js"
     }
   ]
 }
