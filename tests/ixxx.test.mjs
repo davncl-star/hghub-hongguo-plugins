@@ -67,16 +67,21 @@ test('catalog lists a category and follows numeric pagination', async () => {
   assert.equal(requests[1].url, BASE + '/rating?page=2');
 });
 
-test('search posts the site form and paginates', async () => {
+test('search posts the site form and follows a 303 redirect', async () => {
   const home = '<form action="/search/" method="post"><input name="search_query[query]" value=""></form>';
   const { host, requests } = hostFor([
     [/^https:\/\/www\.ixxx\.com\/$/, () => page(home)],
-    [/^https:\/\/www\.ixxx\.com\/search\/$/, () => page(listing)]
+    [/^https:\/\/www\.ixxx\.com\/search\/$/, () => ({ data: '', status: 303, headers: { location: '/search/results/?q=test' } })],
+    [/^https:\/\/www\.ixxx\.com\/search\/results\//, () => page(listing)]
   ]);
   const source = plugin(host);
   const first = await source.search.search({ query: 'test clip' }, context());
   assert.equal(requests[1].url, BASE + '/search/');
+  assert.equal(requests[1].method, 'POST');
   assert.deepEqual(requests[1].body, { form: { 'search_query[query]': 'test clip' } });
+  assert.equal(requests[2].url, BASE + '/search/results/?q=test');
+  assert.equal(requests[2].method, 'GET');
+  assert.equal(requests[2].body, undefined);
   assert.equal(first.items.length, 2);
   assert.equal(JSON.parse(first.next).page, 2);
 });

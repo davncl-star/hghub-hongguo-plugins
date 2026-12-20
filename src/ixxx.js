@@ -65,7 +65,7 @@ export default function createPlugin(hg) {
     cancelled(hg, ctx);
     return hg.http.fetch({
       url,
-      method: options.method || 'GET',
+      method: options.method || (options.form ? 'POST' : 'GET'),
       headers: { 'User-Agent': UA, Referer: BASE + '/', ...(options.headers || {}) },
       body: options.form ? { form: options.form } : undefined,
       responseType: 'text',
@@ -78,7 +78,20 @@ export default function createPlugin(hg) {
     });
   }
   async function request(url, ctx, options = {}) {
-    let response = await rawFetch(url, ctx, options);
+    let current = url;
+    let opts = options;
+    let response;
+    for (let hop = 0; ; hop++) {
+      response = await rawFetch(current, ctx, opts);
+      const location = [301, 302, 303, 307, 308].includes(response.status) ? responseHeader(response, 'location') : '';
+      if (!location || hop >= 5) break;
+      let next;
+      try { next = new URL(location, current); } catch { break; }
+      if (next.protocol !== 'https:' || next.username || next.password) break;
+      const keep = response.status === 307 || response.status === 308;
+      opts = keep ? { ...opts } : { ...opts, form: undefined, method: 'GET' };
+      current = next.href;
+    }
     let body = text(response.data);
     if (AGE_GATE.test(body)) {
       let accepted = false;
@@ -87,13 +100,13 @@ export default function createPlugin(hg) {
         try {
           await hg.cookies.set({ url: BASE + '/', cookie: { name: 'splashPageAccepted', value: '1', domain: 'www.ixxx.com', path: '/' } });
         } catch { accepted = false; }
-        response = await rawFetch(url, ctx, options);
+        response = await rawFetch(current, ctx, opts);
         body = text(response.data);
       }
-      if (AGE_GATE.test(body)) pluginError(hg, 'INTERACTION_REQUIRED', '站点年龄确认未自动完成，请重试', { details: { url } });
+      if (AGE_GATE.test(body)) pluginError(hg, 'INTERACTION_REQUIRED', 'iXXX 年龄确认失败', { details: { url } });
     }
-    if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'iXXX 请求失败', { details: { status: response.status } });
-    return { body, url: text(response.url) || url };
+    if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'iXXX HTTP ' + response.status + ' ' + (opts.form ? 'POST' : 'GET'), { details: { status: response.status } });
+    return { body, url: text(response.url) || current };
   }
 
   function target(href) {
