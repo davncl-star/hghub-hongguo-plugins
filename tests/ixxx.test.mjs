@@ -47,7 +47,8 @@ test('catalog exposes dynamic category filters', async () => {
   const source = plugin(host);
   const result = await source.catalog.getFilters({ categoryId: 'all' }, context());
   assert.equal(requests[0].url, BASE + '/rating');
-  assert.deepEqual(result.filters[0].options.map(option => option.id), ['', '/c/asian/', '/c/milf/', '/c/anal/']);
+  assert.equal(requests.length, 1);
+  assert.deepEqual(result.filters[0].options.map(option => option.id), ['', '/c/asian/', '/c/milf/']);
 });
 
 test('catalog lists a category and follows numeric pagination', async () => {

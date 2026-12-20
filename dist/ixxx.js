@@ -286,7 +286,7 @@ export default function createPlugin(hg) {
   let directoryCache = null;
   async function categoryDirectory(ctx) {
     if (directoryCache && Date.now() - directoryCache.time < 120000) return directoryCache.rows;
-    const values = new Map(), indexes = new Set();
+    const values = new Map();
     const collect = (html, base) => {
       for (const match of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
         let url;
@@ -296,12 +296,10 @@ export default function createPlugin(hg) {
         try { if (/[\x00-\x1f\x7f\\]/.test(decodeURIComponent(url.pathname))) continue; } catch { continue; }
         const label = stripTags(match[2]);
         if (CATEGORY.test(url.pathname) && label && label.length <= 256) { if (!values.has(url.pathname)) values.set(url.pathname, label); }
-        else if (url.pathname === '/a-z/') indexes.add(url.pathname);
       }
     };
     const rating = await request(BASE + '/rating', ctx);
     collect(rating.body, rating.url);
-    for (const path of [...indexes].slice(0, 1)) collect((await request(BASE + path, ctx)).body, new URL(path, BASE).href);
     if (!values.size) pluginError(hg, 'PARSE', '分类列表解析失败');
     const rows = [...values].map(([id, label]) => ({ id, label }));
     directoryCache = { time: Date.now(), rows };
