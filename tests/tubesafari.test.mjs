@@ -161,7 +161,7 @@ test('playback resolves a KVS embed through the videofile api', async () => {
   const result = await source.media.resolvePlayback({ episodeId: 'txxx_21810497' }, context());
   assert.equal(requests[2].url, 'https://videotxxx.com/api/videofile.php?video_id=21810497&lifetime=86400');
   assert.equal(result.streams[0].url, 'https://videotxxx.com/get_file/25/eb881/21810497/21810497_hq.mp4/?d=2405&br=202');
-  assert.equal(result.streams[0].format, 'mp4');
+  assert.equal(result.streams[0].format, 'progressive');
   assert.equal(result.streams[0].label, '高清');
 });
 

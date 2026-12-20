@@ -337,11 +337,11 @@ export default function createPlugin(hg) {
         scored.push({ value, height, hls });
       }
       scored.sort((a, b) => (b.hls - a.hls) || (b.height - a.height));
-      for (const entry of scored) add(entry.value, entry.height, entry.height ? entry.height + 'P' : '', entry.hls ? 'hls' : 'mp4', 'https://www.pornhub.com/');
+      for (const entry of scored) add(entry.value, entry.height, entry.height ? entry.height + 'P' : '', entry.hls ? 'hls' : 'progressive', 'https://www.pornhub.com/');
     } else if (/xvideos\.com$/.test(host)) {
       for (const [method, label] of [['setVideoUrlHigh', '高清'], ['setVideoUrlLow', '标清']]) {
         const match = new RegExp('html5player\\.' + method + '\\([\'"]([^\'"\\s]+)[\'"]\\)').exec(body);
-        if (match) add(match[1].replace(/\\\//g, '/'), 0, label, /\.m3u8/.test(match[1]) ? 'hls' : 'mp4', origin + '/');
+        if (match) add(match[1].replace(/\\\//g, '/'), 0, label, /\.m3u8/.test(match[1]) ? 'hls' : 'progressive', origin + '/');
       }
     } else if (/xhamster\.com$|xh\.partners$|xh\.video$|xhsocial\.com$/.test(host)) {
       const initials = scriptObject(body, /window\.initials\s*=\s*(?=\{)/);
@@ -354,7 +354,7 @@ export default function createPlugin(hg) {
           const quality = parseInt(entry && entry.quality, 10) || 0;
           for (const raw of [entry && entry.url, entry && entry.fallback]) {
             const decoded = decipherXh(text(raw));
-            if (decoded) add(decoded, quality, quality ? quality + 'P' : '', /\.m3u8/.test(decoded) ? 'hls' : 'mp4', origin + '/');
+            if (decoded) add(decoded, quality, quality ? quality + 'P' : '', /\.m3u8/.test(decoded) ? 'hls' : 'progressive', origin + '/');
           }
         }
         if (sources.hls && sources.hls.url) {
@@ -383,7 +383,7 @@ export default function createPlugin(hg) {
         candidates.push({ decoded, rank: rank(format), label: format === '_hq.mp4' ? '高清' : format === '.mp4' ? 'MP4' : '标清' });
       }
       candidates.sort((a, b) => b.rank - a.rank);
-      for (const entry of candidates) add(entry.decoded, 0, entry.label, /\.m3u8/.test(entry.decoded) ? 'hls' : 'mp4', base + '/');
+      for (const entry of candidates) add(entry.decoded, 0, entry.label, /\.m3u8/.test(entry.decoded) ? 'hls' : 'progressive', base + '/');
     }
     if (!out.length) pluginError(hg, 'UNSUPPORTED', '此影片暂无可用播放地址');
     out[0].preferred = true;
