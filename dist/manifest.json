@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "52 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "53 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -313,6 +313,12 @@
       "name": "DramasQ",
       "version": "0.6.22",
       "url": "dramasq.js"
+    },
+    {
+      "id": "zhenguojian.tubesafari",
+      "name": "TubeSafari",
+      "version": "0.6.22",
+      "url": "tubesafari.js"
     }
   ]
 }

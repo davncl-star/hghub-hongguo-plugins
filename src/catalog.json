@@ -389,6 +389,13 @@
       "source": "dramasq",
       "file": "src/dramasq.js",
       "dist": "dramasq.js"
+    },
+    {
+      "id": "zhenguojian.tubesafari",
+      "name": "TubeSafari",
+      "source": "tubesafari",
+      "file": "src/tubesafari.js",
+      "dist": "tubesafari.js"
     }
   ]
 }
