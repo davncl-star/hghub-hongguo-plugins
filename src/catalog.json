@@ -241,6 +241,14 @@
       "mature": true
     },
     {
+      "id": "zhenguojian.tikporn",
+      "name": "Tik.Porn",
+      "source": "guoapp",
+      "file": "src/tikporn.js",
+      "dist": "tikporn.js",
+      "mature": true
+    },
+    {
       "id": "zhenguojian.huangdou",
       "name": "黃豆",
       "source": "zhenguojian",

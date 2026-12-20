@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "49 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "50 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -187,6 +187,12 @@
       "name": "Fyptt",
       "version": "0.6.22",
       "url": "fyptt.js"
+    },
+    {
+      "id": "zhenguojian.tikporn",
+      "name": "Tik.Porn",
+      "version": "0.6.22",
+      "url": "tikporn.js"
     },
     {
       "id": "zhenguojian.huangdou",
