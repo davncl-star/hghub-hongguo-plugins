@@ -201,6 +201,38 @@
       "mature": true
     },
     {
+      "id": "zhenguojian.spankbang",
+      "name": "SpankBang",
+      "source": "guoapp",
+      "file": "src/spankbang.js",
+      "dist": "spankbang.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.eporner",
+      "name": "Eporner",
+      "source": "guoapp",
+      "file": "src/eporner.js",
+      "dist": "eporner.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.thumbzilla",
+      "name": "Thumbzilla",
+      "source": "guoapp",
+      "file": "src/thumbzilla.js",
+      "dist": "thumbzilla.js",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.redgifs",
+      "name": "RedGifs",
+      "source": "guoapp",
+      "file": "src/redgifs.js",
+      "dist": "redgifs.js",
+      "mature": true
+    },
+    {
       "id": "zhenguojian.huangdou",
       "name": "黃豆",
       "source": "zhenguojian",

@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "44 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "48 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -157,6 +157,30 @@
       "name": "XVideos",
       "version": "0.6.22",
       "url": "xvideos.js"
+    },
+    {
+      "id": "zhenguojian.spankbang",
+      "name": "SpankBang",
+      "version": "0.6.22",
+      "url": "spankbang.js"
+    },
+    {
+      "id": "zhenguojian.eporner",
+      "name": "Eporner",
+      "version": "0.6.22",
+      "url": "eporner.js"
+    },
+    {
+      "id": "zhenguojian.thumbzilla",
+      "name": "Thumbzilla",
+      "version": "0.6.22",
+      "url": "thumbzilla.js"
+    },
+    {
+      "id": "zhenguojian.redgifs",
+      "name": "RedGifs",
+      "version": "0.6.22",
+      "url": "redgifs.js"
     },
     {
       "id": "zhenguojian.huangdou",
