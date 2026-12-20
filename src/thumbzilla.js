@@ -182,11 +182,19 @@ export default function createPlugin(hg) {
         let definitions;
         try { definitions = JSON.parse(raw); } catch { pluginError(hg, 'PARSE', '播放配置不是 JSON'); }
         const streams = [], seen = new Set();
+        async function expand(url) {
+          const response = await hg.http.fetch({ url, method: 'GET', headers: { Referer: pageUrl, 'User-Agent': UA }, responseType: 'text', signal: ctx && ctx.signal, timeoutMs: 20000, maxBytes: 2 * 1024 * 1024, retry: 1, credentials: 'omit' });
+          if (!response.ok) return [];
+          try { const rows = JSON.parse(text(response.data)); return Array.isArray(rows) ? rows : []; } catch { return []; }
+        }
         for (const entry of Array.isArray(definitions) ? definitions : []) {
-          if (!entry || entry.format !== 'hls' || !entry.videoUrl || seen.has(entry.videoUrl)) continue;
-          seen.add(entry.videoUrl);
-          const quality = Number(String(entry.quality || '').replace(/[^\d]/g, ''));
-          streams.push({ url: entry.videoUrl, kind: 'media', format: 'hls', label: quality ? quality + 'P' : 'HLS', height: quality || 0, headers: { Referer: pageUrl, 'User-Agent': UA } });
+          if (!entry || entry.format !== 'hls' || !entry.videoUrl) continue;
+          for (const variant of await expand(entry.videoUrl)) {
+            if (!variant || variant.format !== 'hls' || !variant.videoUrl || seen.has(variant.videoUrl)) continue;
+            seen.add(variant.videoUrl);
+            const quality = Number(String(variant.quality || variant.height || '').replace(/[^\d]/g, ''));
+            streams.push({ url: variant.videoUrl, kind: 'media', format: 'hls', label: quality ? quality + 'P' : 'HLS', height: quality || 0, headers: { Referer: pageUrl, 'User-Agent': UA } });
+          }
         }
         streams.sort((a, b) => b.height - a.height);
         const valid = streams.filter(stream => { try { const u = new URL(stream.url); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; } });

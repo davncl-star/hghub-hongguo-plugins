@@ -27,7 +27,7 @@ const detailHTML = [
 
 const playerHTML = [
   'mediaPriority: \'hls\',',
-  'mediaDefinition: [{"format":"hls","videoUrl":"https:\/\/ev-h-ph.ypncdn.com\/hls\/c6541\/videos\/202612\/19\/73362415\/720P_4000K_73362415.mp4\/master.m3u8?validto=1797700036&hash=abc","quality":"720","remote":true},{"format":"hls","videoUrl":"https:\/\/ev-h-ph.ypncdn.com\/hls\/c6541\/videos\/202612\/19\/73362415\/1080P_4000K_73362415.mp4\/master.m3u8?validto=1797700036&hash=def","quality":"1080"},{"format":"hls","videoUrl":"https:\/\/ev-h-ph.ypncdn.com\/hls\/c6541\/videos\/202612\/19\/73362415\/480P_2000K_73362415.mp4\/master.m3u8?validto=1797700036&hash=ghi","quality":"480"},{"format":"mp4","videoUrl":"https:\/\/www.thumbzilla.com\/media\/mp4\/?s=token","remote":true}],',
+  'mediaDefinition: [{"format":"hls","videoUrl":"https:\/\/www.thumbzilla.com\/media\/hls\/?s=token","remote":true},{"format":"mp4","videoUrl":"https:\/\/www.thumbzilla.com\/media\/mp4\/?s=token","remote":true}],',
   'poster: \'https://pix-cdn77.ypncdn.com/x.jpg\',',
   'videoUrl: \'https://www.thumbzilla.com/watch/318953101/\','
 ].join('');
@@ -106,10 +106,19 @@ test('detail reads title, cover, duration, tags and uploader', async () => {
   assert.match(detail.cover.url, /^https:\/\/pix-cdn77\.ypncdn\.com\//);
 });
 
-test('playback parses HLS qualities and prefers 720P', async () => {
-  const { host } = hostFor([[/^https:\/\/www\.thumbzilla\.com\/watch\/318953101\/$/, () => page(playerHTML)]]);
+test('playback expands the HLS manifest endpoint and prefers 720P', async () => {
+  const variants = JSON.stringify([
+    { format: 'hls', quality: '720', height: 404, videoUrl: 'https://ev-h-ph.ypncdn.com/hls/c6541/720P_4000K_1.mp4/master.m3u8?validto=1&hash=a' },
+    { format: 'hls', quality: '1080', height: 404, videoUrl: 'https://ev-h-ph.ypncdn.com/hls/c6541/1080P_4000K_1.mp4/master.m3u8?validto=1&hash=b' },
+    { format: 'hls', quality: '480', height: 404, videoUrl: 'https://ev-h-ph.ypncdn.com/hls/c6541/480P_2000K_1.mp4/master.m3u8?validto=1&hash=c' }
+  ]);
+  const { host, requests } = hostFor([
+    [/^https:\/\/www\.thumbzilla\.com\/watch\/318953101\/$/, () => page(playerHTML)],
+    [/^https:\/\/www\.thumbzilla\.com\/media\/hls\//, () => page(variants)]
+  ]);
   const source = plugin(host);
   const result = await source.media.resolvePlayback({ episodeId: '318953101' }, context());
+  assert.equal(requests[1].url, 'https://www.thumbzilla.com/media/hls/?s=token');
   assert.deepEqual(result.streams.map(stream => stream.label), ['720P', '1080P', '480P']);
   assert.equal(result.streams[0].format, 'hls');
   assert.match(result.streams[0].url, /720P_4000K/);
