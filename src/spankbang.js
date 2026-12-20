@@ -11,6 +11,7 @@ export const meta = {
   defaultHeaders: { Referer: 'https://spankbang.com/' },
   timeouts: { read: 30, playback: 60 },
   linkDomains: ['spankbang.com', 'www.spankbang.com'],
+  network: { mode: 'browser', origin: 'https://spankbang.com', vpnHint: true },
   settings: [{ key: 'quality', type: 'select', label: '默認清晰度', default: 'auto',
     options: [{ value: 'auto', label: '720P 以下最佳' }, { value: 'high', label: '最高清晰度' }, { value: 'low', label: '最低清晰度' }] }]
 };
@@ -114,7 +115,7 @@ export default function createPlugin(hg) {
     const url = path.startsWith('http') ? path : BASE + path;
     const response = await hg.http.fetch({
       url, method: 'GET', headers: { Referer: BASE + '/', 'User-Agent': UA }, responseType: 'text',
-      signal: ctx && ctx.signal, timeoutMs: 28000, maxBytes: 8 * 1024 * 1024, retry: 1, credentials: 'omit'
+      signal: ctx && ctx.signal, timeoutMs: 28000, maxBytes: 8 * 1024 * 1024, retry: 1, credentials: 'include'
     });
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', 'SpankBang 请求失败', { details: { status: response.status } });
     const html = text(response.data);
