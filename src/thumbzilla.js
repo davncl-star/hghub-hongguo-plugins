@@ -44,7 +44,7 @@ function cover(value) {
 function parseMediaID(id) { const value = text(id); return ID.test(value) ? value : null; }
 function parseCards(html) {
   const out = [], seen = new Set();
-  for (const match of html.matchAll(/<a\b[^>]*href=["']\/watch\/(\d+)\/["'][^>]*>([\s\S]{0,1200}?)<\/a>/gi)) {
+  for (const match of html.matchAll(/<a\b[^>]*href=["']\/watch\/(\d+)\/["'][^>]*>([\s\S]{0,4000}?)<\/a>/gi)) {
     const id = match[1];
     if (seen.has(id)) continue;
     const inner = match[2];
