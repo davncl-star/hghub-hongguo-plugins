@@ -157,6 +157,7 @@ export default function createPlugin(hg) {
           const html = await getPage('/tags', ctx);
           const seen = new Set();
           for (const match of html.matchAll(/<a[^>]+href=["'](\/tags\/[a-z0-9][a-z0-9_-]*)["'][^>]*>([\s\S]{1,200}?)<\/a>/gi)) {
+            if (/^\/tags\/(?:09|[a-z])$/i.test(match[1])) continue;
             const label = stripTags(match[2]);
             if (!label || label.length > 60 || seen.has(match[1])) continue;
             seen.add(match[1]);

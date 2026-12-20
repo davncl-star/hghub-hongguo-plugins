@@ -67,6 +67,15 @@ test('tag category keeps its path', async () => {
   assert.equal(requests[0].url, 'https://www.xvideos.com/tags/amateur');
 });
 
+test('category list skips the A-Z index links', async () => {
+  const tagsHTML = '<a href="/tags/09">#</a><a href="/tags/a">A</a><a href="/tags/amateur">Amateur</a><a href="/tags/z">Z</a>';
+  const { host } = hostFor([[/^https:\/\/www\.xvideos\.com\/tags$/, () => page(tagsHTML)]]);
+  const source = plugin(host);
+  const categories = await source.catalog.getCategories({}, context());
+  assert.deepEqual(categories.map(category => category.label), ['排行榜', 'Amateur']);
+  assert.deepEqual(categories.map(category => category.id), ['/best', '/tags/amateur']);
+});
+
 test('search builds keyword query and paginates with p', async () => {
   const { host, requests } = hostFor([[/xvideos\.com\/\?k=/, () => page(listingHTML)]]);
   const source = plugin(host);
