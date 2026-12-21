@@ -8,11 +8,11 @@
 4. 三邊獨有的來源全部加入。
 5. 其餘重複來源使用 CoderL98 版本。
 
-同站合併：CoderL98 的 huangguo 對應黃果 AI、xingya 對應芽果、hanime 對應 Hanime1；真果鑑 cloudfront 與小果 huangguo-old 為同一站，本次暫緩。
+同站合併：CoderL98 的 huangguo 對應黃果 AI、xingya 對應芽果、hanime 對應 Hanime1（Hanime.tv 是另一個獨立站源，id 為 zhenguojian.hanimetv）；真果鑑 cloudfront 與小果 huangguo-old 為同一站，本次暫緩。
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（57 源；小紅影視已於 v0.6.15 移除）
+## 來源清單（58 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -73,6 +73,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.av123 | 123AV | Hentai-Park | ✓ |
 | zhenguojian.porn91 | 91视频 | Hentai-Park | ✓ |
 | zhenguojian.fansly | Fansly | Hentai-Park | ✓ |
+| zhenguojian.hanimetv | Hanime.tv | Hentai-Park | ✓ |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
@@ -85,12 +86,13 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 ## v0.6.22 驗證結果（2026-12-21）
 
-- `node scripts/build.mjs`：57 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：244/244 pass。
-- `node scripts/check-plugin.mjs`：57/57 contract check passed。
+- `node scripts/build.mjs`：58 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：251/251 pass。
+- `node scripts/check-plugin.mjs`：58/58 contract check passed。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
 - 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。
 - Fansly（Mi 8）：搜尋「sweden」→ Fansly 分頁 10 筆 → 詳情 → MP4 播放通過；敏感／付費條目分別顯示「需登入」「需訂閱」。
+- Hanime.tv（Mi 8）：分類頁「全部／熱門／最新／最近更新」正常載入；Overflow Season 1 → 詳情 → HLS 720P 播放通過。
 
 ## v0.6.3 驗證結果（2026-12-04）
 

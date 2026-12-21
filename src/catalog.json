@@ -427,6 +427,14 @@
       "file": "src/fansly.js",
       "dist": "fansly.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.hanimetv",
+      "name": "Hanime.tv",
+      "source": "hanimetv",
+      "file": "src/hanime.js",
+      "dist": "hanimetv.js",
+      "mature": true
     }
   ]
 }
