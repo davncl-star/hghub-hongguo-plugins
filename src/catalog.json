@@ -411,6 +411,14 @@
       "file": "src/av123.js",
       "dist": "av123.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.porn91",
+      "name": "91视频",
+      "source": "porn91",
+      "file": "src/porn91.js",
+      "dist": "porn91.js",
+      "mature": true
     }
   ]
 }

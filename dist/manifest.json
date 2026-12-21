@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "55 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "56 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -331,6 +331,12 @@
       "name": "123AV",
       "version": "0.6.22",
       "url": "av123.js"
+    },
+    {
+      "id": "zhenguojian.porn91",
+      "name": "91视频",
+      "version": "0.6.22",
+      "url": "porn91.js"
     }
   ]
 }

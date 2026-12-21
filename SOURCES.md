@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（55 源；小紅影視已於 v0.6.15 移除）
+## 來源清單（56 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -71,6 +71,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.tubesafari | TubeSafari | Hentai-Park | ✓ |
 | zhenguojian.ixxx | iXXX | Hentai-Park | ✓ |
 | zhenguojian.av123 | 123AV | Hentai-Park | ✓ |
+| zhenguojian.porn91 | 91视频 | Hentai-Park | ✓ |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
@@ -80,6 +81,14 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 - 合約：`node scripts/check-plugin.mjs`（manifest 與 dist 一致性）
 - 真實宿主 QuickJS：`HGHUB_DEV_HOST=<dev_host.exe> node scripts/smoke-all.mjs [id...]`
 - Android 實機：插件放 `/sdcard/Android/data/com.hghub.player/files/hghub-hongguo/`，再從插件中心「選擇插件文件」逐檔导入；manifest 預覽只更新 index.json，不會取代已匯入的 plugin.js，更新時需 run-as 覆蓋 hpp/<plugin id>/plugin.js。
+
+## v0.6.22 驗證結果（2026-12-21）
+
+- `node scripts/build.mjs`：56 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：236/236 pass。
+- `node scripts/check-plugin.mjs`：56/56 contract check passed。
+- 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
+- 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。
 
 ## v0.6.3 驗證結果（2026-12-04）
 
