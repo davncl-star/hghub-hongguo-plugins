@@ -38,7 +38,7 @@ function firstAttr(tag, names) { for (const name of names) { const value = attr(
 function pluginError(hg, code, message, options) { throw new hg.PluginError(code, message, options); }
 function cancelled(hg, ctx) { if (ctx && ctx.signal && ctx.signal.aborted) pluginError(hg, 'CANCELLED', '操作已取消'); }
 function cover(value) {
-  const url = text(value);
+  const url = unescapeHTML(text(value));
   return /^https?:\/\//i.test(url) ? { url: stableImageRef(url), headers: { Referer: BASE + '/' } } : undefined;
 }
 function parseMediaID(id) { const value = text(id); return ID.test(value) ? value : null; }

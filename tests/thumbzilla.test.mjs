@@ -16,7 +16,7 @@ const listingHTML = [
 ].join('');
 
 const detailHTML = [
-  '<meta property="og:image" content="https://pix-cdn77.ypncdn.com/c6531/videos/202612/19/73362415/original_73362415.mp4/plain/rs:fit:1280:720/vts:689?hash=g8Yn&validto=1797699880" />',
+  '<meta property="og:image" content="https://pix-cdn77.ypncdn.com/c6531/videos/202612/19/73362415/original_73362415.mp4/plain/rs:fit:1280:720/vts:689?hash=g8Yn&amp;validto=1797699880" />',
   '<meta name="description" content="Watch a test clip online on Thumbzilla.com." />',
   '<meta property="video:duration" content="919" />',
   '<h1 class="videoTitle tm_videoTitle" data-testid="video_title"> I Ride Him Cowgirl While My Tattooed Girl Watches Close </h1>',
@@ -57,6 +57,8 @@ test('home lists cards using poster images and duration badges', async () => {
   assert.equal(items[0].title, 'I Ride Him Cowgirl While My Tattooed Girl Watches Close');
   assert.equal(items[0].badge, '15:19');
   assert.match(items[1].cover.url, /thumb\.jpg$/);
+  assert.doesNotMatch(items[0].cover.url, /&amp;/);
+  assert.match(items[0].cover.url, /&validto=\d+$/);
 });
 
 test('home section paginates through rel=next', async () => {
@@ -103,7 +105,7 @@ test('detail reads title, cover, duration, tags and uploader', async () => {
   assert.equal(detail.duration, 919);
   assert.deepEqual(detail.tags, ['blowjob', 'cowgirl']);
   assert.deepEqual(detail.credits, [{ role: 'uploader', name: 'MofosNetwork' }]);
-  assert.match(detail.cover.url, /^https:\/\/pix-cdn77\.ypncdn\.com\//);
+  assert.equal(detail.cover.url, 'https://pix-cdn77.ypncdn.com/c6531/videos/202612/19/73362415/original_73362415.mp4/plain/rs:fit:1280:720/vts:689?hash=g8Yn&validto=1797699880');
 });
 
 test('playback expands the HLS manifest endpoint and prefers 720P', async () => {

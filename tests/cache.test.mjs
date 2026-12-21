@@ -79,6 +79,11 @@ test('stableImageRef: strips cache-busting params but keeps signature', () => {
   assert.equal(stableImageRef(raw), 'https://img.example.com/pic.jpg?sign=abc');
 });
 
+test('stableImageRef: keeps signed query bytes untouched', () => {
+  const raw = 'https://cdn.example.com/v.mp4/plain/rs:fit:320:180?hash=wCzL-eMY884%3D&validto=1797841339';
+  assert.equal(stableImageRef(raw), raw);
+});
+
 test('stableImageRef: keeps data uri and relative path unchanged', () => {
   assert.equal(stableImageRef('data:image/png;base64,AAAA'), 'data:image/png;base64,AAAA');
   assert.equal(stableImageRef('/cover/1.jpg'), '/cover/1.jpg');

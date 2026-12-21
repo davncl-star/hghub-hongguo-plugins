@@ -103,17 +103,20 @@ export function createCache(hg, namespace, options = {}) {
 }
 
 // 一般封面 ImageRef 穩定性：把 URL 標準化，禁止時戳／亂數 query 破壞 host 變換快取鍵。
+const IMAGE_REF_NOISE = new Set(['t', '_t', 'ts', '_ts', 'timestamp', 'rand', 'random', 'nonce']);
+
 export function stableImageRef(url, headers) {
   const raw = String(url == null ? '' : url).trim();
   if (!raw) return '';
   if (/^data:/i.test(raw)) return raw; // data URI 本身穩定
-  const parsed = /^https?:\/\//i.test(raw) ? raw : null;
-  if (!parsed) return raw; // 相對路徑由 host 解析，不改動
-  try {
-    const u = new URL(parsed);
-    // 移除常見破壞快取的追蹤參數；保留其餘查詢（可能是簽章／資源 ID）。
-    for (const key of ['t', '_t', 'ts', '_ts', 'timestamp', 'rand', 'random', 'nonce']) u.searchParams.delete(key);
-    u.hash = '';
-    return u.toString();
-  } catch { return raw; }
+  if (!/^https?:\/\//i.test(raw)) return raw; // 相對路徑由 host 解析，不改動
+  // 逐段移除追蹤參數，其餘位元組原樣保留：CDN 簽章比對的是原始查詢字串，
+  // 用 URL 物件重新序列化會把 "=" 等字元編碼成 %3D，簽章就失效了（403）。
+  const queryAt = raw.indexOf('?');
+  if (queryAt < 0) return raw.split('#')[0];
+  const cut = raw.indexOf('#', queryAt);
+  const head = raw.slice(0, queryAt);
+  const query = raw.slice(queryAt + 1, cut < 0 ? raw.length : cut);
+  const kept = query.split('&').filter(part => part && !IMAGE_REF_NOISE.has(part.split('=')[0]));
+  return head + (kept.length ? '?' + kept.join('&') : '');
 }
