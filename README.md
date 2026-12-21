@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-56 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+57 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
@@ -64,6 +64,7 @@
 | iXXX | `zhenguojian.ixxx` | www.ixxx.com | 聚合站：搜尋表單 POST 後的 303 轉址需手動跟隨；分類只取評分頁的 `/c/` 目錄。 |
 | 123AV | `zhenguojian.av123` | 123av.com（播放 sadie-shop.site） | 移植自 Hentai-Park 的 `av123.js`；詳情頁播放清單內嵌在 `x-data`，HLS 先向 sadie 取 token 再選解析度變體。首頁 rec2 推薦（客戶端簽章）與 vtt 字幕未移植。 |
 | 91视频 | `zhenguojian.porn91` | 91porn.com | 移植自 Hentai-Park 的 `porn91.js`；列表／分類／搜尋可用，詳情頁被站方 Cloudflare managed challenge 擋住，需在可見 WebView 互動通過，插件如實回「需要先在浏览器完成 Cloudflare 验证」。播放解析（`strencode2`）僅經 mock 測試。 |
+| Fansly | `zhenguojian.fansly` | fansly.com | 移植自 Hentai-Park 的 `fansly.js`；匿名使用 `apiv3` 簽章 API（`clientCheck`／`clientTimestamp`），敏感內容顯示「需登入」、付費內容「需訂閱」，未授權播放回 `CONTENT_LOCKED`／`AUTH_REQUIRED`。 |
 
 ### 插件更新來源
 
@@ -76,7 +77,7 @@
 
 ## 成人內容分類
 
-`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 26 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频。
+`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 27 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 

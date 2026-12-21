@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（56 源；小紅影視已於 v0.6.15 移除）
+## 來源清單（57 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -72,6 +72,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.ixxx | iXXX | Hentai-Park | ✓ |
 | zhenguojian.av123 | 123AV | Hentai-Park | ✓ |
 | zhenguojian.porn91 | 91视频 | Hentai-Park | ✓ |
+| zhenguojian.fansly | Fansly | Hentai-Park | ✓ |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
@@ -84,11 +85,12 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 ## v0.6.22 驗證結果（2026-12-21）
 
-- `node scripts/build.mjs`：56 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：236/236 pass。
-- `node scripts/check-plugin.mjs`：56/56 contract check passed。
+- `node scripts/build.mjs`：57 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：244/244 pass。
+- `node scripts/check-plugin.mjs`：57/57 contract check passed。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
 - 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。
+- Fansly（Mi 8）：搜尋「sweden」→ Fansly 分頁 10 筆 → 詳情 → MP4 播放通過；敏感／付費條目分別顯示「需登入」「需訂閱」。
 
 ## v0.6.3 驗證結果（2026-12-04）
 
@@ -135,6 +137,16 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | 建置 | 55 插件，manifest v0.6.22 |
 | Mi 8 實機 | 搜尋 SNOS-464 → 詳情 → HLS 720P 播放通過；播放中站方廣告跳轉外部遊戲，返回 HGhub 後續播 |
 | 未移植 | 首頁 rec2 推薦（客戶端簽章 API）與 vtt 字幕 |
+
+## v0.6.22 新增 Fansly（2026-12-21）
+
+| 項目 | 結果 |
+| --- | --- |
+| Node unit tests | 244/244 pass（含 `tests/fansly.test.mjs` 8 項） |
+| 合約 | 57/57 contract check passed |
+| 建置 | 57 插件，manifest v0.6.22 |
+| Mi 8 實機 | 搜尋「sweden」→ Fansly 10 筆 → 詳情 → MP4 播放通過 |
+| 限制 | 敏感內容需登入、付費內容需訂閱；匿名只能播放公開且已授權的影片 |
 
 ## 仍受限來源（非插件邏輯可解，2026-12-04 驗證）
 

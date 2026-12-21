@@ -419,6 +419,14 @@
       "file": "src/porn91.js",
       "dist": "porn91.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.fansly",
+      "name": "Fansly",
+      "source": "fansly",
+      "file": "src/fansly.js",
+      "dist": "fansly.js",
+      "mature": true
     }
   ]
 }
