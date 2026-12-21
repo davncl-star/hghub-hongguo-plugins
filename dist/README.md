@@ -1,10 +1,10 @@
 # HGhub 真果鑑插件集
 
-44 條站源（v0.6.22）的 HGhub HPP 單檔插件集：既有紅果／青空／AGE／51吃瓜與自建 DramasQ、SupJav、JableTV、XVideos，加上 CoderL98 13 源、真果鑑 17 源與小果影視 6 源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+54 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
-每個站源的實際入口（2026-12-10 依插件內 `meta.homepage`、`PROFILE.base` 與主機常量核對）。未特別註明者，上游可達性以 `SOURCES.md` 的對照表為準。
+每個站源的實際入口（2026-12-21 依插件內 `meta.homepage`、`PROFILE.base` 與主機常量核對）。未特別註明者，上游可達性以 `SOURCES.md` 的對照表為準。
 
 | 站源 | 插件 ID | 實際網址 | 已知限制 |
 | --- | --- | --- | --- |
@@ -31,6 +31,17 @@
 | ikanbot | `zhenguojian.ikanbot` | www.ikanbot.com | v0.6.14 改新版 `/play/<id>`，token 需漸進消耗。 |
 | 禁果短剧 | `zhenguojian.jinguoduanju` | jinguoduanju.app | 分類上限由 300 放寬到 5000（上游已 438 筆）。 |
 | MissAV | `zhenguojian.missav` | missav.live（missav.fans、missav.media） | genre id 只能編碼一次（中文分區雙重編碼會 404／403）；已移除「獨家」分類。 |
+| SupJav | `zhenguojian.supjav` | supjav.com（解析器 lk1.supremejav.com） | 站方 Cloudflare 是 Turnstile managed challenge，需 WebView 通過；播放以 `?l=` token／`?c=` OLID 取線路，並逐線驗證 m3u8。 |
+| JableTV | `zhenguojian.jable` | jable.tv | 解析器依真實頁面標記取標題與簡介。 |
+| XVideos | `zhenguojian.xvideos` | www.xvideos.com | 排行榜／標籤／搜尋；已過濾 `/tags` 的 A-Z 索引；播放為 progressive MP4。 |
+| SpankBang | `zhenguojian.spankbang` | spankbang.com | 直連被 Cloudflare 擋，插件宣告 browser network mode（由 WebView 取頁）。 |
+| Eporner | `zhenguojian.eporner` | www.eporner.com | 卡片 slug 用懶惰匹配（貪婪會把結尾斜線吃進 id）；搜尋分頁以 slug 判斷。 |
+| Thumbzilla | `zhenguojian.thumbzilla` | www.thumbzilla.com | CDN 逐位元組比對簽章，圖片 URL 不可重新序列化（`=` 變 `%3D` 就 403）；播放清單端點需展開成真正的 HLS。 |
+| RedGifs | `zhenguojian.redgifs` | www.redgifs.com | 匿名 temporary token 存 storage（55 分鐘），401 時重取一次。 |
+| Fyptt | `zhenguojian.fyptt` | fyptt.to | 短影片 feed 與搜尋，原生播放。 |
+| Tik.Porn | `zhenguojian.tikporn` | tik.porn | Next.js feed／搜尋，HLS 播放。 |
+| RouVideo | `zhenguojian.rouvideo` | rou.video | HLS 包在 PNG 裡（自訂 chunk `roUd`），playlist／segment 由插件解壓。 |
+| SWAG 短影片 | `zhenguojian.swag` | swag.live | HLS AES-128 金鑰被 AES-GCM 包裹，需帶 client／session header 才能解出金鑰。 |
 | 黃豆 | `zhenguojian.huangdou` | hdaisp.com | 封面圖床主機輪替：hzlld56.com 回 AES-CBC 密文（插件省略 cover、顯示標題佔位），CloudFront 主機回正常 JPEG。見 `SOURCES.md`。 |
 | 劇果 | `zhenguojian.huangju` | huangju.net | 見 `SOURCES.md`。 |
 | 野果 | `zhenguojian.yeguo` | ygdj7.com（www.yeguodj.com） | v0.6.2 修新 API host。 |
@@ -49,6 +60,8 @@
 | 皮果 | `zhenguojian.piguo` | ptt.red | CDNLah 兩段式驗證（先 `/__cdnlah/fp`，被擋才做 PoW）；詳情用根路徑 `/{id}`。 |
 | 伍果 | `zhenguojian.wuguo` | www.duanju55.com | 見 `SOURCES.md`。 |
 | DramasQ | `zhenguojian.dramasq` | dramasq.com.tr | maccms 模板站：分類 `/vodtype/<id>.html`、詳情 `/voddetail/<id>.html`、播放頁取 `player_aaaa.url`；10 個分類（陸劇／台劇／韓劇／日劇／泰劇／港劇／美劇／电影／綜藝／動漫）。 |
+| TubeSafari | `zhenguojian.tubesafari` | tubesafari.com | 聚合站：把多個第三方播放器解析成原生流。 |
+| iXXX | `zhenguojian.ixxx` | www.ixxx.com | 聚合站：搜尋表單 POST 後的 303 轉址需手動跟隨；分類只取評分頁的 `/c/` 目錄。 |
 
 ### 插件更新來源
 
@@ -61,7 +74,7 @@
 
 ## 成人內容分類
 
-`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 12 個：AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV。
+`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 24 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 
@@ -96,7 +109,7 @@
 1. 建置：`npm run build`
 2. 將 `dist` 目錄整體傳到 Android 裝置。
 3. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
-4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 36 源按需逐檔導入。
+4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘 50 源按需逐檔導入。
 5. 青空第一次播放前，從插件頁完成 WebView 登入。
 
 manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
@@ -156,11 +169,12 @@ npm run test:cenc-host
 - v0.6.21（2026-12-12）三源修復：玩偶姐姐的 CDN `t33.cdn2020.com` https 握手失敗、同路徑 http 回 200（PC 與裝置都實測），插件宣告 `allowInsecureHttp` 並改寫成 http；黃豆的播放流誤宣告 `decryption: {scheme: "aes-128"}`，宿主只接受 `cenc`，整條流被丟棄而顯示「沒有合法可播放流」，移除宣告後恢復（標準 HLS AES-128 由播放器處理、宿主代理密鑰）；黃果封面主機新增 `pic.hfdqcn.cn` 等輪替，規則改為所有 `pic.*` 主機都套同一組 AES-CBC。驗證：dev_host 與 MI 8／Y700 WebView 回讀，黃果封面實際載入 1086x1448，黃豆／玩偶 `media.prepare` 成功。
 - v0.6.21 設定頁站源管理與成人屏蔽（2026-12-10）：宿主設定頁新增「內容源」清單，可直接開關既有站源（走 `hpp_manage` 的 `enable`）；插件 meta 由 build 注入 `updateUrl`（本倉庫 raw dist）與 `mature`（catalog 12 源）。MI 8 實機：Hanime1 開關切換顯示已停用／已啟用；關閉「顯示成人內容」後 mature 源從清單消失，重開恢復。
 - v0.6.18：Hanime1 改走可訪問鏡像 `hanimeone.me`（hanime1.me／hanime1.com 已被 Cloudflare 403），並補搜尋頁卡片解析與 `<source>` 播放解析；劇果分類上限由 300 放寬到 5000（上游已 438 筆，原本直接報分類錯誤）。改動見 `FIXES-v0618.md`。
+- 2026-12-13 → 12-21（v0.6.22 版本線，未再 bump 版本）：站源 41 → 54，新增 DramasQ、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、TubeSafari 與 iXXX。期間修正：iXXX 搜尋 303 需手動跟隨、Thumbzilla 播放清單端點展開為 HLS 且縮圖簽章 URL 不可重新序列化（`=` → `%3D` 會 403）、SpankBang 改 browser network mode、XVideos 移除 A-Z 標籤索引。Thumbzilla 列表／詳情縮圖與上述站源已在 MI 8 實機驗收，全倉 222 unit tests 通過。
 
 ## 文件
 
 - `PLUGIN-DEVELOPMENT.md`：結合 HGhub 0.0.13／HPP protocol 1 的插件開發手冊，含最小範例、資料模型、能力、快取、CENC、平台限制與驗收清單；完整範例見 [`examples/demo-source.js`](examples/demo-source.js)。
-- `SOURCES.md`：40 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
+- `SOURCES.md`：54 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
@@ -180,8 +194,8 @@ npm run test:cenc-host
 
 https://github.com/davncl-star/hghub-hongguo-plugins
 
-可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；40 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；54 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 ## 分發
 
-`dist` 包含 40 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-0.6.18.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步 v0.6.18 口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 54 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-<version>.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步現行口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

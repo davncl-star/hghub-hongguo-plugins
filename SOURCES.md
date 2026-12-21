@@ -1,6 +1,6 @@
 # HGhub 插件集收錄來源
 
-版本：v0.6.15。移植規則（使用者 2026-12-02 指示）：
+版本：v0.6.22。移植規則（使用者 2026-12-02 指示）：
 
 1. 黃果相關使用 CoderL98 版本；黃果視頻與黃果舊版暫緩。
 2. 限制級來源照樣加入。
@@ -12,14 +12,14 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（既有 4 + 新增 37 = 41；小紅影視已於 v0.6.15 移除，另於 2026-12-13 新增 DramasQ）
+## 來源清單（54 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
 | zhenguojian.hongguo | 紅果 | 真果鑑 | |
 | zhenguojian.qingkong | 青空 | 真果鑑 | |
 | zhenguojian.agedm | AGE動漫 | AGE | |
-| zhenguojian.cg51 | 51吃瓜 | 51cg | |
+| zhenguojian.cg51 | 51吃瓜 | 51cg | ✓ |
 | zhenguojian.4kav | 4kav | CoderL98 | ✓ |
 | zhenguojian.apple | 小蘋果 | CoderL98 | |
 | zhenguojian.avtoday | AVToday | CoderL98 | ✓ |
@@ -57,6 +57,19 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.jinguoduanju | 禁果短劇 | 小果影視 | ✓ |
 | zhenguojian.missav | MissAV | 小果影視 | ✓ |
 | zhenguojian.dramasq | DramasQ | 自建（dramasq.com.tr） | |
+| zhenguojian.supjav | SupJav | 自建（supjav.com） | ✓ |
+| zhenguojian.jable | JableTV | 自建（jable.tv） | ✓ |
+| zhenguojian.xvideos | XVideos | 自建（xvideos.com） | ✓ |
+| zhenguojian.spankbang | SpankBang | Hentai-Park | ✓ |
+| zhenguojian.eporner | Eporner | Hentai-Park | ✓ |
+| zhenguojian.thumbzilla | Thumbzilla | Hentai-Park | ✓ |
+| zhenguojian.redgifs | RedGifs | Hentai-Park | ✓ |
+| zhenguojian.fyptt | Fyptt | Hentai-Park | ✓ |
+| zhenguojian.tikporn | Tik.Porn | Hentai-Park | ✓ |
+| zhenguojian.rouvideo | RouVideo | Hentai-Park | ✓ |
+| zhenguojian.swag | SWAG 短影片 | Hentai-Park | ✓ |
+| zhenguojian.tubesafari | TubeSafari | Hentai-Park | ✓ |
+| zhenguojian.ixxx | iXXX | Hentai-Park | ✓ |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
