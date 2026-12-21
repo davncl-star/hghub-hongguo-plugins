@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "54 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "55 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -325,6 +325,12 @@
       "name": "iXXX",
       "version": "0.6.22",
       "url": "ixxx.js"
+    },
+    {
+      "id": "zhenguojian.av123",
+      "name": "123AV",
+      "version": "0.6.22",
+      "url": "av123.js"
     }
   ]
 }

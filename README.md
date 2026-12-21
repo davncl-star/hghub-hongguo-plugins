@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-54 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+55 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
@@ -62,6 +62,7 @@
 | DramasQ | `zhenguojian.dramasq` | dramasq.com.tr | maccms 模板站：分類 `/vodtype/<id>.html`、詳情 `/voddetail/<id>.html`、播放頁取 `player_aaaa.url`；10 個分類（陸劇／台劇／韓劇／日劇／泰劇／港劇／美劇／电影／綜藝／動漫）。 |
 | TubeSafari | `zhenguojian.tubesafari` | tubesafari.com | 聚合站：把多個第三方播放器解析成原生流。 |
 | iXXX | `zhenguojian.ixxx` | www.ixxx.com | 聚合站：搜尋表單 POST 後的 303 轉址需手動跟隨；分類只取評分頁的 `/c/` 目錄。 |
+| 123AV | `zhenguojian.av123` | 123av.com（播放 sadie-shop.site） | 移植自 Hentai-Park 的 `av123.js`；詳情頁播放清單內嵌在 `x-data`，HLS 先向 sadie 取 token 再選解析度變體。首頁 rec2 推薦（客戶端簽章）與 vtt 字幕未移植。 |
 
 ### 插件更新來源
 
@@ -74,7 +75,7 @@
 
 ## 成人內容分類
 
-`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 24 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片。
+`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 25 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 

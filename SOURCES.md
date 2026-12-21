@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（54 源；小紅影視已於 v0.6.15 移除）
+## 來源清單（55 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -70,6 +70,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.swag | SWAG 短影片 | Hentai-Park | ✓ |
 | zhenguojian.tubesafari | TubeSafari | Hentai-Park | ✓ |
 | zhenguojian.ixxx | iXXX | Hentai-Park | ✓ |
+| zhenguojian.av123 | 123AV | Hentai-Park | ✓ |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
@@ -115,6 +116,16 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | yeguo | HTTP 404 | 上游介面不可用；插件回 `UPSTREAM_ERROR`，非重試。 |
 
 另有 `huaguo` 不在此 16 源清單。v0.4.0 加入 Xcdn 408 PoW 挑戰處理，但當時仍 408 / items=0。v0.6.19 改為分塊續算（進度存 storage、跨呼叫完成，取得 1 天期驗證 Cookie），並同步新版詳情頁；dev_host 實測目錄、詳情與播放皆通。首次驗證可能需重試一兩次，之後 Cookie 有效期內直接可用。
+
+## v0.6.22 新增 123AV（2026-12-21）
+
+| 項目 | 結果 |
+| --- | --- |
+| Node unit tests | 229/229 pass（含 `tests/av123.test.mjs` 6 項） |
+| 合約 | 55/55 contract check passed |
+| 建置 | 55 插件，manifest v0.6.22 |
+| Mi 8 實機 | 搜尋 SNOS-464 → 詳情 → HLS 720P 播放通過；播放中站方廣告跳轉外部遊戲，返回 HGhub 後續播 |
+| 未移植 | 首頁 rec2 推薦（客戶端簽章 API）與 vtt 字幕 |
 
 ## 仍受限來源（非插件邏輯可解，2026-12-04 驗證）
 

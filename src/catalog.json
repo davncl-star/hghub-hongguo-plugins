@@ -403,6 +403,14 @@
       "source": "ixxx",
       "file": "src/ixxx.js",
       "dist": "ixxx.js"
+    },
+    {
+      "id": "zhenguojian.av123",
+      "name": "123AV",
+      "source": "av123",
+      "file": "src/av123.js",
+      "dist": "av123.js",
+      "mature": true
     }
   ]
 }

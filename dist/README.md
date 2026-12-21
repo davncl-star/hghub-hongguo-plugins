@@ -169,7 +169,7 @@ npm run test:cenc-host
 - v0.6.21（2026-12-12）三源修復：玩偶姐姐的 CDN `t33.cdn2020.com` https 握手失敗、同路徑 http 回 200（PC 與裝置都實測），插件宣告 `allowInsecureHttp` 並改寫成 http；黃豆的播放流誤宣告 `decryption: {scheme: "aes-128"}`，宿主只接受 `cenc`，整條流被丟棄而顯示「沒有合法可播放流」，移除宣告後恢復（標準 HLS AES-128 由播放器處理、宿主代理密鑰）；黃果封面主機新增 `pic.hfdqcn.cn` 等輪替，規則改為所有 `pic.*` 主機都套同一組 AES-CBC。驗證：dev_host 與 MI 8／Y700 WebView 回讀，黃果封面實際載入 1086x1448，黃豆／玩偶 `media.prepare` 成功。
 - v0.6.21 設定頁站源管理與成人屏蔽（2026-12-10）：宿主設定頁新增「內容源」清單，可直接開關既有站源（走 `hpp_manage` 的 `enable`）；插件 meta 由 build 注入 `updateUrl`（本倉庫 raw dist）與 `mature`（catalog 12 源）。MI 8 實機：Hanime1 開關切換顯示已停用／已啟用；關閉「顯示成人內容」後 mature 源從清單消失，重開恢復。
 - v0.6.18：Hanime1 改走可訪問鏡像 `hanimeone.me`（hanime1.me／hanime1.com 已被 Cloudflare 403），並補搜尋頁卡片解析與 `<source>` 播放解析；劇果分類上限由 300 放寬到 5000（上游已 438 筆，原本直接報分類錯誤）。改動見 `FIXES-v0618.md`。
-- 2026-12-13 → 12-21（v0.6.22 版本線，未再 bump 版本）：站源 41 → 54，新增 DramasQ、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、TubeSafari 與 iXXX。期間修正：iXXX 搜尋 303 需手動跟隨、Thumbzilla 播放清單端點展開為 HLS 且縮圖簽章 URL 不可重新序列化（`=` → `%3D` 會 403）、SpankBang 改 browser network mode、XVideos 移除 A-Z 標籤索引。Thumbzilla 列表／詳情縮圖與上述站源已在 MI 8 實機驗收，全倉 222 unit tests 通過。
+- 2026-12-13 → 12-21（v0.6.22 版本線，未再 bump 版本）：站源 41 → 54，新增 DramasQ、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、TubeSafari 與 iXXX。期間修正：iXXX 搜尋 303 需手動跟隨、Thumbzilla 播放清單端點展開為 HLS 且縮圖簽章 URL 不可重新序列化（`=` → `%3D` 會 403）、SpankBang 改 browser network mode、XVideos 移除 A-Z 標籤索引。Thumbzilla 列表／詳情縮圖與上述站源已在 MI 8 實機驗收，全倉 223 unit tests 通過。
 
 ## 文件
 
