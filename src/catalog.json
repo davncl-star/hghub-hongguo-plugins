@@ -435,6 +435,14 @@
       "file": "src/hanime.js",
       "dist": "hanimetv.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.rule34video",
+      "name": "Rule34Video",
+      "source": "rule34video",
+      "file": "src/rule34video.js",
+      "dist": "rule34video.js",
+      "mature": true
     }
   ]
 }

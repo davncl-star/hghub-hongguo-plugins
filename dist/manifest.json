@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "58 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "59 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -349,6 +349,12 @@
       "name": "Hanime.tv",
       "version": "0.6.22",
       "url": "hanimetv.js"
+    },
+    {
+      "id": "zhenguojian.rule34video",
+      "name": "Rule34Video",
+      "version": "0.6.22",
+      "url": "rule34video.js"
     }
   ]
 }
