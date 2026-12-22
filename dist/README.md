@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-59 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+61 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
@@ -66,6 +66,8 @@
 | 91视频 | `zhenguojian.porn91` | 91porn.com | 移植自 Hentai-Park 的 `porn91.js`；列表／分類／搜尋可用，詳情頁被站方 Cloudflare managed challenge 擋住，需在可見 WebView 互動通過，插件如實回「需要先在浏览器完成 Cloudflare 验证」。播放解析（`strencode2`）僅經 mock 測試。 |
 | Fansly | `zhenguojian.fansly` | fansly.com | 移植自 Hentai-Park 的 `fansly.js`；匿名使用 `apiv3` 簽章 API（`clientCheck`／`clientTimestamp`），敏感內容顯示「需登入」、付費內容「需訂閱」，未授權播放回 `CONTENT_LOCKED`／`AUTH_REQUIRED`。 |
 | Hanime.tv | `zhenguojian.hanimetv` | hanime.tv | 移植自 Hentai-Park 的 `hanime.js`；目錄一次抓 `guest.freeanimehentai.net/api/v11/search_hvs`（約 3491 部，15 分鐘快取），播放向 `auth.hanime.tv` 握手（AES-256-GCM），取得 HLS 多畫質線路。與既有的 Hanime1 站源並存。 |
+| Iwara | `zhenguojian.iwara` | iwara.tv | 移植自 Hentai-Park 的 `iwara.js`；列表／搜尋走 `api.iwara.tv`，播放清單的 `fileUrl` 需以 `X-Version`（最後路徑段＋expires＋鹽值的 SHA-1）簽章後取得，輸出 HLS 多畫質。 |
+| HentaiHaven | `zhenguojian.hentaihaven` | hentaihaven.xxx | 移植自 Hentai-Park 的 `hentaihaven.js`；列表／搜尋走 WordPress 風格 `api/manga/`，分集頁由 JSON-LD 取 HLS master。上游字幕軌會讓裝置端 HLS 載入失敗，插件以 `transformResource` 移除字幕軌，只保留影音。 |
 | Rule34Video | `zhenguojian.rule34video` | rule34video.com | 移植自 Hentai-Park 的 `rule34video.js`；HTML 服務端渲染，詳情頁標籤取自 flashvars，播放頁收集 `video_url`／`video_url_text` 各畫質變體（只收 `/get_file/*.mp4`），輸出 progressive MP4 並帶 Referer；站點目前由 DDoS-Guard 回 503（wrongip，出口 IP 被封），需換網路或等放行。 |
 
 ### 插件更新來源
@@ -79,7 +81,7 @@
 
 ## 成人內容分類
 
-`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 29 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video。
+`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 31 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 

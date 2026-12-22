@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "60 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "61 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -361,6 +361,12 @@
       "name": "Iwara",
       "version": "0.6.22",
       "url": "iwara.js"
+    },
+    {
+      "id": "zhenguojian.hentaihaven",
+      "name": "HentaiHaven",
+      "version": "0.6.22",
+      "url": "hentaihaven.js"
     }
   ]
 }

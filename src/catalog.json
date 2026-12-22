@@ -451,6 +451,14 @@
       "file": "src/iwara.js",
       "dist": "iwara.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.hentaihaven",
+      "name": "HentaiHaven",
+      "source": "hentaihaven",
+      "file": "src/hentaihaven.js",
+      "dist": "hentaihaven.js",
+      "mature": true
     }
   ]
 }
