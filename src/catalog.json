@@ -459,6 +459,14 @@
       "file": "src/hentaihaven.js",
       "dist": "hentaihaven.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.shorties",
+      "name": "Pornhub Shorties",
+      "source": "shorties",
+      "file": "src/shorties.js",
+      "dist": "shorties.js",
+      "mature": true
     }
   ]
 }

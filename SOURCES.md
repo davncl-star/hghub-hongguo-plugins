@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（61 源；小紅影視已於 v0.6.15 移除）
+## 來源清單（62 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -30,6 +30,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.jpyy | 金牌影視 | CoderL98 | |
 | zhenguojian.madou | 麻豆 | CoderL98 | ✓ |
 | zhenguojian.pornhub | Pornhub | CoderL98 | ✓ |
+| zhenguojian.shorties | Pornhub Shorties | Hentai-Park | ✓ |
 | zhenguojian.wwgz | 農民影視 | CoderL98 | |
 | zhenguojian.xhamster | xHamster | CoderL98 | ✓ |
 | zhenguojian.xingya | 芽果 | CoderL98 | |
@@ -89,9 +90,9 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 ## v0.6.22 驗證結果（2026-12-21）
 
-- `node scripts/build.mjs`：61 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：277/277 pass。
-- `node scripts/check-plugin.mjs`：61/61 contract check passed。
+- `node scripts/build.mjs`：62 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：287/287 pass。
+- `node scripts/check-plugin.mjs`：62/62 contract check passed。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
 - 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。
 - Fansly（Mi 8）：搜尋「sweden」→ Fansly 分頁 10 筆 → 詳情 → MP4 播放通過；敏感／付費條目分別顯示「需登入」「需訂閱」。
@@ -99,6 +100,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 - Rule34Video（Mi 8）：分類頁選站源 → 列表 → 詳情 → MP4 播放已驗收；screencap 拍不到影片圖層（全黑），改用 `screenrecord` + ffmpeg 抽幀驗證畫面有內容且逐幀變化，音軌 `state:started`。
 - Iwara（Mi 8）：分類頁「熱門／最新」正常載入 → 詳情 → 540P 播放通過；`api.iwara.tv` 對 Node fetch 會回 Cloudflare 挑戰（TLS 指紋），原生宿主可達，播放清單的 `fileUrl` 需 `X-Version` 簽章。
 - HentaiHaven（Mi 8）：分類頁「熱門／最新」正常載入 → 詳情「共 7 集」→ HLS 播放通過並有音軌（AAudio `state:started`）。上游 master 的清單含 20+ 字幕軌，裝置端會使整個 HLS 工作階段載入失敗（proxy 對其中一個子資源回 502）；插件以 `transformResource` 移除字幕軌、保留影音後可播。另：真宿主 `HtmlNode` 沒有 `textContent`，需用 `text()`。
+- Pornhub Shorties（Mi 8）：分類「Pornhub Shorties」→ 信息流載入 20 筆 → 詳情 → HLS 播放通過並有音軌（AAudio `state:started`）；續頁由 `/shorties/get` 帶 cookie 與 `X-Request-Token`。
 - Rule34Video 目前的上游限制（2026-12-22 08:00 實測）：`rule34video.com` 由 DDoS-Guard 回 503「wrongip」頁（自簽憑證、`Server: ddos-guard`），宿主與 Mi 8 都不可達；先前可播時的出口 IP 是 `223.122.236.186`，現在是 `58.82.232.9`，DNS（含 DoH）一致指到 `190.115.31.243`。這是 DDoS-Guard 對出口 IP 的封鎖，插件無法繞過；改回 native 模式如實報錯，browser 模式因自簽憑證只會超時。換網路／關 VPN 或等站方放行後再試。
 
 ## v0.6.3 驗證結果（2026-12-04）

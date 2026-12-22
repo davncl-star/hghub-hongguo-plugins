@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "61 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "62 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -367,6 +367,12 @@
       "name": "HentaiHaven",
       "version": "0.6.22",
       "url": "hentaihaven.js"
+    },
+    {
+      "id": "zhenguojian.shorties",
+      "name": "Pornhub Shorties",
+      "version": "0.6.22",
+      "url": "shorties.js"
     }
   ]
 }
