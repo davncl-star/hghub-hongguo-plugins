@@ -443,6 +443,14 @@
       "file": "src/rule34video.js",
       "dist": "rule34video.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.iwara",
+      "name": "Iwara",
+      "source": "iwara",
+      "file": "src/iwara.js",
+      "dist": "iwara.js",
+      "mature": true
     }
   ]
 }
