@@ -74,6 +74,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.porn91 | 91视频 | Hentai-Park | ✓ |
 | zhenguojian.fansly | Fansly | Hentai-Park | ✓ |
 | zhenguojian.hanimetv | Hanime.tv | Hentai-Park | ✓ |
+| zhenguojian.rule34video | Rule34Video | Hentai-Park | ✓ |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
@@ -86,13 +87,15 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 ## v0.6.22 驗證結果（2026-12-21）
 
-- `node scripts/build.mjs`：58 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：251/251 pass。
-- `node scripts/check-plugin.mjs`：58/58 contract check passed。
+- `node scripts/build.mjs`：59 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：259/259 pass。
+- `node scripts/check-plugin.mjs`：59/59 contract check passed。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
 - 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。
 - Fansly（Mi 8）：搜尋「sweden」→ Fansly 分頁 10 筆 → 詳情 → MP4 播放通過；敏感／付費條目分別顯示「需登入」「需訂閱」。
 - Hanime.tv（Mi 8）：分類頁「全部／熱門／最新／最近更新」正常載入；Overflow Season 1 → 詳情 → HLS 720P 播放通過。
+- Rule34Video（Mi 8）：分類頁選站源 → 列表 → 詳情 → MP4 播放已驗收；screencap 拍不到影片圖層（全黑），改用 `screenrecord` + ffmpeg 抽幀驗證畫面有內容且逐幀變化，音軌 `state:started`。
+- Rule34Video 目前的上游限制（2026-12-22 08:00 實測）：`rule34video.com` 由 DDoS-Guard 回 503「wrongip」頁（自簽憑證、`Server: ddos-guard`），宿主與 Mi 8 都不可達；先前可播時的出口 IP 是 `223.122.236.186`，現在是 `58.82.232.9`，DNS（含 DoH）一致指到 `190.115.31.243`。這是 DDoS-Guard 對出口 IP 的封鎖，插件無法繞過；改回 native 模式如實報錯，browser 模式因自簽憑證只會超時。換網路／關 VPN 或等站方放行後再試。
 
 ## v0.6.3 驗證結果（2026-12-04）
 

@@ -66,7 +66,7 @@
 | 91视频 | `zhenguojian.porn91` | 91porn.com | 移植自 Hentai-Park 的 `porn91.js`；列表／分類／搜尋可用，詳情頁被站方 Cloudflare managed challenge 擋住，需在可見 WebView 互動通過，插件如實回「需要先在浏览器完成 Cloudflare 验证」。播放解析（`strencode2`）僅經 mock 測試。 |
 | Fansly | `zhenguojian.fansly` | fansly.com | 移植自 Hentai-Park 的 `fansly.js`；匿名使用 `apiv3` 簽章 API（`clientCheck`／`clientTimestamp`），敏感內容顯示「需登入」、付費內容「需訂閱」，未授權播放回 `CONTENT_LOCKED`／`AUTH_REQUIRED`。 |
 | Hanime.tv | `zhenguojian.hanimetv` | hanime.tv | 移植自 Hentai-Park 的 `hanime.js`；目錄一次抓 `guest.freeanimehentai.net/api/v11/search_hvs`（約 3491 部，15 分鐘快取），播放向 `auth.hanime.tv` 握手（AES-256-GCM），取得 HLS 多畫質線路。與既有的 Hanime1 站源並存。 |
-| Rule34Video | `zhenguojian.rule34video` | rule34video.com | 移植自 Hentai-Park 的 `rule34video.js`；HTML 服務端渲染，詳情頁標籤取自 flashvars，播放頁收集 `video_url`／`video_url_text` 各畫質變體（只收 `/get_file/*.mp4`），輸出 progressive MP4 並帶 Referer。 |
+| Rule34Video | `zhenguojian.rule34video` | rule34video.com | 移植自 Hentai-Park 的 `rule34video.js`；HTML 服務端渲染，詳情頁標籤取自 flashvars，播放頁收集 `video_url`／`video_url_text` 各畫質變體（只收 `/get_file/*.mp4`），輸出 progressive MP4 並帶 Referer；站點目前由 DDoS-Guard 回 503（wrongip，出口 IP 被封），需換網路或等放行。 |
 
 ### 插件更新來源
 
