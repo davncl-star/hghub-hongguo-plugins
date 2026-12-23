@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-61 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+62 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
@@ -22,6 +22,7 @@
 | 金牌影視 | `zhenguojian.jpyy` | www.jiabaide.cn | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | 麻豆 | `zhenguojian.madou` | madou.club | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | Pornhub | `zhenguojian.pornhub` | cn.pornhub.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
+| Pornhub Shorties | `zhenguojian.shorties` | www.pornhub.com/shorties | 移植自 Hentai-Park 的 `shorties.js`；首頁取 `JSON_SHORTIES` 與 `data-token`，續頁打 `/shorties/get`（需 cookie 與 `X-Request-Token`），只收原生 HLS 並優先 720P。 |
 | 農民影視 | `zhenguojian.wwgz` | vip.wwgz.cn | `api.nmvod.me` 已停止解析；v0.6.14 改直連 URL-encoded m3u8。 |
 | xHamster | `zhenguojian.xhamster` | zh.xhamster.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | 芽果 | `zhenguojian.xingya` | app.whjzjx.cn | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
@@ -81,7 +82,7 @@
 
 ## 成人內容分類
 
-`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 31 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven。
+`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 32 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 
