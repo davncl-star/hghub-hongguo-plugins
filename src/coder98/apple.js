@@ -7,7 +7,7 @@ export const meta = {
   author: 'CoderL98/hghub-plugins (adapted)',
   kind: 'source',
   allowInsecureHttp: true,
-  linkDomains: ['su.haotv.site', 's1.xpgtv.netnb.suadio.store'],
+  linkDomains: ['su.haotv.site', 'down.jsybox.com'],
   defaultHeaders: {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36',
   },
@@ -16,7 +16,7 @@ export const meta = {
 };
 
 const SITE = 'http://su.haotv.site';
-const MEDIA = 'http://s1.xpgtv.netnb.suadio.store/m3u8';
+const MEDIA = 'https://down.jsybox.com/hls';
 const UA = 'okhttp/3.12.11';
 const TABS = [
   { id: '1', label: '电影', type: 'movie' },

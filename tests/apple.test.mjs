@@ -6,7 +6,7 @@ import { createHost, context } from './helpers.mjs';
 const VOD = 132416;
 const TOKEN = 'aGNweGZzT2thMDdITXFwcFBmVUhQK2JaTnpyS010VEs=';
 const TOKEN2 = 'ZGJzTDdhUEFDaHowcjhyYzRFamhVNXo3b0FscnBudnM=';
-const MEDIA = 'http://s1.xpgtv.netnb.suadio.store/m3u8';
+const MEDIA = 'https://down.jsybox.com/hls';
 
 const detail = {
   code: 200,
@@ -39,7 +39,7 @@ const body = data => ({ data, status: 200, headers: {} });
 
 test('meta declares stable identity and domains', () => {
   assert.equal(meta.id, 'zhenguojian.apple');
-  assert.deepEqual(meta.linkDomains, ['su.haotv.site', 's1.xpgtv.netnb.suadio.store']);
+  assert.deepEqual(meta.linkDomains, ['su.haotv.site', 'down.jsybox.com']);
 });
 
 test('detail reads episode tokens from androiddetail2', async () => {
