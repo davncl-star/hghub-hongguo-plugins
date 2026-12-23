@@ -128,11 +128,11 @@ export const meta = {
   name: '小苹果',
   version: '0.6.22',
   protocol: 1,
-  description: '小苹果影视 App 接口：分类、搜索、详情与 HLS 播放。上游为 HTTP。',
+  description: '小苹果影视接口（su.haotv.site）：分类、搜索、详情与 HLS 播放。上游为 HTTP。',
   author: 'CoderL98/hghub-plugins (adapted)',
   kind: 'source',
   allowInsecureHttp: true,
-  linkDomains: ['c.xpgtv.net', 'item.xpgcom.com'],
+  linkDomains: ['su.haotv.site', 's1.xpgtv.netnb.suadio.store'],
   defaultHeaders: {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36',
   },
@@ -140,7 +140,8 @@ export const meta = {
   homepage: 'https://github.com/CoderL98/hghub-plugins',
 };
 
-const SITE = 'http://c.xpgtv.net';
+const SITE = 'http://su.haotv.site';
+const MEDIA = 'http://s1.xpgtv.netnb.suadio.store/m3u8';
 const UA = 'okhttp/3.12.11';
 const TABS = [
   { id: '1', label: '电影', type: 'movie' },
@@ -152,7 +153,7 @@ const TABS = [
 export default function (hg) {
   function origin() {
     const cur = hg.endpoint && hg.endpoint.current;
-    if (cur && typeof cur.url === 'string' && cur.url) return cur.url.replace(/\/$/, '');
+    if (cur && typeof cur.url === 'string' && cur.url) return cur.url.replace(/\/+$/, '');
     return SITE;
   }
 
@@ -205,6 +206,13 @@ export default function (hg) {
     return out;
   }
 
+  function playUrl(raw) {
+    if (/^https?:\/\//i.test(raw)) return raw;
+    if (raw.indexOf('JBN_') === 0) fail('UPSTREAM_CHANGED', '该分集需在央视频 App 播放，暂不支持');
+    if (!/^[A-Za-z0-9+/=_-]+$/.test(raw)) fail('UPSTREAM_CHANGED', '上游返回的分集地址无法识别');
+    return MEDIA + '/' + raw + '.m3u8';
+  }
+
   return {
     endpoints: {
       list() {
@@ -251,14 +259,14 @@ export default function (hg) {
       async getDetail(params, ctx) {
         const id = params && params.id;
         if (!id) fail('INVALID_ARGUMENT', '缺少作品 ID');
-        const body = await getJson('/api.php/v3.vod/androiddetail?vod_id=' + encodeURIComponent(id), ctx, '详情');
+        const body = await getJson('/api.php/v3.vod/androiddetail2?vod_id=' + encodeURIComponent(id), ctx, '详情');
         const data = body.data || {};
         const urls = Array.isArray(data.urls) ? data.urls : [];
         const episodes = [];
         let index = 0;
         for (let i = 0; i < urls.length; i++) {
           const e = urls[i];
-          if (!e || !e.key) continue;
+          if (!e || !e.key || !e.url) continue;
           if (String(e.key).includes('及时雨')) continue;
           index += 1;
           episodes.push({
@@ -284,10 +292,9 @@ export default function (hg) {
       async resolvePlayback(params) {
         const episodeId = params && params.episodeId;
         if (!episodeId) fail('INVALID_ARGUMENT', '缺少分集 ID');
-        if (!/^https?:\/\//i.test(episodeId)) fail('UPSTREAM_CHANGED', '上游未返回可播放地址');
         return {
           streams: [{
-            url: episodeId,
+            url: playUrl(String(episodeId)),
             kind: 'media',
             format: 'hls',
           }],
