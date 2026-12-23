@@ -80,20 +80,6 @@ export default function (hg) {
     return out;
   }
 
-  function playHeaders() {
-    return {
-      token2: 'SnAXiSW8vScXE0Z9aDOnK5xffbO75w1+uPom3WjnYfVEA1oWtUdi2Ihy1N8=',
-      token: 'ElEDlwCVgXcFHFhddiq2JKteHofExRBUrfNlmHrWetU3VVkxnzJAodl52N9EUFS+Dig2A/fBa/V9RuoOZRBjYvI+GW8kx3+xMlRecaZuECdb/3AdGkYpkjW3wCnpMQxf8vVeCz5zQLDr8l8bUChJiLLJLGsI+yiNskiJTZz9HiGBZhZuWh1mV1QgYah5CLTbSz8=',
-      version: 'XPGBOX com.phoenix.tv1.5.7',
-      user_id: 'XPGBOX',
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36',
-      screenx: '1280',
-      screeny: '720',
-      hash: 'd78a',
-      timestamp: '1743060300',
-    };
-  }
-
   return {
     endpoints: {
       list() {
@@ -140,7 +126,7 @@ export default function (hg) {
       async getDetail(params, ctx) {
         const id = params && params.id;
         if (!id) fail('INVALID_ARGUMENT', '缺少作品 ID');
-        const body = await getJson('/api.php/v3.vod/androiddetail2?vod_id=' + encodeURIComponent(id), ctx, '详情');
+        const body = await getJson('/api.php/v3.vod/androiddetail?vod_id=' + encodeURIComponent(id), ctx, '详情');
         const data = body.data || {};
         const urls = Array.isArray(data.urls) ? data.urls : [];
         const episodes = [];
@@ -151,7 +137,7 @@ export default function (hg) {
           if (String(e.key).includes('及时雨')) continue;
           index += 1;
           episodes.push({
-            id: String(e.url || e.key),
+            id: String(e.url),
             index,
             episodeNumber: index,
             label: String(e.key),
@@ -173,13 +159,12 @@ export default function (hg) {
       async resolvePlayback(params) {
         const episodeId = params && params.episodeId;
         if (!episodeId) fail('INVALID_ARGUMENT', '缺少分集 ID');
-        const url = origin() + '/m3u8/' + episodeId + '.m3u8';
+        if (!/^https?:\/\//i.test(episodeId)) fail('UPSTREAM_CHANGED', '上游未返回可播放地址');
         return {
           streams: [{
-            url,
+            url: episodeId,
             kind: 'media',
             format: 'hls',
-            headers: playHeaders(),
           }],
         };
       },
