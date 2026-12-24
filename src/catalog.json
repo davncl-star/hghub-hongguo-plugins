@@ -467,6 +467,14 @@
       "file": "src/shorties.js",
       "dist": "shorties.js",
       "mature": true
+    },
+    {
+      "id": "zhenguojian.soopshortvideo",
+      "name": "SOOP 短视频",
+      "source": "soopshortvideo",
+      "file": "src/soop_shortvideo.js",
+      "dist": "soop_shortvideo.js",
+      "mature": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "62 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "63 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -373,6 +373,12 @@
       "name": "Pornhub Shorties",
       "version": "0.6.22",
       "url": "shorties.js"
+    },
+    {
+      "id": "zhenguojian.soopshortvideo",
+      "name": "SOOP 短视频",
+      "version": "0.6.22",
+      "url": "soop_shortvideo.js"
     }
   ]
 }

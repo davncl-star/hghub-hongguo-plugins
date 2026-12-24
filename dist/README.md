@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-62 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+63 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
@@ -23,6 +23,7 @@
 | 麻豆 | `zhenguojian.madou` | madou.club | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | Pornhub | `zhenguojian.pornhub` | cn.pornhub.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | Pornhub Shorties | `zhenguojian.shorties` | www.pornhub.com/shorties | 移植自 Hentai-Park 的 `shorties.js`；首頁取 `JSON_SHORTIES` 與 `data-token`，續頁打 `/shorties/get`（需 cookie 與 `X-Request-Token`），只收原生 HLS 並優先 720P。 |
+| SOOP 短视频 | `zhenguojian.soopshortvideo` | vod.sooplive.co.kr | 移植自 Hentai-Park 的 `soop_shortvideo.js`；目錄／搜尋走 `sch.sooplive.co.kr` 與 `api.m.sooplive.co.kr/station/video/a/view`（POST body 必須用宿主 `body: { form: {...} }` 契約，否則表單不會送出而回 -6221「影片不存在」）；分區性感舞蹈／比基尼／內衣，只收 CATCH 短影片標籤，分集 ID 為 `影片ID:file_info_key`，輸出 HLS。 |
 | 農民影視 | `zhenguojian.wwgz` | vip.wwgz.cn | `api.nmvod.me` 已停止解析；v0.6.14 改直連 URL-encoded m3u8。 |
 | xHamster | `zhenguojian.xhamster` | zh.xhamster.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | 芽果 | `zhenguojian.xingya` | app.whjzjx.cn | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
@@ -82,7 +83,7 @@
 
 ## 成人內容分類
 
-`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 32 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties。
+`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 33 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 
@@ -178,11 +179,12 @@ npm run test:cenc-host
 - v0.6.21 設定頁站源管理與成人屏蔽（2026-12-10）：宿主設定頁新增「內容源」清單，可直接開關既有站源（走 `hpp_manage` 的 `enable`）；插件 meta 由 build 注入 `updateUrl`（本倉庫 raw dist）與 `mature`（catalog 12 源）。MI 8 實機：Hanime1 開關切換顯示已停用／已啟用；關閉「顯示成人內容」後 mature 源從清單消失，重開恢復。
 - v0.6.18：Hanime1 改走可訪問鏡像 `hanimeone.me`（hanime1.me／hanime1.com 已被 Cloudflare 403），並補搜尋頁卡片解析與 `<source>` 播放解析；劇果分類上限由 300 放寬到 5000（上游已 438 筆，原本直接報分類錯誤）。改動見 `FIXES-v0618.md`。
 - 2026-12-13 → 12-21（v0.6.22 版本線，未再 bump 版本）：站源 41 → 54，新增 DramasQ、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、TubeSafari 與 iXXX。期間修正：iXXX 搜尋 303 需手動跟隨、Thumbzilla 播放清單端點展開為 HLS 且縮圖簽章 URL 不可重新序列化（`=` → `%3D` 會 403）、SpankBang 改 browser network mode、XVideos 移除 A-Z 標籤索引。Thumbzilla 列表／詳情縮圖與上述站源已在 MI 8 實機驗收，全倉 223 unit tests 通過。
+- 2026-12-21 → 12-24（v0.6.22 版本線）：站源 54 → 63，新增 123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频；小蘋果改走 `su.haotv.site` API 與 `down.jsybox.com` HLS（`s1.xpgtv.netnb.suadio.store` 是 195.5s 廣告誘餌）。303/303 unit tests、63/63 合約檢查；Mi 8 已裝 63 插件。HentaiHaven 以 `transformResource` 移除字幕軌才能在裝置播放；Pornhub Shorties 為 feed 信息流，需 cookie 與 `X-Request-Token`；SOOP 短视频詳情依賴宿主 POST `body: { form }` 契約，修正後待實機複驗。改動見 `SOURCES.md`。
 
 ## 文件
 
 - `PLUGIN-DEVELOPMENT.md`：結合 HGhub 0.0.13／HPP protocol 1 的插件開發手冊，含最小範例、資料模型、能力、快取、CENC、平台限制與驗收清單；完整範例見 [`examples/demo-source.js`](examples/demo-source.js)。
-- `SOURCES.md`：54 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
+- `SOURCES.md`：63 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
@@ -202,8 +204,8 @@ npm run test:cenc-host
 
 https://github.com/davncl-star/hghub-hongguo-plugins
 
-可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；54 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；63 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 ## 分發
 
-`dist` 包含 54 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-<version>.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步現行口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 63 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-<version>.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步現行口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

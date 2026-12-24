@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（62 源；小紅影視已於 v0.6.15 移除）
+## 來源清單（63 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -78,6 +78,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.rule34video | Rule34Video | Hentai-Park | ✓ |
 | zhenguojian.iwara | Iwara | Hentai-Park | ✓ |
 | zhenguojian.hentaihaven | HentaiHaven | Hentai-Park | ✓ |
+| zhenguojian.soopshortvideo | SOOP 短视频 | Hentai-Park | ✓ |
 
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
@@ -90,9 +91,9 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 ## v0.6.22 驗證結果（2026-12-21）
 
-- `node scripts/build.mjs`：62 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：287/287 pass。
-- `node scripts/check-plugin.mjs`：62/62 contract check passed。
+- `node scripts/build.mjs`：63 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：303/303 pass。
+- `node scripts/check-plugin.mjs`：63/63 contract check passed。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
 - 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。
 - Fansly（Mi 8）：搜尋「sweden」→ Fansly 分頁 10 筆 → 詳情 → MP4 播放通過；敏感／付費條目分別顯示「需登入」「需訂閱」。
@@ -101,6 +102,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 - Iwara（Mi 8）：分類頁「熱門／最新」正常載入 → 詳情 → 540P 播放通過；`api.iwara.tv` 對 Node fetch 會回 Cloudflare 挑戰（TLS 指紋），原生宿主可達，播放清單的 `fileUrl` 需 `X-Version` 簽章。
 - HentaiHaven（Mi 8）：分類頁「熱門／最新」正常載入 → 詳情「共 7 集」→ HLS 播放通過並有音軌（AAudio `state:started`）。上游 master 的清單含 20+ 字幕軌，裝置端會使整個 HLS 工作階段載入失敗（proxy 對其中一個子資源回 502）；插件以 `transformResource` 移除字幕軌、保留影音後可播。另：真宿主 `HtmlNode` 沒有 `textContent`，需用 `text()`。
 - Pornhub Shorties（Mi 8）：分類「Pornhub Shorties」→ 信息流載入 20 筆 → 詳情 → HLS 播放通過並有音軌（AAudio `state:started`）；續頁由 `/shorties/get` 帶 cookie 與 `X-Request-Token`。
+- SOOP 短视频（Mi 8）：分類頁「全部片源」→ SOOP 短视频，分區「性感舞蹈」「比基尼」正常載入（「內衣」上游無結果顯示暫無內容）；詳情曾回「影片不存在」，根因是宿主 `hg.http.fetch` 的 POST 表單要 `body: { form: {...} }`，用 `req.form` 或字串 `body` 表單不會送出、上游回 -6221；已改並重建推送（18464 bytes），詳情→播放的實機複驗待下次（裝置當時在播其他影片）。
 - Rule34Video 目前的上游限制（2026-12-22 08:00 實測）：`rule34video.com` 由 DDoS-Guard 回 503「wrongip」頁（自簽憑證、`Server: ddos-guard`），宿主與 Mi 8 都不可達；先前可播時的出口 IP 是 `223.122.236.186`，現在是 `58.82.232.9`，DNS（含 DoH）一致指到 `190.115.31.243`。這是 DDoS-Guard 對出口 IP 的封鎖，插件無法繞過；改回 native 模式如實報錯，browser 模式因自簽憑證只會超時。換網路／關 VPN 或等站方放行後再試。
 
 ## v0.6.3 驗證結果（2026-12-04）
@@ -148,6 +150,16 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | 建置 | 55 插件，manifest v0.6.22 |
 | Mi 8 實機 | 搜尋 SNOS-464 → 詳情 → HLS 720P 播放通過；播放中站方廣告跳轉外部遊戲，返回 HGhub 後續播 |
 | 未移植 | 首頁 rec2 推薦（客戶端簽章 API）與 vtt 字幕 |
+
+## v0.6.22 新增 SOOP 短视频（2026-12-24）
+
+| 項目 | 結果 |
+| --- | --- |
+| Node unit tests | 303/303 pass（含 `tests/soop_shortvideo.test.mjs` 8 項） |
+| 合約 | 63/63 contract check passed |
+| 建置 | 63 插件，manifest v0.6.22 |
+| Mi 8 實機 | 分類頁「全部片源」→ SOOP 短视频，性感舞蹈／比基尼分區載入正常；詳情 POST 表單契約修正後已推送，詳情→播放待實機複驗 |
+| 限制 | 只收 CATCH 短影片與指定標籤；分集 ID 為 `影片ID:file_info_key`；`內衣` 分區上游暫無結果 |
 
 ## v0.6.22 新增 Fansly（2026-12-21）
 
