@@ -80,6 +80,18 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.hentaihaven | HentaiHaven | Hentai-Park | ✓ |
 | zhenguojian.soopshortvideo | SOOP 短视频 | Hentai-Park | ✓ |
 
+## 站源分類（v0.6.22 分類頁）
+
+`src/catalog.json` 的 `category` 會由 `scripts/build.mjs` 注入 dist 的 `meta.category`，宿主分類頁「全部片源」選擇器依此分組並可篩選；缺少或未知值歸入「其他」。
+
+| category | 顯示名稱 | 數量 | 站源 |
+| --- | --- | --- | --- |
+| adult-short | 成人短片 | 8 | 51吃瓜、RedGifs、Fyptt、Tik.Porn、SWAG 短影片、Pornhub Shorties、SOOP 短视频、Fansly |
+| adult-av | 成人AV | 19 | AVToday、麻豆、潮流AV、Pornhub、xHamster、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RouVideo、TubeSafari、iXXX、123AV、91视频、筆盒、HKDoll |
+| adult-anime | 成人動漫 | 5 | Hanime1、Hanime.tv、Rule34Video、HentaiHaven、Iwara |
+| drama | 劇集 | 29 | 紅果、4kav、小蘋果、hdmoli、黃果AI、金牌影視、農民影視、芽果、黑桃、愛看機器人、禁果短劇、黃豆、劇果、野果、帝果、鬼片、韓小圈、貓果、飯果、觀果、河果、星果、花果、牛果、網果、發果、皮果、伍果、DramasQ |
+| anime | 動漫 | 2 | 青空、AGE動漫 |
+
 暫緩：huangguo-video（黃果視頻）、huangguo-old（黃果舊版）— CoderL98 無對應插件，使用者選擇暫緩。
 
 ## 驗證層級
@@ -92,8 +104,9 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 ## v0.6.22 驗證結果（2026-12-21）
 
 - `node scripts/build.mjs`：63 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：303/303 pass。
+- `node --test tests/*.test.mjs`：305/305 pass（含新增 `tests/catalog-categories.test.mjs` 2 項：63 條 catalog category 合法、dist meta 注入一致）。
 - `node scripts/check-plugin.mjs`：63/63 contract check passed。
+- 站源分類（宿主分類頁）：63 個插件 dist 都含 `meta.category`；宿主端 `tests/sourceCategories.test.ts` 3 項、前端單元測試 7/7 pass；Mi 8 實機分類頁「全部片源」顯示 62 個可用源，分組 成人短片 8／成人AV 18／成人動漫 5／劇集 29／動漫 2（RouVideo 因宿主不支援 `feature:transform.segment` 為 incompatible，屬既有問題），點「動漫」篩選後只顯示 AGE動漫、青空，重開 picker 回到「全部」。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
 - 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。
 - Fansly（Mi 8）：搜尋「sweden」→ Fansly 分頁 10 筆 → 詳情 → MP4 播放通過；敏感／付費條目分別顯示「需登入」「需訂閱」。

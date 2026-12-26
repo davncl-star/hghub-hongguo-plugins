@@ -124,6 +124,7 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  category: 'drama',
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/xingya.js',
   id: 'zhenguojian.xingya',
   name: '星芽短剧',

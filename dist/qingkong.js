@@ -124,6 +124,7 @@ function stableImageRef(url, headers) {
 
 
 export const meta = {
+  category: 'anime',
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/qingkong.js',
   id: 'zhenguojian.qingkong',
   name: '青空',

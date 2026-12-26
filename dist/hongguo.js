@@ -634,6 +634,7 @@ return { sign, app: portableSign.app };
 })();
 
 export const meta = {
+  category: 'drama',
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/hongguo.js',
   id: 'zhenguojian.hongguo',
   name: '紅果',

@@ -123,6 +123,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  category: 'drama',
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/jpyy.js',
   id: 'zhenguojian.jpyy',
   name: '金牌影视',

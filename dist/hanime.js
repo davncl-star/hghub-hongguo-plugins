@@ -123,6 +123,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  category: 'adult-anime',
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/hanime.js',
   id: 'zhenguojian.hanime',
   name: 'Hanime1',

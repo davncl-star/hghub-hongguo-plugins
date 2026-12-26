@@ -81,9 +81,11 @@
 - 自動檢查同一地址至少間隔 24 小時；「自動安裝」需在設定開啟，播放中會延後到播放結束（`hpp.playback.idle`）。
 - `updateUrl` 是 build 時注入的：已裝舊版（無此欄位）的裝置不會自動更新，需先手動導入一次新檔，之後才走這條更新鏈。`raw.githubusercontent.com` 在中國網路可能不可達，需宿主代理設定。
 
-## 成人內容分類
+## 站源分類與成人內容標記
 
-`src/catalog.json` 中標記 `mature` 的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 33 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频。
+`src/catalog.json` 每條站源都有 `category`，build 時寫入 `meta.category`，宿主分類頁的「全部片源」選擇器會依此分成 5 類並可篩選（缺失或未知值歸入「其他」）。目前 63 個：成人短片 8、成人AV 19、成人動漫 5、劇集 29、動漫 2。
+
+`mature` 標記的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 33 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 
@@ -180,6 +182,7 @@ npm run test:cenc-host
 - v0.6.18：Hanime1 改走可訪問鏡像 `hanimeone.me`（hanime1.me／hanime1.com 已被 Cloudflare 403），並補搜尋頁卡片解析與 `<source>` 播放解析；劇果分類上限由 300 放寬到 5000（上游已 438 筆，原本直接報分類錯誤）。改動見 `FIXES-v0618.md`。
 - 2026-12-13 → 12-21（v0.6.22 版本線，未再 bump 版本）：站源 41 → 54，新增 DramasQ、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、TubeSafari 與 iXXX。期間修正：iXXX 搜尋 303 需手動跟隨、Thumbzilla 播放清單端點展開為 HLS 且縮圖簽章 URL 不可重新序列化（`=` → `%3D` 會 403）、SpankBang 改 browser network mode、XVideos 移除 A-Z 標籤索引。Thumbzilla 列表／詳情縮圖與上述站源已在 MI 8 實機驗收，全倉 223 unit tests 通過。
 - 2026-12-21 → 12-24（v0.6.22 版本線）：站源 54 → 63，新增 123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频；小蘋果改走 `su.haotv.site` API 與 `down.jsybox.com` HLS（`s1.xpgtv.netnb.suadio.store` 是 195.5s 廣告誘餌）。303/303 unit tests、63/63 合約檢查；Mi 8 已裝 63 插件。HentaiHaven 以 `transformResource` 移除字幕軌才能在裝置播放；Pornhub Shorties 為 feed 信息流，需 cookie 與 `X-Request-Token`；SOOP 短视频詳情依賴宿主 POST `body: { form }` 契約，修正後待實機複驗。改動見 `SOURCES.md`。
+- 2026-12-26（v0.6.22 版本線）：63 個站源加上分類標記（`adult-short` 成人短片 8、`adult-av` 成人AV 19、`adult-anime` 成人動漫 5、`drama` 劇集 29、`anime` 動漫 2），build 注入 `meta.category`；宿主分類頁「全部片源」分組與篩選。305/305 unit tests、63/63 合約檢查；Mi 8 實機驗證。站源分類見 `SOURCES.md`。
 
 ## 文件
 

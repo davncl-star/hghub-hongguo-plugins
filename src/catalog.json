@@ -7,6 +7,7 @@
       "source": "hongguo",
       "file": "src/hongguo.js",
       "dist": "hongguo.js",
+      "category": "drama",
       "special": "hongguo"
     },
     {
@@ -14,14 +15,16 @@
       "name": "青空",
       "source": "hongguo",
       "file": "src/qingkong.js",
-      "dist": "qingkong.js"
+      "dist": "qingkong.js",
+      "category": "anime"
     },
     {
       "id": "zhenguojian.agedm",
       "name": "AGE動漫",
       "source": "agedm",
       "file": "src/agedm.js",
-      "dist": "agedm.js"
+      "dist": "agedm.js",
+      "category": "anime"
     },
     {
       "id": "zhenguojian.cg51",
@@ -29,6 +32,7 @@
       "source": "cg51",
       "file": "src/cg51.js",
       "dist": "cg51.js",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -36,14 +40,16 @@
       "name": "4kav",
       "source": "coder98",
       "file": "src/coder98/4kav.js",
-      "dist": "4kav.js"
+      "dist": "4kav.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.apple",
       "name": "小蘋果",
       "source": "coder98",
       "file": "src/coder98/apple.js",
-      "dist": "apple.js"
+      "dist": "apple.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.avtoday",
@@ -51,6 +57,7 @@
       "source": "coder98",
       "file": "src/coder98/avtoday.js",
       "dist": "avtoday.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -59,6 +66,7 @@
       "source": "coder98",
       "file": "src/coder98/hanime.js",
       "dist": "hanime.js",
+      "category": "adult-anime",
       "mature": true
     },
     {
@@ -66,7 +74,8 @@
       "name": "hdmoli",
       "source": "coder98",
       "file": "src/coder98/hdmoli.js",
-      "dist": "hdmoli.js"
+      "dist": "hdmoli.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.hkdoll",
@@ -74,6 +83,7 @@
       "source": "coder98",
       "file": "src/coder98/hkdoll.js",
       "dist": "hkdoll.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -82,6 +92,7 @@
       "source": "coder98",
       "file": "src/coder98/huangguo.js",
       "dist": "huangguo.js",
+      "category": "drama",
       "mature": true
     },
     {
@@ -89,7 +100,8 @@
       "name": "金牌影視",
       "source": "coder98",
       "file": "src/coder98/jpyy.js",
-      "dist": "jpyy.js"
+      "dist": "jpyy.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.madou",
@@ -97,6 +109,7 @@
       "source": "coder98",
       "file": "src/coder98/madou.js",
       "dist": "madou.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -105,6 +118,7 @@
       "source": "coder98",
       "file": "src/coder98/pornhub.js",
       "dist": "pornhub.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -112,7 +126,8 @@
       "name": "農民影視",
       "source": "coder98",
       "file": "src/coder98/wwgz.js",
-      "dist": "wwgz.js"
+      "dist": "wwgz.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.xhamster",
@@ -120,6 +135,7 @@
       "source": "coder98",
       "file": "src/coder98/xhamster.js",
       "dist": "xhamster.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -127,7 +143,8 @@
       "name": "芽果",
       "source": "coder98",
       "file": "src/coder98/xingya.js",
-      "dist": "xingya.js"
+      "dist": "xingya.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.beabox",
@@ -135,6 +152,7 @@
       "source": "guoapp",
       "file": "src/guoapp/beabox.js",
       "dist": "beabox.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -143,6 +161,7 @@
       "source": "guoapp",
       "file": "src/guoapp/chaoliu.js",
       "dist": "chaoliu.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -151,6 +170,7 @@
       "source": "guoapp",
       "file": "src/guoapp/heitao.js",
       "dist": "heitao.js",
+      "category": "drama",
       "mature": true
     },
     {
@@ -158,7 +178,8 @@
       "name": "ikanbot",
       "source": "guoapp",
       "file": "src/guoapp/ikanbot.js",
-      "dist": "ikanbot.js"
+      "dist": "ikanbot.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.jinguoduanju",
@@ -166,6 +187,7 @@
       "source": "guoapp",
       "file": "src/guoapp/jinguoduanju.js",
       "dist": "jinguoduanju.js",
+      "category": "drama",
       "mature": true
     },
     {
@@ -174,6 +196,7 @@
       "source": "guoapp",
       "file": "src/guoapp/missav.js",
       "dist": "missav.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -182,6 +205,7 @@
       "source": "guoapp",
       "file": "src/supjav.js",
       "dist": "supjav.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -190,6 +214,7 @@
       "source": "guoapp",
       "file": "src/jable.js",
       "dist": "jable.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -198,6 +223,7 @@
       "source": "guoapp",
       "file": "src/xvideos.js",
       "dist": "xvideos.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -206,6 +232,7 @@
       "source": "guoapp",
       "file": "src/spankbang.js",
       "dist": "spankbang.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -214,6 +241,7 @@
       "source": "guoapp",
       "file": "src/eporner.js",
       "dist": "eporner.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -222,6 +250,7 @@
       "source": "guoapp",
       "file": "src/thumbzilla.js",
       "dist": "thumbzilla.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -230,6 +259,7 @@
       "source": "guoapp",
       "file": "src/redgifs.js",
       "dist": "redgifs.js",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -238,6 +268,7 @@
       "source": "guoapp",
       "file": "src/fyptt.js",
       "dist": "fyptt.js",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -246,6 +277,7 @@
       "source": "guoapp",
       "file": "src/tikporn.js",
       "dist": "tikporn.js",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -254,6 +286,7 @@
       "source": "guoapp",
       "file": "src/rouvideo.js",
       "dist": "rouvideo.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -262,6 +295,7 @@
       "source": "guoapp",
       "file": "src/swag.js",
       "dist": "swag.js",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -269,140 +303,160 @@
       "name": "黃豆",
       "source": "zhenguojian",
       "file": "src/zhenguojian/huangdou.js",
-      "dist": "huangdou.js"
+      "dist": "huangdou.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.huangju",
       "name": "劇果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/huangju.js",
-      "dist": "huangju.js"
+      "dist": "huangju.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.yeguo",
       "name": "野果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/yeguo.js",
-      "dist": "yeguo.js"
+      "dist": "yeguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.dsd",
       "name": "帝果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/dsd.js",
-      "dist": "dsd.js"
+      "dist": "dsd.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.guipian",
       "name": "鬼片",
       "source": "zhenguojian",
       "file": "src/zhenguojian/guipian.js",
-      "dist": "guipian.js"
+      "dist": "guipian.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.hanxiaoquan",
       "name": "韓小圈",
       "source": "zhenguojian",
       "file": "src/zhenguojian/hanxiaoquan.js",
-      "dist": "hanxiaoquan.js"
+      "dist": "hanxiaoquan.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.maoguo",
       "name": "貓果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/maoguo.js",
-      "dist": "maoguo.js"
+      "dist": "maoguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.fanguo",
       "name": "飯果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/fanguo.js",
-      "dist": "fanguo.js"
+      "dist": "fanguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.guanguo",
       "name": "觀果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/guanguo.js",
-      "dist": "guanguo.js"
+      "dist": "guanguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.heguo",
       "name": "河果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/heguo.js",
-      "dist": "heguo.js"
+      "dist": "heguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.xingguo",
       "name": "星果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/xingguo.js",
-      "dist": "xingguo.js"
+      "dist": "xingguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.huaguo",
       "name": "花果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/huaguo.js",
-      "dist": "huaguo.js"
+      "dist": "huaguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.niuguo",
       "name": "牛果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/niuguo.js",
-      "dist": "niuguo.js"
+      "dist": "niuguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.wangguo",
       "name": "網果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/wangguo.js",
-      "dist": "wangguo.js"
+      "dist": "wangguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.faguo",
       "name": "發果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/faguo.js",
-      "dist": "faguo.js"
+      "dist": "faguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.piguo",
       "name": "皮果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/piguo.js",
-      "dist": "piguo.js"
+      "dist": "piguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.wuguo",
       "name": "伍果",
       "source": "zhenguojian",
       "file": "src/zhenguojian/wuguo.js",
-      "dist": "wuguo.js"
+      "dist": "wuguo.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.dramasq",
       "name": "DramasQ",
       "source": "dramasq",
       "file": "src/dramasq.js",
-      "dist": "dramasq.js"
+      "dist": "dramasq.js",
+      "category": "drama"
     },
     {
       "id": "zhenguojian.tubesafari",
       "name": "TubeSafari",
       "source": "tubesafari",
       "file": "src/tubesafari.js",
-      "dist": "tubesafari.js"
+      "dist": "tubesafari.js",
+      "category": "adult-av"
     },
     {
       "id": "zhenguojian.ixxx",
       "name": "iXXX",
       "source": "ixxx",
       "file": "src/ixxx.js",
-      "dist": "ixxx.js"
+      "dist": "ixxx.js",
+      "category": "adult-av"
     },
     {
       "id": "zhenguojian.av123",
@@ -410,6 +464,7 @@
       "source": "av123",
       "file": "src/av123.js",
       "dist": "av123.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -418,6 +473,7 @@
       "source": "porn91",
       "file": "src/porn91.js",
       "dist": "porn91.js",
+      "category": "adult-av",
       "mature": true
     },
     {
@@ -426,6 +482,7 @@
       "source": "fansly",
       "file": "src/fansly.js",
       "dist": "fansly.js",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -434,6 +491,7 @@
       "source": "hanimetv",
       "file": "src/hanime.js",
       "dist": "hanimetv.js",
+      "category": "adult-anime",
       "mature": true
     },
     {
@@ -442,6 +500,7 @@
       "source": "rule34video",
       "file": "src/rule34video.js",
       "dist": "rule34video.js",
+      "category": "adult-anime",
       "mature": true
     },
     {
@@ -450,6 +509,7 @@
       "source": "iwara",
       "file": "src/iwara.js",
       "dist": "iwara.js",
+      "category": "adult-anime",
       "mature": true
     },
     {
@@ -458,6 +518,7 @@
       "source": "hentaihaven",
       "file": "src/hentaihaven.js",
       "dist": "hentaihaven.js",
+      "category": "adult-anime",
       "mature": true
     },
     {
@@ -466,6 +527,7 @@
       "source": "shorties",
       "file": "src/shorties.js",
       "dist": "shorties.js",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -474,6 +536,7 @@
       "source": "soopshortvideo",
       "file": "src/soop_shortvideo.js",
       "dist": "soop_shortvideo.js",
+      "category": "adult-short",
       "mature": true
     }
   ]

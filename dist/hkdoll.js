@@ -123,6 +123,7 @@ function stableImageRef(url, headers) {
 }
 
 export const meta = {
+  category: 'adult-av',
   updateUrl: 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/hkdoll.js',
   id: 'zhenguojian.hkdoll',
   name: '玩偶姐姐',
