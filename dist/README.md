@@ -183,6 +183,7 @@ npm run test:cenc-host
 - 2026-12-13 → 12-21（v0.6.22 版本線，未再 bump 版本）：站源 41 → 54，新增 DramasQ、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、TubeSafari 與 iXXX。期間修正：iXXX 搜尋 303 需手動跟隨、Thumbzilla 播放清單端點展開為 HLS 且縮圖簽章 URL 不可重新序列化（`=` → `%3D` 會 403）、SpankBang 改 browser network mode、XVideos 移除 A-Z 標籤索引。Thumbzilla 列表／詳情縮圖與上述站源已在 MI 8 實機驗收，全倉 223 unit tests 通過。
 - 2026-12-21 → 12-24（v0.6.22 版本線）：站源 54 → 63，新增 123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频；小蘋果改走 `su.haotv.site` API 與 `down.jsybox.com` HLS（`s1.xpgtv.netnb.suadio.store` 是 195.5s 廣告誘餌）。303/303 unit tests、63/63 合約檢查；Mi 8 已裝 63 插件。HentaiHaven 以 `transformResource` 移除字幕軌才能在裝置播放；Pornhub Shorties 為 feed 信息流，需 cookie 與 `X-Request-Token`；SOOP 短视频詳情依賴宿主 POST `body: { form }` 契約，修正後待實機複驗。改動見 `SOURCES.md`。
 - 2026-12-26（v0.6.22 版本線）：63 個站源加上分類標記（`adult-short` 成人短片 8、`adult-av` 成人AV 19、`adult-anime` 成人動漫 5、`drama` 劇集 29、`anime` 動漫 2），build 注入 `meta.category`；宿主分類頁「全部片源」分組與篩選。305/305 unit tests、63/63 合約檢查；Mi 8 實機驗證。站源分類見 `SOURCES.md`。
+- 2026-12-27（v0.6.22 版本線）：修正 Fyptt 播放串流 `format` 由無效的 `mp4` 改為 `progressive`（宿主 `media.playback` 只接受 `hls`／`progressive`／`dash`，無效流會被靜默丟棄，使用者端顯示「没有合法可播放流」）。305/305 unit tests、63/63 合約檢查；Mi 8 實機詳情→播放含音軌已驗收。改動見 `SOURCES.md`。
 
 ## 文件
 

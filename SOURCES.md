@@ -106,6 +106,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 - `node scripts/build.mjs`：63 個插件，manifest v0.6.22。
 - `node --test tests/*.test.mjs`：305/305 pass（含新增 `tests/catalog-categories.test.mjs` 2 項：63 條 catalog category 合法、dist meta 注入一致）。
 - `node scripts/check-plugin.mjs`：63/63 contract check passed。
+- Fyptt（Mi 8 實機）：`resolvePlayback` 的 MP4 串流 `format` 由無效的 `mp4` 改為 `progressive`（宿主 `model.rs` 的 `playback()` 只接受 `hls`／`progressive`／`dash`，不符的流會被 `list()` 靜默過濾，最後回 `INTERNAL`「没有合法可播放流」）；修正後詳情→播放 550×960、`duration` 14.6s、`currentTime` 遞增、無 error、有音軌（AAudio `state:started`）已驗收。
 - 站源分類（宿主分類頁）：63 個插件 dist 都含 `meta.category`；宿主端 `tests/sourceCategories.test.ts` 3 項、前端單元測試 7/7 pass；Mi 8 實機分類頁「全部片源」顯示 62 個可用源，分組 成人短片 8／成人AV 18／成人動漫 5／劇集 29／動漫 2（RouVideo 因宿主不支援 `feature:transform.segment` 為 incompatible，屬既有問題），點「動漫」篩選後只顯示 AGE動漫、青空，重開 picker 回到「全部」。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
 - 91视频（Mi 8）：搜尋「japanese」回 24 筆並可顯示；詳情被 91porn 的 Cloudflare managed challenge 擋下（插件回「需要先在浏览器完成 Cloudflare 验证」），隱藏 WebView 無法互動，播放解析僅 mock 測試。

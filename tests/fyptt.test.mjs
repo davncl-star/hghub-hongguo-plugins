@@ -120,7 +120,7 @@ test('playback follows the embed iframe to the stream source', async () => {
   const result = await source.media.resolvePlayback({ episodeId: '24319' }, context());
   assert.match(requests[1].url, /^https:\/\/fyptt\.to\/fypttstr\.php\?fileid=qBBamnlP&mainurl=/);
   assert.equal(result.streams.length, 1);
-  assert.equal(result.streams[0].format, 'mp4');
+  assert.equal(result.streams[0].format, 'progressive');
   assert.match(result.streams[0].url, /^https:\/\/stream\.fyptt\.to\/qBBamnlP\.mp4\?/);
   assert.equal(result.streams[0].preferred, true);
   assert.match(result.streams[0].headers.Referer, /fypttstr\.php/);
