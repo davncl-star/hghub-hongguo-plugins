@@ -1,6 +1,6 @@
 {
   "name": "HGhub 真果鑑插件集",
-  "description": "63 個 HGhub HPP 站源插件（含社群移植源）",
+  "description": "75 個 HGhub HPP 站源插件（含社群移植源）",
   "plugins": [
     {
       "id": "zhenguojian.hongguo",
@@ -373,6 +373,78 @@
       "name": "Pornhub Shorties",
       "version": "0.6.22",
       "url": "shorties.js"
+    },
+    {
+      "id": "zhenguojian.popkontvshortvideo",
+      "name": "PopkonTV 短视频",
+      "version": "0.6.22",
+      "url": "popkontv_shortvideo.js"
+    },
+    {
+      "id": "zhenguojian.drama91",
+      "name": "91短劇",
+      "version": "0.6.22",
+      "url": "drama91.js"
+    },
+    {
+      "id": "zhenguojian.rouvideodrama",
+      "name": "肉視頻短劇",
+      "version": "0.6.22",
+      "url": "rouvideo-drama.js"
+    },
+    {
+      "id": "zhenguojian.koreanbjrecording",
+      "name": "KoreanBJ 錄播",
+      "version": "0.6.22",
+      "url": "koreanbj_recording.js"
+    },
+    {
+      "id": "zhenguojian.sooprecording",
+      "name": "SOOP 錄播",
+      "version": "0.6.22",
+      "url": "soop_recording.js"
+    },
+    {
+      "id": "zhenguojian.popkontvrecording",
+      "name": "PopkonTV 錄播",
+      "version": "0.6.22",
+      "url": "popkontv_recording.js"
+    },
+    {
+      "id": "zhenguojian.camwhoresbayrecording",
+      "name": "CamwhoresBay 亞洲錄播",
+      "version": "0.6.22",
+      "url": "camwhoresbay_recording.js"
+    },
+    {
+      "id": "zhenguojian.stripchatasia",
+      "name": "Stripchat 亞洲直播",
+      "version": "0.6.22",
+      "url": "stripchat_asia.js"
+    },
+    {
+      "id": "zhenguojian.cam4",
+      "name": "CAM4",
+      "version": "0.6.22",
+      "url": "cam4.js"
+    },
+    {
+      "id": "zhenguojian.sooplive",
+      "name": "SOOP",
+      "version": "0.6.22",
+      "url": "soop.js"
+    },
+    {
+      "id": "zhenguojian.xlovecam",
+      "name": "XloveCam",
+      "version": "0.6.22",
+      "url": "xlovecam.js"
+    },
+    {
+      "id": "zhenguojian.sinparty",
+      "name": "SinParty",
+      "version": "0.6.22",
+      "url": "sinparty.js"
     },
     {
       "id": "zhenguojian.soopshortvideo",

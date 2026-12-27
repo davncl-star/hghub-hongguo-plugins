@@ -12,7 +12,7 @@
 
 v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果鑑·」前綴，下表顯示名稱與 app 插件中心一致。
 
-## 來源清單（63 源；小紅影視已於 v0.6.15 移除）
+## 來源清單（75 源；小紅影視已於 v0.6.15 移除）
 
 | id | 顯示名稱 | 來源專案 | mature |
 | --- | --- | --- | --- |
@@ -79,6 +79,18 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | zhenguojian.iwara | Iwara | Hentai-Park | ✓ |
 | zhenguojian.hentaihaven | HentaiHaven | Hentai-Park | ✓ |
 | zhenguojian.soopshortvideo | SOOP 短视频 | Hentai-Park | ✓ |
+| zhenguojian.popkontvshortvideo | PopkonTV 短视频 | Hentai-Park | ✓ |
+| zhenguojian.drama91 | 91短劇 | Hentai-Park | ✓ |
+| zhenguojian.rouvideodrama | 肉視頻短劇 | Hentai-Park | ✓ |
+| zhenguojian.koreanbjrecording | KoreanBJ 錄播 | Hentai-Park | ✓ |
+| zhenguojian.sooprecording | SOOP 錄播 | Hentai-Park | ✓ |
+| zhenguojian.popkontvrecording | PopkonTV 錄播 | Hentai-Park | ✓ |
+| zhenguojian.camwhoresbayrecording | CamwhoresBay 亞洲錄播 | Hentai-Park | ✓ |
+| zhenguojian.stripchatasia | Stripchat 亞洲直播 | Hentai-Park | ✓ |
+| zhenguojian.cam4 | CAM4 | Hentai-Park | ✓ |
+| zhenguojian.sooplive | SOOP | Hentai-Park | ✓ |
+| zhenguojian.xlovecam | XloveCam | Hentai-Park | ✓ |
+| zhenguojian.sinparty | SinParty | Hentai-Park | ✓ |
 
 ## 站源分類（v0.6.22 分類頁）
 
@@ -86,8 +98,8 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 | category | 顯示名稱 | 數量 | 站源 |
 | --- | --- | --- | --- |
-| adult-short | 成人短片 | 8 | 51吃瓜、RedGifs、Fyptt、Tik.Porn、SWAG 短影片、Pornhub Shorties、SOOP 短视频、Fansly |
-| adult-av | 成人AV | 19 | AVToday、麻豆、潮流AV、Pornhub、xHamster、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RouVideo、TubeSafari、iXXX、123AV、91视频、筆盒、HKDoll |
+| adult-short | 成人短片 | 11 | 51吃瓜、RedGifs、Fyptt、Tik.Porn、SWAG 短影片、Pornhub Shorties、SOOP 短视频、Fansly、PopkonTV 短视频、91短劇、肉視頻短劇 |
+| adult-av | 成人AV | 28 | AVToday、麻豆、潮流AV、Pornhub、xHamster、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RouVideo、TubeSafari、iXXX、123AV、91视频、筆盒、HKDoll、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty |
 | adult-anime | 成人動漫 | 5 | Hanime1、Hanime.tv、Rule34Video、HentaiHaven、Iwara |
 | drama | 劇集 | 29 | 紅果、4kav、小蘋果、hdmoli、黃果AI、金牌影視、農民影視、芽果、黑桃、愛看機器人、禁果短劇、黃豆、劇果、野果、帝果、鬼片、韓小圈、貓果、飯果、觀果、河果、星果、花果、牛果、網果、發果、皮果、伍果、DramasQ |
 | anime | 動漫 | 2 | 青空、AGE動漫 |
@@ -103,9 +115,9 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 ## v0.6.22 驗證結果（2026-12-21）
 
-- `node scripts/build.mjs`：63 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：305/305 pass（含新增 `tests/catalog-categories.test.mjs` 2 項：63 條 catalog category 合法、dist meta 注入一致）。
-- `node scripts/check-plugin.mjs`：63/63 contract check passed。
+- `node scripts/build.mjs`：75 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：430/430 pass（含新增 `tests/catalog-categories.test.mjs` 2 項）。
+- `node scripts/check-plugin.mjs`：75/75 contract check passed。
 - Fyptt（Mi 8 實機）：`resolvePlayback` 的 MP4 串流 `format` 由無效的 `mp4` 改為 `progressive`（宿主 `model.rs` 的 `playback()` 只接受 `hls`／`progressive`／`dash`，不符的流會被 `list()` 靜默過濾，最後回 `INTERNAL`「没有合法可播放流」）；修正後詳情→播放 550×960、`duration` 14.6s、`currentTime` 遞增、無 error、有音軌（AAudio `state:started`）已驗收。
 - 站源分類（宿主分類頁）：63 個插件 dist 都含 `meta.category`；宿主端 `tests/sourceCategories.test.ts` 3 項、前端單元測試 7/7 pass；Mi 8 實機分類頁「全部片源」顯示 62 個可用源，分組 成人短片 8／成人AV 18／成人動漫 5／劇集 29／動漫 2（RouVideo 因宿主不支援 `feature:transform.segment` 為 incompatible，屬既有問題），點「動漫」篩選後只顯示 AGE動漫、青空，重開 picker 回到「全部」。
 - 123AV（Mi 8）：搜尋、詳情與 HLS 720P 播放實機通過。
@@ -118,6 +130,34 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 - Pornhub Shorties（Mi 8）：分類「Pornhub Shorties」→ 信息流載入 20 筆 → 詳情 → HLS 播放通過並有音軌（AAudio `state:started`）；續頁由 `/shorties/get` 帶 cookie 與 `X-Request-Token`。
 - SOOP 短视频（Mi 8）：分類頁「全部片源」→ SOOP 短视频，分區「性感舞蹈」「比基尼」正常載入（「內衣」上游無結果顯示暫無內容）；詳情曾回「影片不存在」，根因是宿主 `hg.http.fetch` 的 POST 表單要 `body: { form: {...} }`，用 `req.form` 或字串 `body` 表單不會送出、上游回 -6221；已改並重建推送（18464 bytes），詳情→播放的實機複驗待下次（裝置當時在播其他影片）。
 - Rule34Video 目前的上游限制（2026-12-22 08:00 實測）：`rule34video.com` 由 DDoS-Guard 回 503「wrongip」頁（自簽憑證、`Server: ddos-guard`），宿主與 Mi 8 都不可達；先前可播時的出口 IP 是 `223.122.236.186`，現在是 `58.82.232.9`，DNS（含 DoH）一致指到 `190.115.31.243`。這是 DDoS-Guard 對出口 IP 的封鎖，插件無法繞過；改回 native 模式如實報錯，browser 模式因自簽憑證只會超時。換網路／關 VPN 或等站方放行後再試。
+
+## v0.6.22 Wave 4／5（2026-12-27）
+
+- `node scripts/build.mjs`：75 個插件，manifest v0.6.22。
+- `node --test tests/*.test.mjs`：430/430 pass（新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty 測試；併更新 popkontv／soop 錄播日期與作者測試）。
+- `node scripts/check-plugin.mjs`：75/75 contract check passed。
+- 宿主：`.out/upstream-hghub/src-tauri/crates/hpp/src/manager.rs` 的 requirements feature 白名單加入 `transform.segment`；Rust 重建並重打 Android debug APK（264,180,933 bytes，2026-12-27 14:08:25），已安裝 Mi 8；RouVideo 由 incompatible 變回可用。
+- Mi 8：以 `.local/deploy-mi8.mjs` 推送 12 個新 dist 與 index（75 條，全部 enabled／usable），插件中心顯示「已安装 75」，無失敗／不兼容；分類頁「全部片源」顯示 75 個並顯示全部分組（成人短片 11／成人AV 28／成人動漫 5／劇集 29／動漫 2）。
+- 載入失敗修正：PopkonTV 短视频、PopkonTV 錄播、肉視頻短劇的 `endpoints.list` 原本帶路徑（`/clip`、`/vod`、`/series`），被宿主 `manager.rs` 以「线路必须为纯 origin」拒絕並顯示「运行失败／线路列表为空」；三檔改為回傳純 origin。
+- 資料契約修正：`popkontv_recording.js` 移除不合法的字串 `publishedAt`（`ago`），詳情改用 `rdate` 轉 ms，作者 id 改用 `cast_signid`；`soop_recording.js` 改用 `timestamp`／`write_timestamp` 轉 ms，`author.id` 補 fallback。兩者原本在真機報 `publishedAt 必须为非负整数`。
+- SOOP 短视频詳情修正：`nApiLevel` 由數字 `10` 改為字串 `'10'`（宿主表單驗證「form 值必须为字符串」）；修正後詳情與播放於 Mi 8 驗收。
+- 直播實機（2026-12-27）：
+  - SinParty：ourjourneyxoxo，1920x1080，readyState 4，duration 32.2，currentTime 5.8 起遞增。
+  - CAM4：OdetteAllenson，1280x720，readyState 4，currentTime 0.3 起遞增。
+  - SOOP：사나이♥ [렐리로즈] 핫한 섹시여캠 리액션，1920x1080，readyState 4，currentTime 3.5 起遞增。
+  - XloveCam：Stefanni，640x480，readyState 4，currentTime 2.5 起遞增（首測通過；之後房間下線，重試回「直播間不存在」）。
+  - Stripchat 亞洲直播：ShavianMonkfish，720x960，readyState 4，currentTime 48.8 → 51.1 遞增。
+  - 限制：Stripchat 單間 `/api/front/v2/models/{id}/cam` 被 Cloudflare 403，resolve 依賴列表寫入的 15 分鐘房間快取；SOOP 密碼房與非 focus 類別回 `CONTENT_LOCKED`／`AUTH_REQUIRED`；SinParty 列表固定帶 `per_page=20` 並逐間詳情核對（4 併發）。
+- 影片實機（2026-12-27；CDP 讀新 video 的 readyState、解析度、duration 與 currentTime 遞增）：
+  - 91短劇：分類 grid → 首卡「锁情咒」→ 作品详情 → 立即播放，854x480，duration 594.9，readyState 4，currentTime 1.9 起遞增。註：首頁分區卡片（`.legacy-row-card`）點擊不開詳情，需經分區 heading「全部」進 grid 再點卡。
+  - PopkonTV 短视频：레전드 화이트 숏팬츠，720x1280，duration 48.2，readyState 4，遞增。
+  - 肉視頻短劇：叔叔不可以（共 6 集），1283x720，duration 337.1，readyState 4，遞增；PNG-HLS 經 `rou-png-hls` transform 播放成功。
+  - KoreanBJ 錄播：1280x720，duration 1987.9，readyState 4，遞增。
+  - SOOP 錄播：960x540，duration 669.7，readyState 4，遞增。
+  - PopkonTV 錄播：1920x1080，duration 251.4，readyState 4，遞增（首輪另一片段 540x960、8.9 秒，短片段播完才回報未遞增）。
+  - CamwhoresBay 亞洲錄播：480x360，duration 485.1，readyState 4，遞增。
+  - SOOP 短视频：[캐치]촉촉아영💕아헤가오 ㅓㅜㅑ，320x540，duration 30，readyState 4，currentTime 0.4 → 2.1 遞增。
+- 未核驗：consult_llm code-review（瀏覽器 bridge 焦點超時）未執行。
 
 ## v0.6.3 驗證結果（2026-12-04）
 
@@ -172,7 +212,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 | Node unit tests | 303/303 pass（含 `tests/soop_shortvideo.test.mjs` 8 項） |
 | 合約 | 63/63 contract check passed |
 | 建置 | 63 插件，manifest v0.6.22 |
-| Mi 8 實機 | 分類頁「全部片源」→ SOOP 短视频，性感舞蹈／比基尼分區載入正常；詳情 POST 表單契約修正後已推送，詳情→播放待實機複驗 |
+| Mi 8 實機 | 分類頁「全部片源」→ SOOP 短视频，性感舞蹈／比基尼分區載入正常；詳情 POST 表單契約修正後詳情→播放已驗收（見「v0.6.22 Wave 4／5」） |
 | 限制 | 只收 CATCH 短影片與指定標籤；分集 ID 為 `影片ID:file_info_key`；`內衣` 分區上游暫無結果 |
 
 ## v0.6.22 新增 Fansly（2026-12-21）

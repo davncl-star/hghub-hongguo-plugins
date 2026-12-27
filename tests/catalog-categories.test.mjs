@@ -9,7 +9,7 @@ const catalog = JSON.parse(fs.readFileSync(path.join(root, 'src/catalog.json'), 
 const allowed = new Set(['adult-short', 'adult-av', 'adult-anime', 'drama', 'anime']);
 
 test('every catalog entry has a valid category', () => {
-  assert.equal(catalog.plugins.length, 63);
+  assert.equal(catalog.plugins.length, 75);
   assert.equal(new Set(catalog.plugins.map(p => p.id)).size, catalog.plugins.length);
   for (const entry of catalog.plugins) {
     assert.ok(allowed.has(entry.category), entry.id + ' category=' + entry.category);

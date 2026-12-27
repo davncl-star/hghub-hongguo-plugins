@@ -110,6 +110,8 @@ test('detail returns one playlist episode with composite id', async () => {
   assert.equal(item.playlists[0].episodes.length, 1);
   assert.equal(item.playlists[0].episodes[0].id, VOD_ID + ':' + FILE_KEY);
   assert.equal(requests[0].method, 'POST');
+  assert.deepEqual(requests[0].body.form, { nTitleNo: VOD_ID, nApiLevel: '10' });
+  assert.ok(Object.values(requests[0].body.form).every(v => typeof v === 'string'));
 });
 
 test('detail rejects out-of-scope and paid videos', async () => {

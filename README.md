@@ -1,6 +1,6 @@
 # HGhub 真果鑑插件集
 
-63 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
+75 條站源（v0.6.22）的 HGhub HPP 單檔插件集：真果鑑、CoderL98、小果影視移植，加上自建的 DramasQ、SupJav、JableTV、XVideos 與由 Hentai-Park 站源遷移的英文站源（Wave 4／5 已補齊 PopkonTV 短視頻／錄播、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、CamwhoresBay 亞洲錄播，以及 Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty 五個直播源）。移植規則與完整清單見 `SOURCES.md`。目標平台為 Android。
 
 ## 站源與實際網址
 
@@ -71,6 +71,18 @@
 | Iwara | `zhenguojian.iwara` | iwara.tv | 移植自 Hentai-Park 的 `iwara.js`；列表／搜尋走 `api.iwara.tv`，播放清單的 `fileUrl` 需以 `X-Version`（最後路徑段＋expires＋鹽值的 SHA-1）簽章後取得，輸出 HLS 多畫質。 |
 | HentaiHaven | `zhenguojian.hentaihaven` | hentaihaven.xxx | 移植自 Hentai-Park 的 `hentaihaven.js`；列表／搜尋走 WordPress 風格 `api/manga/`，分集頁由 JSON-LD 取 HLS master。上游字幕軌會讓裝置端 HLS 載入失敗，插件以 `transformResource` 移除字幕軌，只保留影音。 |
 | Rule34Video | `zhenguojian.rule34video` | rule34video.com | 移植自 Hentai-Park 的 `rule34video.js`；HTML 服務端渲染，詳情頁標籤取自 flashvars，播放頁收集 `video_url`／`video_url_text` 各畫質變體（只收 `/get_file/*.mp4`），輸出 progressive MP4 並帶 Referer；站點目前由 DDoS-Guard 回 503（wrongip，出口 IP 被封），需換網路或等放行。 |
+| PopkonTV 短视频 | `zhenguojian.popkontvshortvideo` | www.popkontv.com/clip | 移植自 Hentai-Park 的 `popkontv_shortvideo.js`；列表／詳情走 POST `/api/proxy/vod/v1/list`、`/detail`（需 Origin／Referer），MP4 以 `progressive` 輸出；熱門／最新／觀看最多三排行。 |
+| 91短劇 | `zhenguojian.drama91` | 91crdjai.com | 移植自 Hentai-Park 的 `drama91.js`；封面 AES-128-CBC 解密，四類型 channel（成人短劇／成人漫劇／真人劇／成人影片），播放 POST `/api/videos/<id>/episodes/<n>/playback`，部分線路需帶 `x-cdn-auth`／`x-cdn-app`。 |
+| 肉視頻短劇 | `zhenguojian.rouvideodrama` | rou.video/series | 移植自 Hentai-Park 的 `rouvideo-drama.js`；AI 短劇推薦／分類／搜尋，選集 `/v/<id>`，HLS 以 PNG 包裝（`rou-png-hls` transform）；需宿主支援 `feature:transform.segment`。 |
+| KoreanBJ 錄播 | `zhenguojian.koreanbjrecording` | koreanbj.club | 移植自 Hentai-Park 的 `koreanbj_recording.js`；`ww1` 域名被 Cloudflare 403，改走 `koreanbj.club`；熱門／最新、搜尋與 MP4／HLS 播放。 |
+| SOOP 錄播 | `zhenguojian.sooprecording` | vod.sooplive.co.kr | 移植自 Hentai-Park 的 `soop_recording.js`；以性感舞蹈／比基尼／內衣等主題查詢 `sch.sooplive.co.kr`，詳情走 `api.m.sooplive.co.kr`，只收 REVIEW 類型 VOD，輸出 HLS。 |
+| PopkonTV 錄播 | `zhenguojian.popkontvrecording` | www.popkontv.com/vod | 移植自 Hentai-Park 的 `popkontv_recording.js`；推薦錄播列表與搜尋，POST `/api/proxy/vod/v1/list`／`/detail`，原畫 MP4 `progressive` 播放；部分錄像片段很短（實測 8.9 秒）。 |
+| CamwhoresBay 亞洲錄播 | `zhenguojian.camwhoresbayrecording` | www.camwhoresbay.com | 移植自 Hentai-Park 的 `camwhoresbay_recording.js`；韓國／日本／中國分類、搜尋與 MP4 播放；不存在的 ID 上游回 403（非 404），插件無法區分時回 `UPSTREAM_ERROR`。 |
+| Stripchat 亞洲直播 | `zhenguojian.stripchatasia` | zh.stripchat.com | 移植自 Hentai-Park 的 `stripchat_asia.js`；列表 `/api/front/models` 併三語言 tag，播放解析取 doppiocdn HLS；單間 `/api/front/v2/models/{id}/cam` 會被 Cloudflare 403，解析依賴列表時寫入的 15 分鐘房間快取，過期後需重新列列表。 |
+| CAM4 | `zhenguojian.cam4` | www.cam4.com | 移植自 Hentai-Park 的 `cam4.js`；GraphQL POST `/graph` 取直播列表與 cdnURL，HLS 播放。 |
+| SOOP | `zhenguojian.sooplive` | play.sooplive.co.kr | 移植自 Hentai-Park 的 `soop.js`；直播解析為 player_live_api 取 token 後 broad_stream_assign，無需 WebSocket；密碼房與非 focus 類別回 `CONTENT_LOCKED`／`AUTH_REQUIRED`。 |
+| XloveCam | `zhenguojian.xlovecam` | www.xlovecam.com/en/ | 移植自 Hentai-Park 的 `xlovecam.js`；getGroups 動態分組、onlineList 分頁與 HLS 播放，房間 ID 解析時轉小寫。 |
+| SinParty | `zhenguojian.sinparty` | sinparty.com | 移植自 Hentai-Park 的 `sinparty.js`；列表固定帶 `per_page=20`，每頁候選逐間詳情核對（4 併發）後取 edge-cdn2 HLS。 |
 
 ### 插件更新來源
 
@@ -83,9 +95,9 @@
 
 ## 站源分類與成人內容標記
 
-`src/catalog.json` 每條站源都有 `category`，build 時寫入 `meta.category`，宿主分類頁的「全部片源」選擇器會依此分成 5 類並可篩選（缺失或未知值歸入「其他」）。目前 63 個：成人短片 8、成人AV 19、成人動漫 5、劇集 29、動漫 2。
+`src/catalog.json` 每條站源都有 `category`，build 時寫入 `meta.category`，宿主分類頁的「全部片源」選擇器會依此分成 5 類並可篩選（缺失或未知值歸入「其他」）。目前 75 個：成人短片 11、成人AV 28、成人動漫 5、劇集 29、動漫 2。
 
-`mature` 標記的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 33 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频。
+`mature` 標記的站源會在 build 時寫入 `meta.mature`；宿主「設定 → 顯示成人內容」關閉時，會同時從來源列表與搜尋／分類中隱藏。目前 45 個：51吃瓜、AVToday、Hanime1、HKDoll、黃果AI、麻豆、Pornhub、xHamster、筆盒、潮流AV、黑桃影視、禁果短劇、MissAV、SupJav、JableTV、XVideos、SpankBang、Eporner、Thumbzilla、RedGifs、Fyptt、Tik.Porn、RouVideo、SWAG 短影片、123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频、PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty。
 
 分類沿用 catalog 的既有標記（由早期上游 meta 累積），不是即時內容掃描；要調整就改 `src/catalog.json` 後重新 `npm run build`。
 
@@ -101,6 +113,7 @@
 
 - 已套用 `host-patch/hghub-cenc.patch`、`host-patch/hghub-cancel-fault.patch` 與 `host-patch/hghub-image-singleflight.patch` 的 HGhub；三者分別處理 CENC／WebView／首頁排版、取消請求誤熔斷，以及圖片重複下載與在飛下載被取消。
 - 宿主須宣告 `cenc` feature；未套用 host patch 時，紅果外掛會保持停用。
+- RouVideo 與肉視頻短劇需要宿主宣告 `transform.segment` feature；本輪宿主 fork 已在 `hpp/src/manager.rs` 的 requirements 白名單加入 `transform.segment` 並重建 APK（2026-12-27，264,180,933 bytes），Mi 8 已安裝；未包含此改動的舊宿主會顯示不兼容。
 - 青空登入須宿主支援 `webview` 與 `localStorageKey` 完成條件。
 - 分類首頁每類 5 項、每源 3 併發與跨重啟緩存／缓存清理需 HGhub 0.0.13；AVToday 播放修正只依 HPP 1.0。
 
@@ -184,11 +197,13 @@ npm run test:cenc-host
 - 2026-12-21 → 12-24（v0.6.22 版本線）：站源 54 → 63，新增 123AV、91视频、Fansly、Hanime.tv、Rule34Video、Iwara、HentaiHaven、Pornhub Shorties、SOOP 短视频；小蘋果改走 `su.haotv.site` API 與 `down.jsybox.com` HLS（`s1.xpgtv.netnb.suadio.store` 是 195.5s 廣告誘餌）。303/303 unit tests、63/63 合約檢查；Mi 8 已裝 63 插件。HentaiHaven 以 `transformResource` 移除字幕軌才能在裝置播放；Pornhub Shorties 為 feed 信息流，需 cookie 與 `X-Request-Token`；SOOP 短视频詳情依賴宿主 POST `body: { form }` 契約，修正後待實機複驗。改動見 `SOURCES.md`。
 - 2026-12-26（v0.6.22 版本線）：63 個站源加上分類標記（`adult-short` 成人短片 8、`adult-av` 成人AV 19、`adult-anime` 成人動漫 5、`drama` 劇集 29、`anime` 動漫 2），build 注入 `meta.category`；宿主分類頁「全部片源」分組與篩選。305/305 unit tests、63/63 合約檢查；Mi 8 實機驗證。站源分類見 `SOURCES.md`。
 - 2026-12-27（v0.6.22 版本線）：修正 Fyptt 播放串流 `format` 由無效的 `mp4` 改為 `progressive`（宿主 `media.playback` 只接受 `hls`／`progressive`／`dash`，無效流會被靜默丟棄，使用者端顯示「没有合法可播放流」）。305/305 unit tests、63/63 合約檢查；Mi 8 實機詳情→播放含音軌已驗收。改動見 `SOURCES.md`。
+- 2026-12-27 Wave 4／5（v0.6.22 版本線）：站源 63 → 75；新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty。430/430 unit tests、75/75 合約檢查；宿主 fork 補 `transform.segment` 白名單並重建 APK，Mi 8 已裝 75 插件並完成五個直播源、91短劇、PopkonTV 短视频／錄播、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、CamwhoresBay 亞洲錄播、SOOP 短视频的實機播放驗收（詳見 `SOURCES.md` 與 `WAVE4-HANDOFF.md`）。
 
 ## 文件
 
 - `PLUGIN-DEVELOPMENT.md`：結合 HGhub 0.0.13／HPP protocol 1 的插件開發手冊，含最小範例、資料模型、能力、快取、CENC、平台限制與驗收清單；完整範例見 [`examples/demo-source.js`](examples/demo-source.js)。
-- `SOURCES.md`：63 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
+- `SOURCES.md`：75 源清單、移植規則、驗證層級，以及 v0.3.0「16 源未通過」的逐源現況對照表。
+- `WAVE4-HANDOFF.md`：Wave 4／5（2026-12-27）完成紀錄、實機驗證證據與接手注意事項。
 - `TROUBLESHOOTING.md`：完整問題根因與修復記錄。
 - `FIXES-v040.md`：v0.4.0 的 17 源修復、全量驗證與限制清單。
 - `FIXES-v050.md · FIXES-v060.md · FIXES-v061.md · FIXES-v062.md · FIXES-v063.md`：v0.6.2 四源移除與四源修復、筆盒分類與 gzip／PoW 修正、v0.6.3 筆盒列表完整性與速度的源碼改動、證據與誠實邊界。
@@ -208,8 +223,8 @@ npm run test:cenc-host
 
 https://github.com/davncl-star/hghub-hongguo-plugins
 
-可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；63 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；75 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 ## 分發
 
-`dist` 包含 63 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-<version>.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步現行口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 75 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-<version>.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步現行口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。

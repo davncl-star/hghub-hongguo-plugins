@@ -531,6 +531,114 @@
       "mature": true
     },
     {
+      "id": "zhenguojian.popkontvshortvideo",
+      "name": "PopkonTV 短视频",
+      "source": "popkontvshortvideo",
+      "file": "src/popkontv_shortvideo.js",
+      "dist": "popkontv_shortvideo.js",
+      "category": "adult-short",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.drama91",
+      "name": "91短劇",
+      "source": "drama91",
+      "file": "src/drama91.js",
+      "dist": "drama91.js",
+      "category": "adult-short",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.rouvideodrama",
+      "name": "肉視頻短劇",
+      "source": "rouvideo-drama",
+      "file": "src/rouvideo-drama.js",
+      "dist": "rouvideo-drama.js",
+      "category": "adult-short",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.koreanbjrecording",
+      "name": "KoreanBJ 錄播",
+      "source": "koreanbjrecording",
+      "file": "src/koreanbj_recording.js",
+      "dist": "koreanbj_recording.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.sooprecording",
+      "name": "SOOP 錄播",
+      "source": "sooprecording",
+      "file": "src/soop_recording.js",
+      "dist": "soop_recording.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.popkontvrecording",
+      "name": "PopkonTV 錄播",
+      "source": "popkontvrecording",
+      "file": "src/popkontv_recording.js",
+      "dist": "popkontv_recording.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.camwhoresbayrecording",
+      "name": "CamwhoresBay 亞洲錄播",
+      "source": "camwhoresbayrecording",
+      "file": "src/camwhoresbay_recording.js",
+      "dist": "camwhoresbay_recording.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.stripchatasia",
+      "name": "Stripchat 亞洲直播",
+      "source": "stripchatasia",
+      "file": "src/stripchat_asia.js",
+      "dist": "stripchat_asia.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.cam4",
+      "name": "CAM4",
+      "source": "cam4",
+      "file": "src/cam4.js",
+      "dist": "cam4.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.sooplive",
+      "name": "SOOP",
+      "source": "soop",
+      "file": "src/soop.js",
+      "dist": "soop.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.xlovecam",
+      "name": "XloveCam",
+      "source": "xlovecam",
+      "file": "src/xlovecam.js",
+      "dist": "xlovecam.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
+      "id": "zhenguojian.sinparty",
+      "name": "SinParty",
+      "source": "sinparty",
+      "file": "src/sinparty.js",
+      "dist": "sinparty.js",
+      "category": "adult-av",
+      "mature": true
+    },
+    {
       "id": "zhenguojian.soopshortvideo",
       "name": "SOOP 短视频",
       "source": "soopshortvideo",

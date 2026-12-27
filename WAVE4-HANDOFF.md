@@ -1,13 +1,28 @@
 # HGhub Wave 4 交接文件
 
 - 日期：2026-12-27
-- 專案：HGhub 真果鑑插件集（63 源，v0.6.22）
+- 專案：HGhub 真果鑑插件集（75 源，v0.6.22；Wave 4／5 已完成，見 §0）
 - 插件倉：`E:\ObsidianProjects\ziyun\hghub-hongguo`
 - 遠端：`origin` = `https://github.com/davncl-star/hghub-hongguo-plugins.git`，分支 `main`
 - 主計畫：`E:\ObsidianProjects\ziyun\_analysis\HGhub-真果鑑插件移植計畫-20261130.md` 第 12 節
 - HP 站源目錄：`E:\ObsidianProjects\ziyun\hp-build\assets\sources\`（`index.json` 約 101 條）
 - 宿主 fork：`E:\ObsidianProjects\ziyun\hghub-hongguo\.out\upstream-hghub`
 
+
+## 0. Wave 4／5 完成紀錄（2026-12-27）
+
+- 狀態：Wave 4（3 站）＋ Wave 5（5 直播＋4 錄播）共 12 個新源全部實作、測試、部署 Mi 8 並實機驗收。插件集 75 源，catalog v0.6.22；`node scripts/build.mjs` 75 plugins、`node --test "tests/*.test.mjs"` 430/430、`node scripts/check-plugin.mjs` 75/75。
+- 新增 12 源：`zhenguojian.popkontvshortvideo`（PopkonTV 短视频）、`zhenguojian.drama91`（91短劇）、`zhenguojian.rouvideodrama`（肉視頻短劇）、`zhenguojian.koreanbjrecording`（KoreanBJ 錄播）、`zhenguojian.sooprecording`（SOOP 錄播）、`zhenguojian.popkontvrecording`（PopkonTV 錄播）、`zhenguojian.camwhoresbayrecording`（CamwhoresBay 亞洲錄播）、`zhenguojian.stripchatasia`（Stripchat 亞洲直播）、`zhenguojian.cam4`（CAM4）、`zhenguojian.sooplive`（SOOP）、`zhenguojian.xlovecam`（XloveCam）、`zhenguojian.sinparty`（SinParty）。分類：adult-short 11／adult-av 28／adult-anime 5／drama 29／anime 2，mature 45。
+- 宿主：`.out/upstream-hghub/src-tauri/crates/hpp/src/manager.rs` 的 `requirements()` feature 白名單加入 `transform.segment`；重建 arm64 debug APK（264,180,933 bytes，2026-12-27 14:08:25）並安裝 Mi 8。RouVideo／肉視頻短劇因此可用。
+- 載入失敗修正：PopkonTV 短视频、PopkonTV 錄播、肉視頻短劇的 `endpoints.list` 原本帶路徑，被宿主以「线路必须为纯 origin」拒絕（插件中心顯示「运行失败／线路列表为空」）；三檔改回純 origin。
+- 資料契約修正：`popkontv_recording.js` 移除不合法字串 `publishedAt`（`ago`），詳情 `rdate` 轉 ms、作者 id 用 `cast_signid`；`soop_recording.js` 用 `timestamp`／`write_timestamp` 轉 ms；SOOP 短视频詳情 POST 表單的 `nApiLevel` 由數字改字串 `'10'`（宿主 form 驗證）。修正後皆於 Mi 8 實機驗收。
+- 實機驗收（2026-12-27，CDP 讀可見 video，均 readyState 4 且 currentTime 遞增）：
+  - 直播：SinParty ourjourneyxoxo 1920x1080；CAM4 OdetteAllenson 1280x720；SOOP 사나이♥ [렐리로즈] 핫한 섹시여캠 리액션 1920x1080；XloveCam Stefanni 640x480；Stripchat 亞洲直播 ShavianMonkfish 720x960。
+  - 影片：91短劇「锁情咒」854x480；PopkonTV 短视频 720x1280；肉視頻短劇「叔叔不可以」1283x720（6 集）；KoreanBJ 錄播 1280x720；SOOP 錄播 960x540；PopkonTV 錄播 1920x1080；CamwhoresBay 亞洲錄播 480x360；SOOP 短视频 320x540。
+  - 詳細限制（Stripchat 單間 /cam 被 Cloudflare 403、依賴 15 分鐘房間快取；XloveCam 房間可能下線；SOOP 密碼房 CONTENT_LOCKED；SinParty 固定 per_page=20 並逐間核對；91短劇首頁分區卡片需經 heading「全部」進 grid 再點開詳情）見 `SOURCES.md`「v0.6.22 Wave 4／5」。
+- 文件：README.md、SOURCES.md 與主計畫 12.1／12.2／12.3／12.7／12.8 已更新。
+- 未完成：consult_llm code-review 因瀏覽器 bridge 焦點超時未執行（標記未核驗）。
+- Y700 已安裝新版 APK（2026-12-27 20:06，264,180,933 bytes）並部署 75 源；index 75 條全部 enabled／usable，插件中心顯示「已安装 75」、75／75 ready、0 failed（CDP 2026-12-27 20:14 驗證）。
 ## 1. 目前狀態：Wave 3 已完成
 
 ### 1.1 驗證基線（2026-12-27 實跑）
@@ -46,10 +61,10 @@ node scripts/check-plugin.mjs   # 63 個插件合約檢查全過
 ### 1.4 裝置、APK 與宿主
 
 - **Mi 8**：`adb -s 62e1d64c`，`com.hghub.player`，63 源；有 Magisk root（`adb shell su -c ...`），App 私有資料可直接讀。
-- **Y700**：`adb -s HA2JDK5C`（Lenovo TB323FU），`com.hghub.player`，63 源；無 root（`su` 不存在）。Y700 的 `run-as` 不能直接讀 `/sdcard/Android/data/com.hghub.player/files/hghub-hongguo`（Permission denied），要用 `/data/local/tmp/hghub/` 暫存再由 `run-as` 寫入 `hpp/<id>/plugin.js`。
+- **Y700**：`adb -s HA2JDK5C`（Lenovo TB323FU），`com.hghub.player`，75 源；無 root（`su` 不存在）。Y700 的 `run-as` 不能直接讀 `/sdcard/Android/data/com.hghub.player/files/hghub-hongguo`（Permission denied），要用 `/data/local/tmp/hghub/` 暫存再由 `run-as` 寫入 `hpp/<id>/plugin.js`。
 - **APK**：`E:\ObsidianProjects\ziyun\hghub-hongguo\.out\upstream-hghub\src-tauri\gen\android\app\build\outputs\apk\arm64\debug\app-arm64-debug.apk`，264,212,429 bytes，2026-12-26 14:10:36。
   - Mi 8 已安裝並驗收分類頁與 Fyptt。
-  - Y700 已於 2026-12-27 11:35:30 安裝同一 APK（versionName 0.0.13）；`hpp/index.json` 86,529 bytes、63 條（`.local\y700-index-category.json`）。實機驗證：63 個插件（62 ready、1 incompatible＝RouVideo「缺少必需能力 feature:transform.segment」）；picker 分組 8／18／5／29／2；Fyptt 列表→詳情→播放成功。
+  - Y700 已於 2026-12-27 11:35:30 安裝舊 APK（versionName 0.0.13；63 源、RouVideo incompatible），並於 2026-12-27 20:06 更新為含 `transform.segment` 白名單的新 APK（264,180,933 bytes）與 75 源 index（77,282 bytes）；插件中心 75／75 ready、0 failed，分類分組 成人短片 11／成人AV 28／成人動漫 5／劇集 29／動漫 2。
 - **宿主 fork**：`.out\upstream-hghub`，分類頁改動目前在工作樹（未提交）；上游宿主 fork 原本就有未提交補丁。只有需要改宿主時才重建，步驟見計畫 12.7。
 - **版本提醒**：`src/catalog.json` 仍是 `0.6.22`；不 bump 版本，已安裝裝置不會透過 `updateUrl` 自動更新，只能手動匯入或 run-as 覆蓋。
 
@@ -57,10 +72,10 @@ node scripts/check-plugin.mjs   # 63 個插件合約檢查全過
 
 | 順位 | 站源 | HP 檔案 | 型態 | 目前進度 |
 | --- | --- | --- | --- | --- |
-| 4-1 | SOOP 短视频 | `soop_shortvideo.js` | 短影片 | 已實作推送（`3b7bef0`）；待實機複驗詳情→播放 |
-| 4-2 | PopkonTV 短视频 | `popkontv_shortvideo.js` | 短影片 | **下一站** |
-| 4-3 | 91短剧 | `drama91.js` | 短劇 | 待做 |
-| 4-4 | 肉视频短剧 | `rouvideo-drama.js` | 短劇 | 待做；先解決宿主 `transform.segment` 能力問題 |
+| 4-1 | SOOP 短视频 | `soop_shortvideo.js` | 短影片 | 完成，2026-12-27 實機驗收（詳情→播放） |
+| 4-2 | PopkonTV 短视频 | `popkontv_shortvideo.js` | 短影片 | 完成，2026-12-27 實機驗收 |
+| 4-3 | 91短剧 | `drama91.js` | 短劇 | 完成，2026-12-27 實機驗收 |
+| 4-4 | 肉视频短剧 | `rouvideo-drama.js` | 短劇 | 完成，2026-12-27 實機驗收（宿主已補 `transform.segment`） |
 
 ### 2.1 SOOP 短视频（剩餘：實機複驗）
 
@@ -128,7 +143,7 @@ node scripts/check-plugin.mjs   # 63 個插件合約檢查全過
 
 - 沒有 `su`；`run-as com.hghub.player` 不能讀 `/sdcard/Android/data/...`。
 - 做法：`adb -s HA2JDK5C push` dist 到 `/data/local/tmp/hghub/`，再以 `run-as com.hghub.player sh /data/local/tmp/hghub/deploy.sh` 寫入 `hpp/<id>/plugin.js` 與 `hpp/index.json`。
-- Y700 已有 63 條 index；本次輸出為 `.local\y700-index-category.json`（86,529 bytes）。
+- Y700 目前為 75 條 index（`.local\y700-index-wave45.json`，77,282 bytes；舊 63 條備份於 `.local\y700-index-before-wave45.json` 與裝置 `hpp/index.json.bak-wave45`），部署腳本 `.local\deploy-y700.mjs`。
 - 完成後清理 `/data/local/tmp/hghub`。
 
 ### 4.3 實機驗證
@@ -148,13 +163,14 @@ node scripts/check-plugin.mjs   # 63 個插件合約檢查全過
 - 點擊若讓 SPA 換頁或重載，CDP `Runtime.evaluate` 可能永不回應；改用下一次 evaluate 讀狀態確認。
 - 自動更新需要 `meta.updateUrl` 與版本號 bump；手動部署不會自動更新其他裝置。
 
-## 5. 本輪開放問題
+## 5. 本輪開放問題（2026-12-27 後續）
 
-- SOOP 短视频詳情→播放實機複驗（POST `body: { form }` 修正後）。
+- Wave 4／5 已完成：SOOP 短视频、91短剧、肉视频短剧、五個直播源與四個錄播源的實機驗收皆完成（見 §0）；肉视频短剧需要的宿主 `transform.segment` 已補進 manager.rs 白名單並重打 APK。
+- 本地已 commit（訊息「Add Wave 4 and Wave 5 sources (75 sources)」），尚未 push；push 需先確認。
 - 是否需要 bump `catalog.version`（目前 0.6.22）讓已安裝裝置走 `updateUrl` 自動更新。
-- Wave 4 的 91短剧、肉视频短剧是否可只靠現有宿主能力；肉视频短剧很可能需要補宿主 `transform.segment`。
-- Wave 5 的直播／錄播源需要先評估 HPP 是否支援 WebSocket／長連線。
-- 宿主 fork 的分類頁改動目前在工作樹未提交；若要在其他機器重建 APK，需確認補丁位置（計畫 12.9）。
+- Y700 已於 2026-12-27 更新為 75 源與新版 APK，插件中心 75／75 ready（未逐站重跑播放驗收）。
+- 宿主 fork 的改動（分類頁與 `transform.segment` 白名單）目前在工作樹未提交；若要在其他機器重建 APK，需確認補丁位置（計畫 12.7／12.9）。
+- Wave 6（推特 X、红迪、电报、myfans.jp、pixivFANBOX）多數需登入或 API 限制，先評估宿主能力。
 
 ## 6. 相關檔案
 
