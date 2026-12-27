@@ -11,7 +11,7 @@
 
 ## 0. Wave 4／5 完成紀錄（2026-12-27）
 
-- 狀態：Wave 4（3 站）＋ Wave 5（5 直播＋4 錄播）共 12 個新源全部實作、測試、部署 Mi 8 並實機驗收。插件集 75 源，catalog v0.6.22；`node scripts/build.mjs` 75 plugins、`node --test "tests/*.test.mjs"` 430/430（第二輪後 436/436）、`node scripts/check-plugin.mjs` 75/75。
+- 狀態：Wave 4（3 站）＋ Wave 5（5 直播＋4 錄播）共 12 個新源全部實作、測試、部署 Mi 8 並實機驗收。插件集 75 源，catalog v0.6.22；`node scripts/build.mjs` 75 plugins、`node --test "tests/*.test.mjs"` 430/430（第二輪後 438/438）、`node scripts/check-plugin.mjs` 75/75。
 - 新增 12 源：`zhenguojian.popkontvshortvideo`（PopkonTV 短视频）、`zhenguojian.drama91`（91短劇）、`zhenguojian.rouvideodrama`（肉視頻短劇）、`zhenguojian.koreanbjrecording`（KoreanBJ 錄播）、`zhenguojian.sooprecording`（SOOP 錄播）、`zhenguojian.popkontvrecording`（PopkonTV 錄播）、`zhenguojian.camwhoresbayrecording`（CamwhoresBay 亞洲錄播）、`zhenguojian.stripchatasia`（Stripchat 亞洲直播）、`zhenguojian.cam4`（CAM4）、`zhenguojian.sooplive`（SOOP）、`zhenguojian.xlovecam`（XloveCam）、`zhenguojian.sinparty`（SinParty）。分類：adult-short 11／adult-av 28／adult-anime 5／drama 29／anime 2，mature 45。
 - 宿主：`.out/upstream-hghub/src-tauri/crates/hpp/src/manager.rs` 的 `requirements()` feature 白名單加入 `transform.segment`；重建 arm64 debug APK（264,180,933 bytes，2026-12-27 14:08:25）並安裝 Mi 8。RouVideo／肉視頻短劇因此可用。
 - 載入失敗修正：PopkonTV 短视频、PopkonTV 錄播、肉視頻短劇的 `endpoints.list` 原本帶路徑，被宿主以「线路必须为纯 origin」拒絕（插件中心顯示「运行失败／线路列表为空」）；三檔改回純 origin。
@@ -27,7 +27,7 @@
 ### 0.1 第二輪修復（2026-12-27／28）
 
 - 使用者回報五項：1) 新增「成人直播」分類，直播源選中後直接顯示頻道；2) SOOP 短视频只能看／分頁太少；3) 黃豆、黃果、禁果、帝果移到成人短片；4) RouVideo 不能播放；5) 91視頻讀不到。
-- 插件倉結果：`node scripts/build.mjs` 75 plugins v0.6.22；`node --test "tests/*.test.mjs"` 436/436；`node scripts/check-plugin.mjs` 75/75。
+- 插件倉結果：`node scripts/build.mjs` 75 plugins v0.6.22；`node --test "tests/*.test.mjs"` 438/438；`node scripts/check-plugin.mjs` 75/75。
 - 分類（6 類、75 源、mature 47）：成人短片 15、成人AV 23、成人直播 5（Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty）、成人動漫 5、劇集 25、動漫 2；黃果AI、禁果短劇、黃豆、帝果已移入成人短片；`scripts/build.mjs` 的 `CATEGORIES` 新增 `adult-live`。
 - SOOP 短视频：`matchesFocus(row, query)` 支援標題命中（上游 `란제리` 等為標題搜尋 `isHashSearch=0`），首頁分區補上 `more`，列表使用 cursor 分頁；上游實測 sexyDance p1 11／p2 8、bikini p1 17／p2 20、lingerie p1 17／p2 0、sexyCam p1 22／p2 21。
 - 91視頻：`detailURL` 補 `&c=1`；`fetchPage` 偵測登入牆（「最新视频仅限登录用户观看…」）回 `INTERACTION_REQUIRED`。Mi 8 新片顯示提示；舊片 `b62165c79819dab1986e` 真機 `media.getDetail`／`resolvePlayback`／`media.prepare` 成功，注入 video 播放 5 秒後 720x402、readyState 4、duration 394.7、currentTime 5.35 遞增。

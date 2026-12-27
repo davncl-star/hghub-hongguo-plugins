@@ -198,7 +198,7 @@ npm run test:cenc-host
 - 2026-12-26（v0.6.22 版本線）：63 個站源加上分類標記（`adult-short` 成人短片 8、`adult-av` 成人AV 19、`adult-anime` 成人動漫 5、`drama` 劇集 29、`anime` 動漫 2），build 注入 `meta.category`；宿主分類頁「全部片源」分組與篩選。305/305 unit tests、63/63 合約檢查；Mi 8 實機驗證。站源分類見 `SOURCES.md`。
 - 2026-12-27（v0.6.22 版本線）：修正 Fyptt 播放串流 `format` 由無效的 `mp4` 改為 `progressive`（宿主 `media.playback` 只接受 `hls`／`progressive`／`dash`，無效流會被靜默丟棄，使用者端顯示「没有合法可播放流」）。305/305 unit tests、63/63 合約檢查；Mi 8 實機詳情→播放含音軌已驗收。改動見 `SOURCES.md`。
 - 2026-12-27 Wave 4／5（v0.6.22 版本線）：站源 63 → 75；新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty。430/430 unit tests、75/75 合約檢查；宿主 fork 補 `transform.segment` 白名單並重建 APK，Mi 8 已裝 75 插件並完成五個直播源、91短劇、PopkonTV 短视频／錄播、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、CamwhoresBay 亞洲錄播、SOOP 短视频的實機播放驗收（詳見 `SOURCES.md` 與 `WAVE4-HANDOFF.md`）。
-- 2026-12-28 第二輪修復（v0.6.22 版本線）：新增「成人直播」分類（6 類、75 源：成人短片 15／成人AV 23／成人直播 5／成人動漫 5／劇集 25／動漫 2），直播源選中後直接顯示頻道；黃果AI、禁果短劇、黃豆、帝果移入成人短片；SOOP 短视频改用標題搜尋與 cursor 分頁；91視頻詳情補 `&c=1`、新片登入牆改回 `INTERACTION_REQUIRED`、舊片可播；RouVideo 在新 APK 可播。436/436 unit tests、75/75 合約檢查；最新宿主 APK 264,114,029 bytes（0.0.13）已安裝 Mi 8 並實機驗證，詳見 `SOURCES.md`、`HOST-PATCH.md` 與 `WAVE4-HANDOFF.md`。
+- 2026-12-28 第二輪修復（v0.6.22 版本線）：新增「成人直播」分類（6 類、75 源：成人短片 15／成人AV 23／成人直播 5／成人動漫 5／劇集 25／動漫 2），直播源選中後直接顯示頻道；黃果AI、禁果短劇、黃豆、帝果移入成人短片；SOOP 短视频改用標題搜尋與 cursor 分頁；91視頻詳情補 `&c=1`、新片登入牆改回 `INTERACTION_REQUIRED`、舊片可播；RouVideo 在新 APK 可播。438/438 unit tests、75/75 合約檢查；最新宿主 APK 264,114,029 bytes（0.0.13）已安裝 Mi 8 並實機驗證，詳見 `SOURCES.md`、`HOST-PATCH.md` 與 `WAVE4-HANDOFF.md`。
 
 ## 文件
 

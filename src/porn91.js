@@ -121,7 +121,7 @@ export default function createPlugin(hg) {
     });
     const html = text(response.data);
     if (response.status === 404) pluginError(hg, 'NOT_FOUND', '影片不存在');
-    if (response.status === 403 || response.status === 503 || /id=["']?cf-chl|Just a moment\.\.\.|challenge-platform/i.test(html)) {
+    if (response.status === 403 || response.status === 503 || /id=["']?cf-chl|Just a moment\.\.\.|challenge-running|Attention Required! \| Cloudflare/i.test(html)) {
       pluginError(hg, 'INTERACTION_REQUIRED', '91视频需要先在浏览器完成 Cloudflare 验证');
     }
     if (response.status === 429) pluginError(hg, 'RATE_LIMITED', '91视频请求过于频繁');

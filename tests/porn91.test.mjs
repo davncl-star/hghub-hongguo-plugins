@@ -137,6 +137,20 @@ test('Chinese login wall also reports INTERACTION_REQUIRED', async () => {
   );
 });
 
+test('normal page with Cloudflare injected script is not mistaken for a challenge', async () => {
+  const { host } = hostFor({ detailHTML: detailHTML + '<script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script>' });
+  const detail = await plugin(host).media.getDetail({ id: 'porn91:abc12345' }, context());
+  assert.equal(detail.title, '測試影片 A 的標題');
+});
+
+test('Cloudflare managed challenge still reports INTERACTION_REQUIRED', async () => {
+  const { host } = hostFor({ detailHTML: '<title>Just a moment...</title><div id="cf-chl-widget"></div>' });
+  await assert.rejects(
+    () => plugin(host).media.getDetail({ id: 'porn91:abc12345' }, context()),
+    error => error.code === 'INTERACTION_REQUIRED' && /Cloudflare/.test(error.message),
+  );
+});
+
 test('matchUrl accepts viewkey links only', () => {
   const source = plugin(hostFor().host);
   assert.deepEqual(source.media.matchUrl({ url: 'https://91porn.com/view_video.php?viewkey=abc12345&viewtype=basic' }), { id: 'porn91:abc12345' });

@@ -117,7 +117,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 ## v0.6.22 驗證結果（2026-12-21）
 
 - `node scripts/build.mjs`：75 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：初版 430/430 pass（含新增 `tests/catalog-categories.test.mjs` 2 項）；2026-12-27／28 第二輪修正後 436/436 pass。
+- `node --test tests/*.test.mjs`：初版 430/430 pass（含新增 `tests/catalog-categories.test.mjs` 2 項）；2026-12-27／28 第二輪修正後 438/438 pass。
 - `node scripts/check-plugin.mjs`：75/75 contract check passed。
 - Fyptt（Mi 8 實機）：`resolvePlayback` 的 MP4 串流 `format` 由無效的 `mp4` 改為 `progressive`（宿主 `model.rs` 的 `playback()` 只接受 `hls`／`progressive`／`dash`，不符的流會被 `list()` 靜默過濾，最後回 `INTERNAL`「没有合法可播放流」）；修正後詳情→播放 550×960、`duration` 14.6s、`currentTime` 遞增、無 error、有音軌（AAudio `state:started`）已驗收。
 - 站源分類（宿主分類頁）：63 個插件 dist 都含 `meta.category`；宿主端 `tests/sourceCategories.test.ts` 3 項、前端單元測試 7/7 pass；Mi 8 實機分類頁「全部片源」顯示 62 個可用源，分組 成人短片 8／成人AV 18／成人動漫 5／劇集 29／動漫 2（RouVideo 因宿主不支援 `feature:transform.segment` 為 incompatible，屬既有問題），點「動漫」篩選後只顯示 AGE動漫、青空，重開 picker 回到「全部」。
@@ -135,7 +135,7 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 ## v0.6.22 Wave 4／5（2026-12-27）
 
 - `node scripts/build.mjs`：75 個插件，manifest v0.6.22。
-- `node --test tests/*.test.mjs`：初版 430/430 pass（新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty 測試；併更新 popkontv／soop 錄播日期與作者測試）；第二輪修正後 436/436 pass。
+- `node --test tests/*.test.mjs`：初版 430/430 pass（新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty 測試；併更新 popkontv／soop 錄播日期與作者測試）；第二輪修正後 438/438 pass。
 - `node scripts/check-plugin.mjs`：75/75 contract check passed。
 - 宿主：`.out/upstream-hghub/src-tauri/crates/hpp/src/manager.rs` 的 requirements feature 白名單加入 `transform.segment`；Rust 重建並重打 Android debug APK（第一版 264,180,933 bytes，2026-12-27 14:08:25），已安裝 Mi 8；RouVideo 由 incompatible 變回可用。第二輪宿主改動（base64 位元組橋接、browser transport、`stable_revision`、Meta `category`／`network`、直播源分類頁直接顯示頻道）後的最新 APK 為 264,114,029 bytes（2026-12-27 22:58:53），Mi 8 於 23:00:06 安裝（0.0.13）。
 - Mi 8：以 `.local/deploy-mi8.mjs` 推送 12 個新 dist 與 index（75 條，全部 enabled／usable），插件中心顯示「已安装 75」，無失敗／不兼容；分類頁「全部片源」顯示 75 個並顯示全部分組（第二輪後：成人短片 15／成人AV 23／成人直播 5／成人動漫 5／劇集 25／動漫 2）。
@@ -164,10 +164,10 @@ v0.4.0 已移除全部外掛 meta.name／meta.title 與分類名稱的「真果�
 
 - 使用者回報五項：1) 新增「成人直播」分類，直播源選中後直接顯示頻道；2) SOOP 短视频只能看/分頁太少；3) 黃豆、黃果、禁果、帝果移到成人短片；4) RouVideo 不能播放；5) 91視頻讀不到。
 - SOOP 短视频：`matchesFocus(row, query)` 除既有 focus 標籤／性感舞蹈外，若 query 存在則以標題包含 query 命中（上游 `란제리` 等為標題搜尋 `isHashSearch=0`），首頁分區補上 `more`，列表使用 cursor 分頁。上游實測（Android UA）：sexyDance p1 11 筆／p2 8、bikini p1 17／p2 20、lingerie p1 17／p2 0、sexyCam p1 22／p2 21；新增「lingerie feed accepts title matches and home marks more pages」測試。
-- 91視頻：`detailURL(viewkey)` 加 `&c=1`（缺此參數會被 Cloudflare challenge）；`fetchPage` 偵測登入牆字串並回 `INTERACTION_REQUIRED`；新增 loginOnly 與中文牆測試。上游實測舊片正常、新片登入牆；Mi 8 新片顯示提示、舊片可播（見上）。
+- 91視頻：`detailURL(viewkey)` 加 `&c=1`（缺此參數會被 Cloudflare challenge）；`fetchPage` 偵測登入牆字串並回 `INTERACTION_REQUIRED`；移除 `challenge-platform` 誤判（正常頁也含 `/cdn-cgi/challenge-platform/scripts/jsd/main.js`），改以 `cf-chl`／`Just a moment...`／`challenge-running`／`Attention Required! | Cloudflare` 判定；新增 loginOnly、中文牆、正常頁含 Cloudflare 腳本、managed challenge 測試。上游實測舊片正常、新片登入牆；Mi 8 新片顯示提示、舊片可播（見上）。
 - 分類：`scripts/build.mjs` 的 `CATEGORIES` 新增 `adult-live`；`src/catalog.json` 5 個直播源歸成人直播，黃果AI／禁果短劇／黃豆／帝果移入成人短片。最終 6 類共 75 源、mature 47。
 - 宿主：分類 picker 用 6 類分組；`LiveBrowser.tsx`／`LivePage.tsx` 讓分類頁的直播源直接顯示頻道列表（移除「直播」入口）。Mi 8 實機：選 CAM4 即顯示 19 個頻道，點 Domm99 播放 720x1280、readyState 4、currentTime 遞增；RouVideo 詳情→播放成功（1280x720 HLS、readyState 4、currentTime 495.77 遞增、duration 592.12）。
-- 完整測試基線：`node scripts/build.mjs` 75 plugins v0.6.22；`node --test "tests/*.test.mjs"` 436/436；`node scripts/check-plugin.mjs` 75/75。
+- 完整測試基線：`node scripts/build.mjs` 75 plugins v0.6.22；`node --test "tests/*.test.mjs"` 438/438；`node scripts/check-plugin.mjs` 75/75。
 
 ## v0.6.3 驗證結果（2026-12-04）
 
