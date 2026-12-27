@@ -11,7 +11,7 @@
 
 ## 0. Wave 4／5 完成紀錄（2026-12-27）
 
-- 狀態：Wave 4（3 站）＋ Wave 5（5 直播＋4 錄播）共 12 個新源全部實作、測試、部署 Mi 8 並實機驗收。插件集 75 源，catalog v0.6.22；`node scripts/build.mjs` 75 plugins、`node --test "tests/*.test.mjs"` 430/430、`node scripts/check-plugin.mjs` 75/75。
+- 狀態：Wave 4（3 站）＋ Wave 5（5 直播＋4 錄播）共 12 個新源全部實作、測試、部署 Mi 8 並實機驗收。插件集 75 源，catalog v0.6.22；`node scripts/build.mjs` 75 plugins、`node --test "tests/*.test.mjs"` 430/430（第二輪後 436/436）、`node scripts/check-plugin.mjs` 75/75。
 - 新增 12 源：`zhenguojian.popkontvshortvideo`（PopkonTV 短视频）、`zhenguojian.drama91`（91短劇）、`zhenguojian.rouvideodrama`（肉視頻短劇）、`zhenguojian.koreanbjrecording`（KoreanBJ 錄播）、`zhenguojian.sooprecording`（SOOP 錄播）、`zhenguojian.popkontvrecording`（PopkonTV 錄播）、`zhenguojian.camwhoresbayrecording`（CamwhoresBay 亞洲錄播）、`zhenguojian.stripchatasia`（Stripchat 亞洲直播）、`zhenguojian.cam4`（CAM4）、`zhenguojian.sooplive`（SOOP）、`zhenguojian.xlovecam`（XloveCam）、`zhenguojian.sinparty`（SinParty）。分類：adult-short 11／adult-av 28／adult-anime 5／drama 29／anime 2，mature 45。
 - 宿主：`.out/upstream-hghub/src-tauri/crates/hpp/src/manager.rs` 的 `requirements()` feature 白名單加入 `transform.segment`；重建 arm64 debug APK（264,180,933 bytes，2026-12-27 14:08:25）並安裝 Mi 8。RouVideo／肉視頻短劇因此可用。
 - 載入失敗修正：PopkonTV 短视频、PopkonTV 錄播、肉視頻短劇的 `endpoints.list` 原本帶路徑，被宿主以「线路必须为纯 origin」拒絕（插件中心顯示「运行失败／线路列表为空」）；三檔改回純 origin。
@@ -23,6 +23,18 @@
 - 文件：README.md、SOURCES.md 與主計畫 12.1／12.2／12.3／12.7／12.8 已更新。
 - 未完成：consult_llm code-review 因瀏覽器 bridge 焦點超時未執行（標記未核驗）。
 - Y700 已安裝新版 APK（2026-12-27 20:06，264,180,933 bytes）並部署 75 源；index 75 條全部 enabled／usable，插件中心顯示「已安装 75」、75／75 ready、0 failed（CDP 2026-12-27 20:14 驗證）。
+
+### 0.1 第二輪修復（2026-12-27／28）
+
+- 使用者回報五項：1) 新增「成人直播」分類，直播源選中後直接顯示頻道；2) SOOP 短视频只能看／分頁太少；3) 黃豆、黃果、禁果、帝果移到成人短片；4) RouVideo 不能播放；5) 91視頻讀不到。
+- 插件倉結果：`node scripts/build.mjs` 75 plugins v0.6.22；`node --test "tests/*.test.mjs"` 436/436；`node scripts/check-plugin.mjs` 75/75。
+- 分類（6 類、75 源、mature 47）：成人短片 15、成人AV 23、成人直播 5（Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty）、成人動漫 5、劇集 25、動漫 2；黃果AI、禁果短劇、黃豆、帝果已移入成人短片；`scripts/build.mjs` 的 `CATEGORIES` 新增 `adult-live`。
+- SOOP 短视频：`matchesFocus(row, query)` 支援標題命中（上游 `란제리` 等為標題搜尋 `isHashSearch=0`），首頁分區補上 `more`，列表使用 cursor 分頁；上游實測 sexyDance p1 11／p2 8、bikini p1 17／p2 20、lingerie p1 17／p2 0、sexyCam p1 22／p2 21。
+- 91視頻：`detailURL` 補 `&c=1`；`fetchPage` 偵測登入牆（「最新视频仅限登录用户观看…」）回 `INTERACTION_REQUIRED`。Mi 8 新片顯示提示；舊片 `b62165c79819dab1986e` 真機 `media.getDetail`／`resolvePlayback`／`media.prepare` 成功，注入 video 播放 5 秒後 720x402、readyState 4、duration 394.7、currentTime 5.35 遞增。
+- 宿主（`.out/upstream-hghub`）：`wire.rs` 的 `Transfer::Bytes` 改 base64 字串、`prelude.js` 加 `bytesToBase64`／`base64ToBytes`；`manager.rs` 以 `stable_revision(dir,id,endpoint)` 取代隨機 uuid、`with_browser_transport`、requirements 加 `transform.segment`；新增 browser transport（`browser.rs`、`network.rs`、`network/api.rs`、`android_browser.rs`、`windows_browser.rs`、`BrowserWebViewPlugin.kt`、`docs/developers/browser-transport.md`）；`model.rs` Meta 新增 `category`／`network`；`media.rs` 圖片快取命中更新 mtime；前端 6 類分類 picker 與直播源直接顯示頻道（`sourceCategories.ts`、`BrowsePages.tsx`、`LiveBrowser.tsx`、`LivePage.tsx`、`refined-pages.css`）。
+- 最新宿主 APK：`.out/upstream-hghub/src-tauri/gen/android/app/build/outputs/apk/arm64/debug/app-arm64-debug.apk`，264,114,029 bytes，2026-12-27 22:58:53；Mi 8 安裝時間 2026-12-27 23:00:06（0.0.13）。
+- Mi 8 實機驗證：分類 picker 顯示 75 個與 6 類分組；選 CAM4 直接顯示 19 個頻道，點 Domm99 播放 720x1280、readyState 4、currentTime 55 秒、paused false；RouVideo 詳情「雲盤高質露臉洩密！山東青島極品大奶禦姐翟希瑤性愛日常」→ 播放 1280x720 HLS、readyState 4、currentTime 495.77 遞增、duration 592.12；91視頻新片登入牆提示、舊片可播（見上）。
+- 未提交：第二輪插件修改（README.md、SOURCES.md、dist、scripts/build.mjs、src/catalog.json、src/porn91.js、src/rouvideo.js、src/soop*.js、tests 等）與宿主 fork 修改尚在工作樹，未 commit／push。
 ## 1. 目前狀態：Wave 3 已完成
 
 ### 1.1 驗證基線（2026-12-27 實跑）
@@ -43,7 +55,7 @@ node scripts/check-plugin.mjs   # 63 個插件合約檢查全過
 | 站源 | 插件 ID | 檔案 | commit | 驗收／已知限制 |
 | --- | --- | --- | --- | --- |
 | 123AV | `zhenguojian.av123` | `src/av123.js` | `e9fc43d` | Mi 8 搜尋已驗收。 |
-| 91视频 | `zhenguojian.porn91` | `src/porn91.js` | `e8fcc6d` | 列表／分類／搜尋可用；詳情頁受 Cloudflare managed challenge 限制。 |
+| 91视频 | `zhenguojian.porn91` | `src/porn91.js` | `e8fcc6d` | 列表／分類／搜尋可用；新片站方登入牆回 `INTERACTION_REQUIRED`，14 天前舊片可讀取與播放（2026-12-28 Mi 8 驗證）；詳情 URL 需帶 `&c=1`。 |
 | Fansly | `zhenguojian.fansly` | `src/fansly.js` | `0260228` | 搜尋→詳情→MP4 播放已驗收；匿名簽章 API，敏感／付費內容受限。 |
 | Hanime.tv | `zhenguojian.hanimetv` | `src/hanime.js` | `044fd51` | 分類→詳情→HLS 720P 播放已驗收；與 Hanime1 是不同站。 |
 | Rule34Video | `zhenguojian.rule34video` | `src/rule34video.js` | `8d0c251` | 列表→詳情→MP4 播放已驗收；DDoS-Guard 會因出口 IP 擋（503 wrongip，自簽憑證），見 `e46cc80`。 |

@@ -8,7 +8,7 @@ const listingHTML = [
   '<article class="vitem well-sm well">',
   '<a href="https://91porn.com/view_video.php?viewkey=abc12345&page=1&viewtype=basic">',
   '<div class="thumb-overlay" id="playvthumb_111"><img class="img-responsive" src="https://cdn.example.com/thumb/111.jpg"><span class="duration">00:08:19</span></div>',
-  '<div class="teca946"><bdi>測試影片 A</bdi></div>',
+  '<div class="tc5fa04"><bdi>測試影片 A</bdi></div>',
   '</a>',
   '</article>',
   '<article class="vitem well-sm well">',
@@ -52,7 +52,10 @@ function hostFor(options) {
     const u = new URL(request.url);
     if (u.pathname === '/v.php') return { data: listingHTML, status: 200, headers: {} };
     if (u.pathname === '/search_result.php') return { data: searchHTML, status: 200, headers: {} };
-    if (u.pathname === '/view_video.php') return { data: detailHTML, status: 200, headers: {} };
+    if (u.pathname === '/view_video.php') {
+      const html = options && options.detailHTML ? options.detailHTML : options && options.loginOnly ? '<div id="videodetails"><h4>new</h4></div><b>New videos are for logged-in members only. Please log in or register for free to watch. Guests can watch videos older than 14 days.</b>' : detailHTML;
+      return { data: html, status: 200, headers: {} };
+    }
     throw new Error('Unexpected upstream: ' + request.url);
   }, options);
 }
@@ -68,14 +71,14 @@ test('catalog parses both card layouts and advances cursor', async () => {
   const { host, requests } = hostFor();
   const source = plugin(host);
   const result = await source.catalog.list({ categoryId: 'hot' }, context());
-  assert.deepEqual(result.items.map(item => item.id), ['porn91:abc12345', 'porn91:def67890']);
+  assert.deepEqual(result.items.map(item => item.id), ['porn91:abc12345', 'porn91:def67890', 'porn91:promo01']);
   assert.equal(result.items[0].title, '測試影片 A');
   assert.equal(result.items[0].cover.url, 'https://cdn.example.com/thumb/111.jpg');
   assert.equal(result.items[0].duration, '00:08:19');
   assert.equal(requests[0].url, 'https://91porn.com/v.php?category=hot&viewtype=basic');
   const second = await source.catalog.list({ categoryId: 'hot', cursor: result.next }, context());
   assert.equal(requests[1].url, 'https://91porn.com/v.php?category=hot&viewtype=basic&page=2');
-  assert.equal(second.items.length, 2);
+  assert.equal(second.items.length, 3);
 });
 
 test('search reads the legacy well layout and encodes keyword', async () => {
@@ -91,12 +94,13 @@ test('home builds sections from real feeds', async () => {
   const { host } = hostFor();
   const sections = await plugin(host).home.getSections({}, context());
   assert.deepEqual(sections.items.map(section => section.id), ['recommend', 'hot', 'top', 'long']);
-  assert.equal(sections.items[0].items.length, 2);
+  assert.equal(sections.items[0].items.length, 3);
 });
 
 test('detail keeps title, cover, description and single episode', async () => {
-  const { host } = hostFor();
+  const { host, requests } = hostFor();
   const detail = await plugin(host).media.getDetail({ id: 'porn91:abc12345' }, context());
+  assert.equal(requests[0].url, 'https://91porn.com/view_video.php?viewkey=abc12345&c=1');
   assert.equal(detail.title, '測試影片 A 的標題');
   assert.equal(detail.cover.url, 'https://cdn.example.com/thumb/111.jpg');
   assert.equal(detail.description, '這裡是 簡介 內容。');
@@ -106,12 +110,31 @@ test('detail keeps title, cover, description and single episode', async () => {
 });
 
 test('resolvePlayback decodes strencode2 and returns progressive stream', async () => {
-  const { host } = hostFor();
+  const { host, requests } = hostFor();
   const playback = await plugin(host).media.resolvePlayback({ episodeId: 'porn91:abc12345:1' }, context());
+  assert.equal(requests[0].url, 'https://91porn.com/view_video.php?viewkey=abc12345&c=1');
   assert.equal(playback.streams.length, 1);
   assert.equal(playback.streams[0].format, 'progressive');
   assert.equal(playback.streams[0].url, 'https://video.example.com/path/abc.mp4');
-  assert.equal(playback.streams[0].headers.Referer, 'https://91porn.com/view_video.php?viewkey=abc12345');
+  assert.equal(playback.streams[0].headers.Referer, 'https://91porn.com/view_video.php?viewkey=abc12345&c=1');
+});
+
+test('new videos gated to logged-in members report INTERACTION_REQUIRED', async () => {
+  const { host } = hostFor({ loginOnly: true });
+  await assert.rejects(
+    () => plugin(host).media.getDetail({ id: 'porn91:abc12345' }, context()),
+    error => error.code === 'INTERACTION_REQUIRED' && /14 天/.test(error.message),
+  );
+});
+
+test('Chinese login wall also reports INTERACTION_REQUIRED', async () => {
+  const { host } = hostFor({
+    detailHTML: '<div id="videodetails"><h4>测试</h4></div><b>最新视频仅限登录用户观看，请登录或免费注册后观看。游客可以观看 14 天前的视频。</b>',
+  });
+  await assert.rejects(
+    () => plugin(host).media.getDetail({ id: 'porn91:abc12345' }, context()),
+    error => error.code === 'INTERACTION_REQUIRED' && /14 天/.test(error.message),
+  );
 });
 
 test('matchUrl accepts viewkey links only', () => {

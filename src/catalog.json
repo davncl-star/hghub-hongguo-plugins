@@ -92,7 +92,7 @@
       "source": "coder98",
       "file": "src/coder98/huangguo.js",
       "dist": "huangguo.js",
-      "category": "drama",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -187,7 +187,7 @@
       "source": "guoapp",
       "file": "src/guoapp/jinguoduanju.js",
       "dist": "jinguoduanju.js",
-      "category": "drama",
+      "category": "adult-short",
       "mature": true
     },
     {
@@ -304,7 +304,8 @@
       "source": "zhenguojian",
       "file": "src/zhenguojian/huangdou.js",
       "dist": "huangdou.js",
-      "category": "drama"
+      "category": "adult-short",
+      "mature": true
     },
     {
       "id": "zhenguojian.huangju",
@@ -328,7 +329,8 @@
       "source": "zhenguojian",
       "file": "src/zhenguojian/dsd.js",
       "dist": "dsd.js",
-      "category": "drama"
+      "category": "adult-short",
+      "mature": true
     },
     {
       "id": "zhenguojian.guipian",
@@ -599,7 +601,7 @@
       "source": "stripchatasia",
       "file": "src/stripchat_asia.js",
       "dist": "stripchat_asia.js",
-      "category": "adult-av",
+      "category": "adult-live",
       "mature": true
     },
     {
@@ -608,7 +610,7 @@
       "source": "cam4",
       "file": "src/cam4.js",
       "dist": "cam4.js",
-      "category": "adult-av",
+      "category": "adult-live",
       "mature": true
     },
     {
@@ -617,7 +619,7 @@
       "source": "soop",
       "file": "src/soop.js",
       "dist": "soop.js",
-      "category": "adult-av",
+      "category": "adult-live",
       "mature": true
     },
     {
@@ -626,7 +628,7 @@
       "source": "xlovecam",
       "file": "src/xlovecam.js",
       "dist": "xlovecam.js",
-      "category": "adult-av",
+      "category": "adult-live",
       "mature": true
     },
     {
@@ -635,7 +637,7 @@
       "source": "sinparty",
       "file": "src/sinparty.js",
       "dist": "sinparty.js",
-      "category": "adult-av",
+      "category": "adult-live",
       "mature": true
     },
     {

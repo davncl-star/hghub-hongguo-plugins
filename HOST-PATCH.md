@@ -88,3 +88,16 @@ Android 請在一般 Tauri Android build 前套用完整 patch（含 `LoginWebVi
 - runtime timeout 錯誤另補 `method`、`phase`、`elapsedMs`，用於區分排队與執行逾時。
 
 真上游回歸：兩張併發封面只出現一次 spawn／proxy；第一張 release 後第二張仍取得 200，暖快取 24ms。完整數據見 `FIXES-v068.md`。
+
+## Host 端：第二輪改動（APK 0.0.13，2026-12-27）
+
+這一段改動也在 host，不在插件；只換插件 ZIP 不會生效，必須重裝 APK。
+
+- `src-tauri/crates/hpp/src/wire.rs`：新增 `mod base64_bytes`，`Transfer::Bytes` 改為以 base64 字串序列化（仍可接受舊的數字陣列）。
+- `src-tauri/crates/hpp/src/prelude.js`：新增 `bytesToBase64`／`base64ToBytes`，`pack` 的 `Uint8Array` 改回 `{t:'bytes',v:base64}`，`unpack` 以 base64 還原。
+- `src-tauri/crates/hpp/src/manager.rs`：新增 `stable_revision(dir,id,endpoint)`（sha256 of id + plugin.js + endpoint）取代隨機 uuid；新增 `with_browser_transport`；`requirements()` feature 白名單加入 `transform.segment`；spawn 前以 `p.network.set_browser(self.browser.clone())` 注入瀏覽器傳輸。
+- Browser transport（`browser.rs`、`network.rs`、`network/api.rs`、`src-tauri/src/android_browser.rs`、`src-tauri/src/windows_browser.rs`、`src-tauri/android/BrowserWebViewPlugin.kt`、`docs/developers/browser-transport.md`）：同源 bodyless GET/HEAD 可在原生存取受限時回退到隱藏瀏覽器。
+- `src-tauri/crates/hpp/src/model.rs`：Meta 新增 `category: Option<String>` 與 `network: Option<NetworkMeta>`（mode auto/browser/native、origin 必須 HTTPS origin、vpnHint）。
+- `src-tauri/crates/hpp/src/media.rs`：圖片磁碟快取命中時若 age > 24h 更新 mtime，使 TTL／淘汰按最後使用時間。
+- 前端：`BrowsePages.tsx` 分類 picker 使用 `sourceCategories.ts` 的 6 類分組（adult-short 成人短片、adult-av 成人AV、adult-live 成人直播、adult-anime 成人動漫、drama 劇集、anime 動漫，未知歸其他）；`LiveBrowser.tsx`／`LivePage.tsx` 在分類頁對直播源直接顯示頻道列表（移除「直播」入口）；`protocol.ts` 新增 `category`／`network`；`refined-pages.css` 對應樣式。
+- 建置與安裝：arm64 debug APK 264,114,029 bytes（2026-12-27 22:58:53），Mi 8 安裝時間 2026-12-27 23:00:06（versionName 0.0.13）。實機驗證：分類 picker 6 類（75 源）可篩選；CAM4 直接顯示 19 個頻道並可播（720x1280）；RouVideo 可播（1280x720 HLS）；91視頻新片登入牆提示、舊片可播。

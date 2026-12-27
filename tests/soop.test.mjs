@@ -68,12 +68,14 @@ test('groups map to the Korean search keywords', async () => {
     { id: 'sexy', label: '性感直播' },
     { id: 'sexyDance', label: '性感舞蹈' },
     { id: 'bikini', label: '比基尼' },
+    { id: 'sexyCam', label: '性感女cam' },
   ]);
   await source.live.listChannels({}, CTX());
   await source.live.listChannels({ groupId: 'sexyDance', cursor: '3' }, CTX());
   await source.live.listChannels({ groupId: 'bikini' }, CTX());
+  await source.live.listChannels({ groupId: 'sexyCam' }, CTX());
   const keywords = requests.map(r => new URL(r.url).searchParams.get('szKeyword'));
-  assert.deepEqual(keywords, ['섹시', '섹시댄스', '비키니']);
+  assert.deepEqual(keywords, ['섹시', '섹시댄스', '비키니', '섹시여캠']);
   const first = new URL(requests[0].url);
   assert.equal(first.hostname, 'sch.sooplive.co.kr');
   assert.equal(first.searchParams.get('m'), 'liveSearch');
@@ -115,6 +117,21 @@ test('lists only public focused rooms with stable ids', async () => {
       logo: { url: 'https://liveimg.sooplive.com/img/mix.jpg', headers: { Referer: PLAY } },
     },
   ]);
+});
+
+test('skips empty pages while paging live channels', async () => {
+  const seen = [];
+  const search = (_request, url) => {
+    const page = url.searchParams.get('nPageNo');
+    seen.push(page);
+    if (page === '1') return body({ RESULT: '1', HAS_MORE_LIST: true, REAL_BROAD: [row({ user_id: 'plain', broad_no: 299574601, hash_tags: '일상' })] });
+    return body({ RESULT: '1', HAS_MORE_LIST: true, REAL_BROAD: [row({ user_id: 'dancer', broad_no: 299574602 })] });
+  };
+  const { host } = createHost(handler({ search }));
+  const page = await plugin(host).live.listChannels({}, CTX());
+  assert.deepEqual(seen, ['1', '2']);
+  assert.deepEqual(page.items.map(i => i.id), ['dancer/299574602']);
+  assert.equal(page.next, '3');
 });
 
 test('uses broad_title as name when the nickname is missing or identical', async () => {

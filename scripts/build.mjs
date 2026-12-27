@@ -9,7 +9,7 @@ const cacheHelper = await readFile(resolve(root, 'src/_shared/cache.js'), 'utf8'
   .then(source => source.replace(/^export\s+/gm, '').replace(/\bexport\s*\{[^}]*\}\s*;?/g, ''));
 const signer = vendor.replace('module.exports = { sign };', 'return { sign, app: portableSign.app };');
 const UPDATE_BASE = 'https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/';
-const CATEGORIES = new Set(['adult-short', 'adult-av', 'adult-anime', 'drama', 'anime']);
+const CATEGORIES = new Set(['adult-short', 'adult-av', 'adult-live', 'adult-anime', 'drama', 'anime']);
 const prelude = 'globalThis.fetch = globalThis.fetch || ((url, options) => globalThis.__hghubFetch ? globalThis.__hghubFetch(url, options) : Promise.reject(new Error("host fetch is not ready")));\n';
 await mkdir(resolve(root, 'dist'), { recursive: true });
 const manifest = {

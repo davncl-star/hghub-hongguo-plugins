@@ -50,6 +50,8 @@ function cover(hg, value) {
   return { url: stableImageRef(url), headers: { Referer: BASE + '/' } };
 }
 function mediaID(viewkey) { return PREFIX + viewkey; }
+// 站方對無 c 參數的詳情頁直接回 Cloudflare managed challenge；列表連結本身都帶 c，帶著任意非空 c 即正常回頁。
+function detailURL(viewkey) { return BASE + '/view_video.php?viewkey=' + viewkey + '&c=1'; }
 function parseMediaID(id) {
   const value = text(id);
   if (!value.startsWith(PREFIX)) return null;
@@ -88,12 +90,10 @@ export default function createPlugin(hg) {
       const title = stripTags(
         /<span[^>]*class=["'][^"']*video-title[^"']*["'][^>]*>([\s\S]*?)<\/span>/i.exec(inner)?.[1] ||
         /<div[^>]*class=["'][^"']*teca946[^"']*["'][^>]*>([\s\S]*?)<\/div>/i.exec(inner)?.[1] ||
+        /<bdi[^>]*>([\s\S]*?)<\/bdi>/i.exec(inner)?.[1] ||
         attr(imgTag, 'title') || attr(imgTag, 'alt') || ''
       );
       if (!title) continue;
-      const videoId = /playvthumb_(\d+)/.exec(inner)?.[1] || '';
-      const coverId = /\/thumb\/(\d+)\./.exec(coverURL)?.[1] || '';
-      if (videoId && coverId && videoId !== coverId) continue;
       seen.add(viewkey);
       out.push({
         id: mediaID(viewkey),
@@ -127,6 +127,7 @@ export default function createPlugin(hg) {
     if (response.status === 429) pluginError(hg, 'RATE_LIMITED', '91视频请求过于频繁');
     if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '91视频请求失败', { details: { status: response.status } });
     if (!html) pluginError(hg, 'PARSE', '91视频页面为空');
+    if (/logged-in members only|最新视频仅限登录用户观看|仅限登录用户观看/i.test(html)) pluginError(hg, 'INTERACTION_REQUIRED', '91视频新影片僅開放登入會員觀看（發佈超過 14 天後可免登入）');
     if (/at least 18 years/i.test(html) && !/view_video\.php/.test(html)) pluginError(hg, 'INTERACTION_REQUIRED', '91视频需要先在浏览器确认年龄');
     return html;
   }
@@ -216,7 +217,7 @@ export default function createPlugin(hg) {
       async getDetail({ id }, ctx) {
         const parsed = parseMediaID(id);
         if (!parsed) pluginError(hg, 'INVALID_ARGUMENT', '91视频 ID 无效');
-        const url = BASE + '/view_video.php?viewkey=' + parsed.viewkey;
+        const url = detailURL(parsed.viewkey);
         const html = await fetchPage(url, ctx);
         const og = property => {
           const tag = new RegExp('<meta[^>]+property=["\']' + property + '["\'][^>]*>', 'i').exec(html)?.[0] || '';
@@ -228,7 +229,7 @@ export default function createPlugin(hg) {
           og('title') || ''), 256);
         const poster = attr(/<video\b[^>]*>/i.exec(html)?.[0] || '', 'poster') || og('image');
         if (!title) pluginError(hg, 'NOT_FOUND', '影片不存在');
-        const description = truncate(stripTags(/<div[^>]*id=["']v_desc["'][^>]*>([\s\S]{0,4000}?)<\/div>/i.exec(html)?.[1] || ''), 1000);
+        const description = truncate(stripTags(/<div[^>]*id=["']?v_desc["']?[^>]*>([\s\S]{0,4000}?)<\/div>/i.exec(html)?.[1] || ''), 1000);
         const authorTag = /<a\b[^>]*href=["'][^"']*UID=[^"']*["'][^>]*>[\s\S]{0,800}?<\/a>/i.exec(html)?.[0] || '';
         const author = stripTags(/<[^>]+class=["'][^"']*title[^"']*["'][^>]*>([\s\S]*?)<\/[a-z]+>/i.exec(authorTag)?.[1] || authorTag);
         const related = cards(html).filter(item => item.id !== mediaID(parsed.viewkey)).slice(0, 12);
@@ -249,7 +250,7 @@ export default function createPlugin(hg) {
       async resolvePlayback({ episodeId }, ctx) {
         const parsed = parseMediaID(episodeId);
         if (!parsed) pluginError(hg, 'INVALID_ARGUMENT', '91视频分集 ID 无效');
-        const referer = BASE + '/view_video.php?viewkey=' + parsed.viewkey;
+        const referer = detailURL(parsed.viewkey);
         const html = await fetchPage(referer, ctx);
         const block = /document\.write\(\s*strencode2\(\s*["']((?:%[0-9a-f]{2})+)["']\s*\)\s*\)/i.exec(html);
         if (!block || block[1].length > 16384) pluginError(hg, 'UNSUPPORTED', '此影片没有可用的 MP4 清晰度');

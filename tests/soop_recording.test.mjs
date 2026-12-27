@@ -96,11 +96,11 @@ test('meta declares identity and domains', () => {
   assert.ok(meta.homepage.includes('sooplive.co.kr'));
 });
 
-test('home lists three theme sections filtered by focus tags', async () => {
+test('home lists theme sections filtered by focus tags', async () => {
   const { host, requests } = createHost(router());
   const source = plugin(host);
   const sections = await source.home.getSections({}, CTX());
-  assert.deepEqual(sections.items.map(s => s.id), ['sexyDance', 'bikini', 'lingerie']);
+  assert.deepEqual(sections.items.map(s => s.id), ['sexyDance', 'bikini', 'lingerie', 'sexyCam']);
   assert.equal(sections.items[0].title, '性感舞蹈');
   assert.equal(sections.items[0].imageAspect, 'portrait');
   const items = sections.items[0].items;
@@ -124,23 +124,26 @@ test('home lists three theme sections filtered by focus tags', async () => {
   assert.equal(items[1].cover.url, 'https://thumb.sooplive.co.kr/vertical.jpg');
   assert.equal(items[2].coverAspect, 9 / 16);
   assert.equal(items[2].cover.url, 'https://thumb.sooplive.co.kr/a.jpg');
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 4);
   const searchUrl = new URL(requests[0].url);
   assert.equal(searchUrl.hostname, 'sch.sooplive.co.kr');
   assert.equal(searchUrl.searchParams.get('szKeyword'), '섹시댄스');
   assert.equal(searchUrl.searchParams.get('szFileType'), 'REVIEW');
   assert.equal(searchUrl.searchParams.get('nPageNo'), '1');
   assert.equal(searchUrl.searchParams.get('szOrder'), 'view_cnt');
+  assert.equal(searchUrl.searchParams.get('isHashSearch'), '1');
   assert.equal(requests[0].headers.Referer, 'https://vod.sooplive.co.kr/player/');
   assert.equal(new URL(requests[1].url).searchParams.get('szKeyword'), '비키니');
   assert.equal(new URL(requests[2].url).searchParams.get('szKeyword'), '란제리');
+  assert.equal(new URL(requests[2].url).searchParams.get('isHashSearch'), '0');
+  assert.equal(new URL(requests[3].url).searchParams.get('szKeyword'), '섹시여캠');
 });
 
 test('section paging and catalog categories reuse search', async () => {
   const { host, requests } = createHost(router());
   const source = plugin(host);
   const cats = await source.catalog.getCategories();
-  assert.deepEqual(cats.map(c => c.id), ['sexyDance', 'bikini', 'lingerie']);
+  assert.deepEqual(cats.map(c => c.id), ['sexyDance', 'bikini', 'lingerie', 'sexyCam']);
   const page1 = await source.catalog.list({ categoryId: 'bikini' }, CTX());
   assert.equal(page1.next, '2');
   assert.equal(new URL(requests[0].url).searchParams.get('szKeyword'), '비키니');
@@ -151,6 +154,24 @@ test('section paging and catalog categories reuse search', async () => {
   assert.equal(section.next, null);
   await assert.rejects(() => source.home.listSection({ sectionId: 'nope' }, CTX()), e => e.code === 'INVALID_ARGUMENT');
   await assert.rejects(() => source.home.listSection({ sectionId: 'sexyDance', cursor: '0' }, CTX()), e => e.code === 'INVALID_ARGUMENT');
+});
+
+test('skips sparse pages until content is found and survives relaxed categories', async () => {
+  const seen = [];
+  const pages = {
+    '1': [row({ title_no: 208203401, title: '차단', grade: 19 })],
+    '2': [row({ title_no: 208203402, title: '비키니 여행', vod_category: '00740000', hash_tags: ['여캠', '비키니'] })],
+  };
+  const search = (_request, url) => {
+    const page = url.searchParams.get('nPageNo');
+    seen.push(page);
+    return body({ RESULT: 1, HAS_MORE_LIST: page === '1', DATA: pages[page] || [] });
+  };
+  const { host } = createHost(router({ search }));
+  const res = await plugin(host).catalog.list({ categoryId: 'bikini' }, CTX());
+  assert.deepEqual(seen, ['1', '2']);
+  assert.deepEqual(res.items.map(i => i.id), ['208203402']);
+  assert.equal(res.next, null);
 });
 
 test('search rejects broken structure and handles empty query', async () => {

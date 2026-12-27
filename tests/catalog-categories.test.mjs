@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'src/catalog.json'), 'utf8'));
-const allowed = new Set(['adult-short', 'adult-av', 'adult-anime', 'drama', 'anime']);
+const allowed = new Set(['adult-short', 'adult-av', 'adult-live', 'adult-anime', 'drama', 'anime']);
 
 test('every catalog entry has a valid category', () => {
   assert.equal(catalog.plugins.length, 75);

@@ -135,7 +135,7 @@ export const meta = {
   description: 'RouVideo 站源：推薦、分類、搜尋、詳情與 PNG-HLS 原生播放',
   homepage: 'https://rou.video',
   defaultHeaders: { Referer: 'https://rou.video/' },
-  timeouts: { read: 30, playback: 60 },
+  timeouts: { read: 30, playback: 60, transform: 10 },
   linkDomains: ['rou.video'],
   requires: [{ type: 'feature', name: 'transform.segment' }]
 };

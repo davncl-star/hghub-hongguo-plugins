@@ -44,6 +44,7 @@ function router(over = {}) {
   return (request) => {
     const url = new URL(request.url);
     if (url.hostname === 'sch.sooplive.co.kr') {
+      if (over.search) return over.search(request, url);
       if (url.searchParams.get('szKeyword') === '란제리') return body({ RESULT: 1, DATA: [], HAS_MORE_LIST: false });
       return body({ RESULT: 1, DATA: [row(), row({ title_no: '210986514', title: '비키니', hash_tags: ['비키니'] }), row({ title_no: '210986515', title: ' 일반 ', hash_tags: ['일반'] }), row({ title_no: '210986516', title: ' 19+ ', grade: '19', hash_tags: ['섹시댄스'] }), row({ title_no: '210986517', title: ' 유료 ', ppv: true, hash_tags: ['섹시댄스'] })], HAS_MORE_LIST: true });
     }
@@ -67,7 +68,7 @@ test('home sections filter by focus tags and drop blocked rows', async () => {
   const { host, requests } = hostFor(router());
   const source = plugin(host);
   const sections = await source.home.getSections({}, CTX());
-  assert.deepEqual(sections.items.map(s => s.id), ['sexyDance', 'bikini']);
+  assert.deepEqual(sections.items.map(s => s.id), ['sexyDance', 'bikini', 'sexyCam']);
   assert.deepEqual(sections.items[0].items.map(i => i.id), ['210986513', '210986514']);
   const first = sections.items[0].items[0];
   assert.equal(first.type, 'short');
@@ -77,6 +78,43 @@ test('home sections filter by focus tags and drop blocked rows', async () => {
   assert.equal(first.author.name, '알파뀨');
   assert.equal(requests[0].url.includes('szKeyword=' + encodeURIComponent('섹시댄스')), true);
   assert.equal(requests[0].url.includes('szFileType=CATCH'), true);
+  assert.equal(requests[0].url.includes('isHashSearch=1'), true);
+});
+
+test('lingerie feed accepts title matches and home marks more pages', async () => {
+  const search = (_request, url) => {
+    if (url.searchParams.get('szKeyword') === '란제리') {
+      return body({ RESULT: 1, HAS_MORE_LIST: true, DATA: [row({ title_no: '210986701', title: '[캐치] 란제리 룩', hash_tags: [] })] });
+    }
+    return body({ RESULT: 1, HAS_MORE_LIST: true, DATA: [row()] });
+  };
+  const { host } = hostFor(router({ search }));
+  const source = plugin(host);
+  const sections = await source.home.getSections({}, CTX());
+  assert.ok(sections.items.every(s => s.more === true));
+  const lingerie = sections.items.find(s => s.id === 'lingerie');
+  assert.deepEqual(lingerie.items.map(i => i.id), ['210986701']);
+  const scope = hostFor(router({ view: () => body({ result: 1, data: detailData({ title: '[캐치] 란제리', hash_tags: [] }) }) }));
+  const item = await plugin(scope.host).media.getDetail({ id: VOD_ID }, CTX());
+  assert.equal(item.title, '[캐치] 란제리');
+});
+
+test('skips sparse pages until content is found', async () => {
+  const seen = [];
+  const pages = {
+    '1': [row({ title_no: '210986601', title: '차단', grade: '19' })],
+    '2': [row({ title_no: '210986602', title: '비키니', hash_tags: ['비키니'], vod_category: '00740000' })],
+  };
+  const search = (_request, url) => {
+    const page = url.searchParams.get('nPageNo');
+    seen.push(page);
+    return body({ RESULT: 1, HAS_MORE_LIST: page === '1', DATA: pages[page] || [] });
+  };
+  const { host } = hostFor(router({ search }));
+  const res = await plugin(host).catalog.list({ categoryId: 'bikini' }, CTX());
+  assert.deepEqual(seen, ['1', '2']);
+  assert.deepEqual(res.items.map(i => i.id), ['210986602']);
+  assert.equal(res.next, null);
 });
 
 test('catalog lists a feed by page and cursor', async () => {
