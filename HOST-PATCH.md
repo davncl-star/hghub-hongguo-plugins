@@ -5,7 +5,7 @@ Patch SHA256: `297EAC9EEE40DEBE7319F09A8CAF7E357AA8ADD49F06BAB3AE97428DF056B725`
 Cancel-fault patch SHA256: `B981C88CE6DEECE919A2513107E515041E9461CB0EC61EB77A1ECE44337CD1C7`（1 檔，18 insertions / 1 deletion）。
 Image-singleflight patch SHA256: `36870FAE5F580762E384F95C28A89F6DDA1CEFF74BA80FE7974EAC73353D6AC6`（以 v0.0.11 的 `media.rs` 為基準）。
 
-本插件集曾修改 HGhub host：原版不會啟用 `cenc`，青空 WebView 登入也需要把 `localStorage` token 透傳給插件。公開倉庫只附 patch 與本說明，不含修改後的 APK。
+本插件集曾修改 HGhub host：原版不會啟用 `cenc`，青空 WebView 登入也需要把 `localStorage` token 透傳給插件。完整 patch 見 `host-patch/`，正式簽名的修改版 APK 見 GitHub Releases：https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13（`hghub-0.0.13-release.apk`）。
 
 ## 修改範圍
 
@@ -101,3 +101,12 @@ Android 請在一般 Tauri Android build 前套用完整 patch（含 `LoginWebVi
 - `src-tauri/crates/hpp/src/media.rs`：圖片磁碟快取命中時若 age > 24h 更新 mtime，使 TTL／淘汰按最後使用時間。
 - 前端：`BrowsePages.tsx` 分類 picker 使用 `sourceCategories.ts` 的 6 類分組（adult-short 成人短片、adult-av 成人AV、adult-live 成人直播、adult-anime 成人動漫、drama 劇集、anime 動漫，未知歸其他）；`LiveBrowser.tsx`／`LivePage.tsx` 在分類頁對直播源直接顯示頻道列表（移除「直播」入口）；`protocol.ts` 新增 `category`／`network`；`refined-pages.css` 對應樣式。
 - 建置與安裝：arm64 debug APK 264,114,029 bytes（2026-12-27 22:58:53），Mi 8 安裝時間 2026-12-27 23:00:06（versionName 0.0.13）。實機驗證：分類 picker 6 類（75 源）可篩選；CAM4 直接顯示 19 個頻道並可播（720x1280）；RouVideo 可播（1280x720 HLS）；91視頻新片登入牆提示、舊片可播。
+
+## 正式 release APK（0.0.13，2027-01-01）
+
+- 資產：`hghub-0.0.13-release.apk`（14,693,001 bytes，arm64-v8a，minSdk 24，targetSdk 36，package `com.hghub.player`，versionName `0.0.13`，versionCode `13`）。
+- 建置：Rust release profile（LTO、opt-level `s`、strip、panic abort）＋ Gradle `assembleArm64Release`（R8，`isMinifyEnabled = true`）；非 debuggable、`usesCleartextTraffic=false`。
+- 簽名憑證：`CN=HGhub Hongguo, OU=Release, O=davncl-star, C=TW`，SHA-256 `65:74:8F:32:2D:FD:E6:A5:BD:84:70:1C:E0:2A:89:DB:B0:8E:40:01:F0:97:72:B8:72:72:2A:C6:A8:22:63:32`。
+- APK SHA-256：`C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`。
+- 與既有 Android Debug 金鑰版本簽名不同，不能覆蓋安裝；需先卸載舊版。
+- 實機驗證：同一顆 unsigned release APK 以 debug 憑證簽成測試版（904 個非 META-INF 條目與正式 APK 逐一比對 0 差異），在 Mi 8 以 `adb install -r` 成功安裝、保留資料並啟動；插件中心顯示「75 個來源已啟用」，無 FATAL EXCEPTION。正式簽名 APK 已用 `apksigner verify`（v2/v3）與 `zipalign -c -v 4` 驗證通過。

@@ -113,13 +113,13 @@
 
 - 已套用 `host-patch/hghub-cenc.patch`、`host-patch/hghub-cancel-fault.patch` 與 `host-patch/hghub-image-singleflight.patch` 的 HGhub；三者分別處理 CENC／WebView／首頁排版、取消請求誤熔斷，以及圖片重複下載與在飛下載被取消。
 - 宿主須宣告 `cenc` feature；未套用 host patch 時，紅果外掛會保持停用。
-- RouVideo 與肉視頻短劇需要宿主宣告 `transform.segment` feature；本輪宿主 fork 已在 `hpp/src/manager.rs` 的 requirements 白名單加入 `transform.segment` 並重建 APK，Mi 8 已安裝並實機驗證 RouVideo 播放（1280x720 HLS）。最新 APK 為 264,114,029 bytes（2026-12-27 22:58:53），另含 base64 位元組橋接、browser transport、`stable_revision`、`meta.category`／`meta.network`、分類頁 6 類（含成人直播）與直播源直接顯示頻道；未包含此改動的舊宿主會顯示不兼容。
+- RouVideo 與肉視頻短劇需要宿主宣告 `transform.segment` feature；宿主 fork 已在 `hpp/src/manager.rs` 的 requirements 白名單加入 `transform.segment`，另含 base64 位元組橋接、browser transport、`stable_revision`、`meta.category`／`meta.network`、分類頁 6 類（含成人直播）與直播源直接顯示頻道。正式簽名 release APK（0.0.13，arm64，14,693,001 bytes）見 https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13；未包含此改動的舊宿主會顯示不兼容。
 - 青空登入須宿主支援 `webview` 與 `localStorageKey` 完成條件。
 - 分類首頁每類 5 項、每源 3 併發與跨重啟緩存／缓存清理需 HGhub 0.0.13；AVToday 播放修正只依 HPP 1.0。
 
 ## HGhub 宿主修改
 
-本插件集曾修改 HGhub host。修改基於 commit `9a2585edd21ed6117625d97894290d6c6558f2b5`（HGhub 0.0.6），共 17 個檔案（384 insertions / 30 deletions）；完整 diff 見 `host-patch/hghub-cenc.patch`，逐檔說明見 `HOST-PATCH.md`。公開倉庫只附 patch，不含修改後的 APK。
+本插件集曾修改 HGhub host。修改基於 commit `9a2585edd21ed6117625d97894290d6c6558f2b5`（HGhub 0.0.6），共 17 個檔案（384 insertions / 30 deletions）；完整 diff 見 `host-patch/hghub-cenc.patch`，逐檔說明見 `HOST-PATCH.md`。正式簽名的修改版 APK 見 GitHub Releases：https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13（`hghub-0.0.13-release.apk`，SHA-256 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）。
 
 - **CENC 解密（紅果）**：`src-tauri/crates/hpp/src/media/cenc.rs`（新增 AES-128-CTR 解密）、`media.rs`（128 MiB CENC 緩衝與 proxy 分支）、`model.rs`（`decryption` 欄位驗證）、`manager.rs`（`cenc` feature）、`Cargo.toml` / 兩份 `Cargo.lock`、`src/plugins/protocol.ts`、`src-tauri/crates/hpp/src/prelude.js`、`docs/plugin-protocol/09-media-transport.md`、`docs/developers/status.md`。
 - **WebView 登入（青空）**：`src-tauri/crates/hpp/src/web_login.rs`（`local_storage_key` / `local_storage`）、`src-tauri/crates/hpp/src/runtime.rs`（回傳 `localStorage`）、`src-tauri/src/windows_login.rs`、`src-tauri/android/LoginWebViewActivity.kt`（`evaluateJavascript` 抓取 `sorani_auth_token`）。
@@ -130,11 +130,12 @@
 
 ## 安裝
 
-1. 建置：`npm run build`
-2. 將 `dist` 目錄整體傳到 Android 裝置。
-3. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
-4. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘站源按需逐檔導入。
-5. 青空第一次播放前，從插件頁完成 WebView 登入。
+1. 安裝宿主：從 https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13 下載 `hghub-0.0.13-release.apk`（arm64-v8a）。若手機上已有舊的 Android Debug 金鑰簽名版，因簽名不同必須先卸載（會清除 App 內資料、插件與登入狀態）再安裝。
+2. 建置插件：`npm run build`
+3. 將 `dist` 目錄整體傳到 Android 裝置。
+4. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
+5. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘站源按需逐檔導入。
+6. 青空第一次播放前，從插件頁完成 WebView 登入。
 
 manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
 
@@ -224,8 +225,8 @@ npm run test:cenc-host
 
 https://github.com/davncl-star/hghub-hongguo-plugins
 
-可直接從倉庫下載 `dist/*.js` 逐檔導入。首次安装後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；75 個插件都已寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
+可直接從倉庫下載 `dist/*.js` 逐檔導入；宿主 APK 見 GitHub Releases v0.0.13。首次安裝後，若限制級來源未出現在插件中心，請到「設定 → 顯示成人內容」開啟；插件安裝後會寫入 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 ## 分發
 
-`dist` 包含 75 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-<version>.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步現行口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。本專案不自動上傳。
+`dist` 包含 75 個單檔 JS、`manifest.json`、README、SOURCES、TROUBLESHOOTING、插件開發手冊與範例、FIXES 文件、LICENSE、NOTICE 與 host patch。交付包為 `hghub-hongguo-<version>.zip`（`python scripts/package.py` 產生），SHA256 以交付時回報為準（README 本身也進 ZIP，寫死 hash 會自我失效）。ZIP 內 `SOURCES.md` 已同步現行口徑，不再顯示 v0.3.0 的「16 個片源不可用」舊快照。宿主 APK 已於 2027-01-01 手動發佈到 GitHub Releases v0.0.13；插件 ZIP 不自動上傳。
