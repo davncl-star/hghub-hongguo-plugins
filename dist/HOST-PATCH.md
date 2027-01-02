@@ -108,7 +108,7 @@ Android 請在一般 Tauri Android build 前套用完整 patch（含 `LoginWebVi
 - 建置：Rust release profile（LTO、opt-level `s`、strip、panic abort）＋ Gradle `assembleArm64Release`（R8，`isMinifyEnabled = true`）；非 debuggable、`usesCleartextTraffic=false`。
 - 簽名憑證：`CN=HGhub Hongguo, OU=Release, O=davncl-star, C=TW`，SHA-256 `65:74:8F:32:2D:FD:E6:A5:BD:84:70:1C:E0:2A:89:DB:B0:8E:40:01:F0:97:72:B8:72:72:2A:C6:A8:22:63:32`。
 - APK SHA-256：`DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`（2027-01-02 17:20:41 重新簽發，包含下方「播放完成後從頭開始」修正；取代 2027-01-01 的 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）。
-- 注意：GitHub Releases v0.0.13 目前仍是 2027-01-01 版本的 `hghub-0.0.13-release.apk`（SHA-256 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）；2027-01-02 重新簽發、含「播放完成後從頭開始」修正的 `DB826...` 版本尚未上傳 Release，目前只部署於 Mi 8 與 Y700。
+- 已於 2027-01-02 18:14（UTC 10:14:22Z）將 2027-01-02 重新簽發、含「播放完成後從頭開始」修正的 `DB826...` 版本上傳覆蓋 GitHub Releases v0.0.13 的 `hghub-0.0.13-release.apk`（舊版為 2027-01-01 的 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）；Release asset digest 回讀為 `sha256:db82622ff7eabfe73da6b562b976a30499bff279fb8e34eb8f12fda49d011c0f`。
 - 與既有 Android Debug 金鑰版本簽名不同，不能覆蓋安裝；需先卸載舊版。
 - 實機驗證：同一顆 unsigned release APK 以 debug 憑證簽成測試版（904 個非 META-INF 條目與正式 APK 逐一比對 0 差異），在 Mi 8 以 `adb install -r` 成功安裝、保留資料並啟動；插件中心顯示「75 個來源已啟用」，無 FATAL EXCEPTION。正式簽名 APK 已用 `apksigner verify`（v2/v3）與 `zipalign -c -v 4` 驗證通過。
 

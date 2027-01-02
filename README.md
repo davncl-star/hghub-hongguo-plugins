@@ -120,7 +120,7 @@
 
 ## HGhub 宿主修改
 
-本插件集曾修改 HGhub host。修改基於 commit `9a2585edd21ed6117625d97894290d6c6558f2b5`（HGhub 0.0.6），共 17 個檔案（384 insertions / 30 deletions）；完整 diff 見 `host-patch/hghub-cenc.patch`，逐檔說明見 `HOST-PATCH.md`。正式簽名的修改版 APK 見 GitHub Releases：https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13（`hghub-0.0.13-release.apk`，SHA-256 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）。2027-01-02 重新簽發、含「播放完成後從頭開始」修正的版本 SHA-256 為 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`，已部署 Mi 8／Y700，尚未上傳 GitHub Release。
+本插件集曾修改 HGhub host。修改基於 commit `9a2585edd21ed6117625d97894290d6c6558f2b5`（HGhub 0.0.6），共 17 個檔案（384 insertions / 30 deletions）；完整 diff 見 `host-patch/hghub-cenc.patch`，逐檔說明見 `HOST-PATCH.md`。正式簽名的修改版 APK 見 GitHub Releases：https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13（`hghub-0.0.13-release.apk`，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`）。此為 2027-01-02 重新簽發、含「播放完成後從頭開始」修正的版本，已於 2027-01-02 18:14（UTC 10:14:22Z）上傳覆蓋 Release asset（前版為 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）。
 
 - **CENC 解密（紅果）**：`src-tauri/crates/hpp/src/media/cenc.rs`（新增 AES-128-CTR 解密）、`media.rs`（128 MiB CENC 緩衝與 proxy 分支）、`model.rs`（`decryption` 欄位驗證）、`manager.rs`（`cenc` feature）、`Cargo.toml` / 兩份 `Cargo.lock`、`src/plugins/protocol.ts`、`src-tauri/crates/hpp/src/prelude.js`、`docs/plugin-protocol/09-media-transport.md`、`docs/developers/status.md`。
 - **WebView 登入（青空）**：`src-tauri/crates/hpp/src/web_login.rs`（`local_storage_key` / `local_storage`）、`src-tauri/crates/hpp/src/runtime.rs`（回傳 `localStorage`）、`src-tauri/src/windows_login.rs`、`src-tauri/android/LoginWebViewActivity.kt`（`evaluateJavascript` 抓取 `sorani_auth_token`）。
@@ -134,12 +134,13 @@
 
 1. 安裝宿主：從 https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13 下載 `hghub-0.0.13-release.apk`（arm64-v8a）。若手機上已有舊的 Android Debug 金鑰簽名版，因簽名不同必須先卸載（會清除 App 內資料、插件與登入狀態）再安裝。
 2. 建置插件：`npm run build`
-3. 將 `dist` 目錄整體傳到 Android 裝置。
-4. 在 HGhub「插件中心 → 導入與訂閱 → 選擇插件文件」直接選擇單一 JS。
-5. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒；其餘站源按需逐檔導入。
-6. 青空第一次播放前，從插件頁完成 WebView 登入。
+3. 一次導入全部 75 個插件：在 HGhub「插件中心 → 导入与订阅」的「从网址导入插件或订阅列表」輸入 `https://raw.githubusercontent.com/davncl-star/hghub-hongguo-plugins/main/dist/manifest.json`，按「读取列表或插件」，預覽後勾選「全选可安装条目」及「导入所选插件（75）」。此清單的 `url` 為相對路徑，會相對於 `dist/manifest.json` 解析到同目錄的 75 個 JS，無須逐檔導入。
+4. 無法連 `raw.githubusercontent.com` 時，改用可達的代理／鏡像，或將 `dist` 目錄整體傳到 Android 裝置，在「插件中心 → 导入与订阅 → 选择列表所在目录」授權 dist 目錄後選擇 `manifest.json`；也可用「选择插件文件」逐檔選擇單一 JS。
+5. 新手機安裝後預設關閉「显示成人内容」，47 個 `mature` 站源會被隱藏；到「設定 → 显示成人内容」開啟後即可看到全部 75 個來源。
+6. 確認所需來源（例如 `紅果`、`青空`、`AGE動漫`、`51吃瓜`）狀態為已就緒。
+7. 青空第一次播放前，從插件頁完成 WebView 登入。
 
-manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
+若 manifest 預覽顯示舊版殘留或條目錯誤，可用「选择插件文件」直接選擇單一 JS。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 Android app-specific 路徑：`/sdcard/Android/data/com.hghub.player/files/hghub-hongguo/`。
 
@@ -217,7 +218,7 @@ npm run test:cenc-host
 - 2026-12-27 Wave 4／5（v0.6.22 版本線）：站源 63 → 75；新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty。430/430 unit tests、75/75 合約檢查；宿主 fork 補 `transform.segment` 白名單並重建 APK，Mi 8 已裝 75 插件並完成五個直播源、91短劇、PopkonTV 短视频／錄播、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、CamwhoresBay 亞洲錄播、SOOP 短视频的實機播放驗收（詳見 `SOURCES.md` 與 `WAVE4-HANDOFF.md`）。
 - 2026-12-28 第二輪修復（v0.6.22 版本線）：新增「成人直播」分類（6 類、75 源：成人短片 15／成人AV 23／成人直播 5／成人動漫 5／劇集 25／動漫 2），直播源選中後直接顯示頻道；黃果AI、禁果短劇、黃豆、帝果移入成人短片；SOOP 短视频改用標題搜尋與 cursor 分頁；91視頻詳情補 `&c=1`、新片登入牆改回 `INTERACTION_REQUIRED`、舊片可播；RouVideo 在新 APK 可播。438/438 unit tests、75/75 合約檢查；最新宿主 APK 264,114,029 bytes（0.0.13）已安裝 Mi 8 並實機驗證，詳見 `SOURCES.md`、`HOST-PATCH.md` 與 `WAVE4-HANDOFF.md`。
 - 2027-01-01（v0.6.22 版本線）：AGE動漫改讀 `/v2/catalog`、`/v2/update`、`/v2/rank`，首頁改為「目录」「一周更新」「排行榜 · 周榜／月榜／总榜」五段，分類與分頁同步改造；真實上游驗證五段筆數 10／24／50／50／50，446/446 unit tests、75/75 合約檢查通過，QuickJS 整合測試通過，Mi 8 實機畫面確認。青空目錄查詢補 `enabled=true`、`sortMode=latest`、`sortDesc=true`，首頁三分類獨立容錯，並將 HTTP timeoutMs 調為 8000 以在宿主 20 秒上限前回報上游超時；因 `api.sorani.cc`／`www.sorani.net` TCP 443 逾時，目前無法驗證列表成功。插件已部署至 Mi 8 `62e1d64c`、Y700 `HA2JDK5C` 與 TB372FC `HA1VQM1G`（75 插件、index 75 筆全部啟用）。
- - 2027-01-02（v0.6.22 版本線）：修正宿主連續播放邏輯——完全播放一次後，下次再開從最開始（0 秒），片庫已播完項目顯示「从头开始」並清除續播進度；前端單元測試 13/13、瀏覽器實測 3 項通過。重新簽發正式 release APK `hghub-0.0.13-release.apk`（14,693,001 bytes，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`；GitHub Releases v0.0.13 仍是舊的 `C64C220B...`，尚未上傳）並部署至 Mi 8 `62e1d64c`、Y700 `HA2JDK5C`：兩台均保留 App 資料，插件中心顯示 75 個來源已啟用、v0.6.22。446/446 unit tests、75/75 合約檢查通過。詳見 `HOST-PATCH.md`。
+ - 2027-01-02（v0.6.22 版本線）：修正宿主連續播放邏輯——完全播放一次後，下次再開從最開始（0 秒），片庫已播完項目顯示「从头开始」並清除續播進度；前端單元測試 13/13、瀏覽器實測 3 項通過。重新簽發正式 release APK `hghub-0.0.13-release.apk`（14,693,001 bytes，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`）並部署至 Mi 8 `62e1d64c`、Y700 `HA2JDK5C`：兩台均保留 App 資料，插件中心顯示 75 個來源已啟用、v0.6.22；同日 18:14 已上傳覆蓋 GitHub Releases v0.0.13 的 APK asset。446/446 unit tests、75/75 合約檢查通過。詳見 `HOST-PATCH.md`。
 
 ## 文件
 
