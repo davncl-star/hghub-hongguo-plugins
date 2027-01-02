@@ -41,7 +41,7 @@
 - 使用者需求：完全播放一次之後，下次再開要返回最開始。
 - 實作（宿主 fork，`.out/upstream-hghub`）：新增 `src/plugins/playbackProgress.ts`；修改 `src/components/VideoSurface.tsx`、`src/plugins/PluginMediaDetail.tsx`、`src/plugins/LibraryPage.tsx`、`src/plugins/ImmersiveHome.tsx`。詳見 `HOST-PATCH.md`「Host 端：播放完成後從頭開始（2027-01-02）」。
 - 驗證：`node --experimental-test-module-mocks --test tests/playbackProgress.test.ts tests/*.test.ts` 13/13；`node scripts/.run-playback-restart-dist.mjs` 連續兩次 exit 0（單集播完重開從 0、多集播完清歷史停 ep1/0、詳情頁顯示「立即播放」）。
-- 正式 release APK：`hghub-0.0.13-release.apk`，14,693,001 bytes，2027-01-02 17:20:41，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`（v2/v3 verified）。README.md 與 HOST-PATCH.md 已更新。
+- 正式 release APK：`hghub-0.0.13-release.apk`，14,693,001 bytes，2027-01-02 17:20:41，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`（v2/v3 verified；尚未上傳 GitHub Release，Release v0.0.13 目前仍是 2027-01-01 的 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）。README.md 與 HOST-PATCH.md 已更新。
 - 部署與實機驗收（保留 App 資料）：Mi 8 `62e1d64c` 與 Y700 `HA2JDK5C` 均安裝官方 release 簽名 APK；兩台插件中心顯示「已安装 75」、v0.6.22，首頁正常載入，Mi 8 收藏仍保留；Y700 個人頁顯示 19 部作品與「插件中心 75 个来源已启用」。
 - 插件建置／測試：`node scripts/build.mjs` 75 plugins v0.6.22；`node --test "tests/*.test.mjs"` 446/446 pass；`node scripts/check-plugin.mjs` 75/75。
 - 文件更新後由 `node scripts/build.mjs` 同步到 `dist/README.md` 與 `dist/HOST-PATCH.md`。
