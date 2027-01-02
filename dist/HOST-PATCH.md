@@ -107,9 +107,20 @@ Android 請在一般 Tauri Android build 前套用完整 patch（含 `LoginWebVi
 - 資產：`hghub-0.0.13-release.apk`（14,693,001 bytes，arm64-v8a，minSdk 24，targetSdk 36，package `com.hghub.player`，versionName `0.0.13`，versionCode `13`）。
 - 建置：Rust release profile（LTO、opt-level `s`、strip、panic abort）＋ Gradle `assembleArm64Release`（R8，`isMinifyEnabled = true`）；非 debuggable、`usesCleartextTraffic=false`。
 - 簽名憑證：`CN=HGhub Hongguo, OU=Release, O=davncl-star, C=TW`，SHA-256 `65:74:8F:32:2D:FD:E6:A5:BD:84:70:1C:E0:2A:89:DB:B0:8E:40:01:F0:97:72:B8:72:72:2A:C6:A8:22:63:32`。
-- APK SHA-256：`C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`。
+- APK SHA-256：`DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`（2027-01-02 17:20:41 重新簽發，包含下方「播放完成後從頭開始」修正；取代 2027-01-01 的 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）。
 - 與既有 Android Debug 金鑰版本簽名不同，不能覆蓋安裝；需先卸載舊版。
 - 實機驗證：同一顆 unsigned release APK 以 debug 憑證簽成測試版（904 個非 META-INF 條目與正式 APK 逐一比對 0 差異），在 Mi 8 以 `adb install -r` 成功安裝、保留資料並啟動；插件中心顯示「75 個來源已啟用」，無 FATAL EXCEPTION。正式簽名 APK 已用 `apksigner verify`（v2/v3）與 `zipalign -c -v 4` 驗證通過。
+
+## Host 端：播放完成後從頭開始（2027-01-02）
+
+這一段改動在宿主前端，不在插件；舊 APK 更新插件仍會保留舊的續播行為。
+
+- 新增 `src/plugins/playbackProgress.ts`：`NEAR_END_SECONDS = 1`；`isResumableProgress({ positionSec, durationSec })` 要求位置為有限正數，且若時長有效、位置已到 `durationSec - 1` 以內則視為已播完、不再續播；`resumePosition()`、`firstPlayableEpisode()`、`hasPlayableNextEpisode()`、`afterPlaybackEnded(hasNextPlayable, autoNext)`（回傳 `restart`／`stay`／`advance`）。
+- `src/components/VideoSurface.tsx`：metadata 的 `position > 0` 且時長有效時，若位置在結尾 1 秒內從 `0` 開始，否則續播位置限制在 `duration - 0.15`。
+- `src/plugins/PluginMediaDetail.tsx`：加入 `completed` ref 與 `restartWorkProgress()`；初始位置改用 `resumePosition()`。播完時先 `library.progress.end` 並把位置歸零：沒有下一可播集（或 `fullPlayback` 佇列結尾）呼叫 `restartWorkProgress()`（移除歷史、寫回首集與 `positionSec: 0`）；有下一集且自動連播開啟則前進下一集。單集作品播完後退回片庫／重開都從 0 開始，不再停在結尾。
+- `src/plugins/LibraryPage.tsx`：歷史列表用 `isResumableProgress()` 判斷，已播完顯示「从头开始」而非「看到 mm:ss」。
+- `src/plugins/ImmersiveHome.tsx`：首頁佇列播到最後一項時，`presentation.onNext` 回到佇列第一項。
+- 驗證：`tests/playbackProgress.test.ts` 等前端單元測試 13/13 pass；瀏覽器端對真 dev_host 的 `scripts/test-playback-restart.mjs` 連續兩次 exit 0，涵蓋單集播完重開從 0（首次播放時間 0.2091 秒）、多集播完清除歷史停在 ep1/0、詳情頁顯示「立即播放」不再顯示「继续观看」。
 
 ## 裝置相容性：Lenovo TB372FC 黑屏（DuraSpeed，2027-01-02）
 

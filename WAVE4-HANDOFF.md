@@ -34,7 +34,17 @@
 - 宿主（`.out/upstream-hghub`）：`wire.rs` 的 `Transfer::Bytes` 改 base64 字串、`prelude.js` 加 `bytesToBase64`／`base64ToBytes`；`manager.rs` 以 `stable_revision(dir,id,endpoint)` 取代隨機 uuid、`with_browser_transport`、requirements 加 `transform.segment`；新增 browser transport（`browser.rs`、`network.rs`、`network/api.rs`、`android_browser.rs`、`windows_browser.rs`、`BrowserWebViewPlugin.kt`、`docs/developers/browser-transport.md`）；`model.rs` Meta 新增 `category`／`network`；`media.rs` 圖片快取命中更新 mtime；前端 6 類分類 picker 與直播源直接顯示頻道（`sourceCategories.ts`、`BrowsePages.tsx`、`LiveBrowser.tsx`、`LivePage.tsx`、`refined-pages.css`）。
 - 最新宿主 APK：`.out/upstream-hghub/src-tauri/gen/android/app/build/outputs/apk/arm64/debug/app-arm64-debug.apk`，264,114,029 bytes，2026-12-27 22:58:53；Mi 8 安裝時間 2026-12-27 23:00:06（0.0.13）。
 - Mi 8 實機驗證：分類 picker 顯示 75 個與 6 類分組；選 CAM4 直接顯示 19 個頻道，點 Domm99 播放 720x1280、readyState 4、currentTime 55 秒、paused false；RouVideo 詳情「雲盤高質露臉洩密！山東青島極品大奶禦姐翟希瑤性愛日常」→ 播放 1280x720 HLS、readyState 4、currentTime 495.77 遞增、duration 592.12；91視頻新片登入牆提示、舊片可播（見上）。
-- 未提交：第二輪插件修改（README.md、SOURCES.md、dist、scripts/build.mjs、src/catalog.json、src/porn91.js、src/rouvideo.js、src/soop*.js、tests 等）與宿主 fork 修改尚在工作樹，未 commit／push。
+ - 第二輪插件修改已提交（`4c3886b`、`b53f981`）；2027-01-01 的 AGE動漫／青空與 TB372FC 文件修改已提交為 `2e22f28`。
+
+### 0.2 第三輪：連續播放與正式 release 部署（2027-01-02）
+
+- 使用者需求：完全播放一次之後，下次再開要返回最開始。
+- 實作（宿主 fork，`.out/upstream-hghub`）：新增 `src/plugins/playbackProgress.ts`；修改 `src/components/VideoSurface.tsx`、`src/plugins/PluginMediaDetail.tsx`、`src/plugins/LibraryPage.tsx`、`src/plugins/ImmersiveHome.tsx`。詳見 `HOST-PATCH.md`「Host 端：播放完成後從頭開始（2027-01-02）」。
+- 驗證：`node --experimental-test-module-mocks --test tests/playbackProgress.test.ts tests/*.test.ts` 13/13；`node scripts/.run-playback-restart-dist.mjs` 連續兩次 exit 0（單集播完重開從 0、多集播完清歷史停 ep1/0、詳情頁顯示「立即播放」）。
+- 正式 release APK：`hghub-0.0.13-release.apk`，14,693,001 bytes，2027-01-02 17:20:41，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`（v2/v3 verified）。README.md 與 HOST-PATCH.md 已更新。
+- 部署與實機驗收（保留 App 資料）：Mi 8 `62e1d64c` 與 Y700 `HA2JDK5C` 均安裝官方 release 簽名 APK；兩台插件中心顯示「已安装 75」、v0.6.22，首頁正常載入，Mi 8 收藏仍保留；Y700 個人頁顯示 19 部作品與「插件中心 75 个来源已启用」。
+- 插件建置／測試：`node scripts/build.mjs` 75 plugins v0.6.22；`node --test "tests/*.test.mjs"` 446/446 pass；`node scripts/check-plugin.mjs` 75/75。
+- 文件更新後由 `node scripts/build.mjs` 同步到 `dist/README.md` 與 `dist/HOST-PATCH.md`。
 ## 1. 目前狀態：Wave 3 已完成
 
 ### 1.1 驗證基線（2026-12-27 實跑）
@@ -178,7 +188,7 @@ node scripts/check-plugin.mjs   # 63 個插件合約檢查全過
 ## 5. 本輪開放問題（2026-12-27 後續）
 
 - Wave 4／5 已完成：SOOP 短视频、91短剧、肉视频短剧、五個直播源與四個錄播源的實機驗收皆完成（見 §0）；肉视频短剧需要的宿主 `transform.segment` 已補進 manager.rs 白名單並重打 APK。
-- 本地已 commit（訊息「Add Wave 4 and Wave 5 sources (75 sources)」），尚未 push；push 需先確認。
+- 插件倉的最新 commit 已 push 到 `origin/main`（含 Wave 4／5、後續修復、連續播放文件與 2027-01-02 部署紀錄）。
 - 是否需要 bump `catalog.version`（目前 0.6.22）讓已安裝裝置走 `updateUrl` 自動更新。
 - Y700 已於 2026-12-27 更新為 75 源與新版 APK，插件中心 75／75 ready（未逐站重跑播放驗收）。
 - 宿主 fork 的改動（分類頁與 `transform.segment` 白名單）目前在工作樹未提交；若要在其他機器重建 APK，需確認補丁位置（計畫 12.7／12.9）。

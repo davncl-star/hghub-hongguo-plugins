@@ -114,13 +114,13 @@
 
 - 已套用 `host-patch/hghub-cenc.patch`、`host-patch/hghub-cancel-fault.patch` 與 `host-patch/hghub-image-singleflight.patch` 的 HGhub；三者分別處理 CENC／WebView／首頁排版、取消請求誤熔斷，以及圖片重複下載與在飛下載被取消。
 - 宿主須宣告 `cenc` feature；未套用 host patch 時，紅果外掛會保持停用。
-- RouVideo 與肉視頻短劇需要宿主宣告 `transform.segment` feature；宿主 fork 已在 `hpp/src/manager.rs` 的 requirements 白名單加入 `transform.segment`，另含 base64 位元組橋接、browser transport、`stable_revision`、`meta.category`／`meta.network`、分類頁 6 類（含成人直播）與直播源直接顯示頻道。正式簽名 release APK（0.0.13，arm64，14,693,001 bytes）見 https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13；未包含此改動的舊宿主會顯示不兼容。
+ - RouVideo 與肉視頻短劇需要宿主宣告 `transform.segment` feature；宿主 fork 已在 `hpp/src/manager.rs` 的 requirements 白名單加入 `transform.segment`，另含 base64 位元組橋接、browser transport、`stable_revision`、`meta.category`／`meta.network`、分類頁 6 類（含成人直播）、直播源直接顯示頻道與「完全播放一次後，下次從頭開始」的連續播放邏輯。正式簽名 release APK（0.0.13，arm64，14,693,001 bytes）見 https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13；未包含此改動的舊宿主會顯示不兼容。
 - 青空登入須宿主支援 `webview` 與 `localStorageKey` 完成條件。
 - 分類首頁每類 5 項、每源 3 併發與跨重啟緩存／缓存清理需 HGhub 0.0.13；AVToday 播放修正只依 HPP 1.0。
 
 ## HGhub 宿主修改
 
-本插件集曾修改 HGhub host。修改基於 commit `9a2585edd21ed6117625d97894290d6c6558f2b5`（HGhub 0.0.6），共 17 個檔案（384 insertions / 30 deletions）；完整 diff 見 `host-patch/hghub-cenc.patch`，逐檔說明見 `HOST-PATCH.md`。正式簽名的修改版 APK 見 GitHub Releases：https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13（`hghub-0.0.13-release.apk`，SHA-256 `C64C220B1AEEC1F2110EDF0260FCBF7797F1EC93C4F6A7FAE8F1A9AC6F0E7C99`）。
+本插件集曾修改 HGhub host。修改基於 commit `9a2585edd21ed6117625d97894290d6c6558f2b5`（HGhub 0.0.6），共 17 個檔案（384 insertions / 30 deletions）；完整 diff 見 `host-patch/hghub-cenc.patch`，逐檔說明見 `HOST-PATCH.md`。正式簽名的修改版 APK 見 GitHub Releases：https://github.com/davncl-star/hghub-hongguo-plugins/releases/tag/v0.0.13（`hghub-0.0.13-release.apk`，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`）。
 
 - **CENC 解密（紅果）**：`src-tauri/crates/hpp/src/media/cenc.rs`（新增 AES-128-CTR 解密）、`media.rs`（128 MiB CENC 緩衝與 proxy 分支）、`model.rs`（`decryption` 欄位驗證）、`manager.rs`（`cenc` feature）、`Cargo.toml` / 兩份 `Cargo.lock`、`src/plugins/protocol.ts`、`src-tauri/crates/hpp/src/prelude.js`、`docs/plugin-protocol/09-media-transport.md`、`docs/developers/status.md`。
 - **WebView 登入（青空）**：`src-tauri/crates/hpp/src/web_login.rs`（`local_storage_key` / `local_storage`）、`src-tauri/crates/hpp/src/runtime.rs`（回傳 `localStorage`）、`src-tauri/src/windows_login.rs`、`src-tauri/android/LoginWebViewActivity.kt`（`evaluateJavascript` 抓取 `sorani_auth_token`）。
@@ -128,6 +128,7 @@
 - **取消請求不再算故障**：`host-patch/hghub-cancel-fault.patch`（單檔 `src-tauri/crates/hpp/src/runtime.rs`，+18 / -1）。前端切換片源／分頁會批量取消在飛請求，宿主把「取消造成的中斷」誤計為插件故障，連續 3 次就熔斷成「运行时连续故障，已停止」。修補後取消不計數，真實例外照舊熔斷。根因與 A/B 證據見 `FIXES-host-cancel-fault.md`。
 - **圖片 singleflight**：`host-patch/hghub-image-singleflight.patch`。同 key 封面只下載／transform 一次，共享下載脫離卡片 session，切源不取消落盤；等待端用 Tokio `watch` channel。根因與實測見 `FIXES-v068.md`。
 - **0.0.13 瀏覽與緩存**：`host-patch/hghub-v0013-complete.patch` 是相對 0.0.6 的完整工作樹 diff，已包含上述三個 patch，切勿重複套用。內容包含分類每類 5 項、每源 3 併發 FIFO、跨重啟 HTTP／metadata 緩存、設置緩存清理與 AVToday 配套 host 修正。
+ - **播完從頭開始**：`src/plugins/playbackProgress.ts`、`src/components/VideoSurface.tsx`、`src/plugins/PluginMediaDetail.tsx`、`src/plugins/LibraryPage.tsx`、`src/plugins/ImmersiveHome.tsx`。單集或隊列播完後清除續播進度並回到首集 0 秒，片庫顯示「从头开始」；詳見 `HOST-PATCH.md`。
 
 ## 安裝
 
@@ -216,6 +217,7 @@ npm run test:cenc-host
 - 2026-12-27 Wave 4／5（v0.6.22 版本線）：站源 63 → 75；新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty。430/430 unit tests、75/75 合約檢查；宿主 fork 補 `transform.segment` 白名單並重建 APK，Mi 8 已裝 75 插件並完成五個直播源、91短劇、PopkonTV 短视频／錄播、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、CamwhoresBay 亞洲錄播、SOOP 短视频的實機播放驗收（詳見 `SOURCES.md` 與 `WAVE4-HANDOFF.md`）。
 - 2026-12-28 第二輪修復（v0.6.22 版本線）：新增「成人直播」分類（6 類、75 源：成人短片 15／成人AV 23／成人直播 5／成人動漫 5／劇集 25／動漫 2），直播源選中後直接顯示頻道；黃果AI、禁果短劇、黃豆、帝果移入成人短片；SOOP 短视频改用標題搜尋與 cursor 分頁；91視頻詳情補 `&c=1`、新片登入牆改回 `INTERACTION_REQUIRED`、舊片可播；RouVideo 在新 APK 可播。438/438 unit tests、75/75 合約檢查；最新宿主 APK 264,114,029 bytes（0.0.13）已安裝 Mi 8 並實機驗證，詳見 `SOURCES.md`、`HOST-PATCH.md` 與 `WAVE4-HANDOFF.md`。
 - 2027-01-01（v0.6.22 版本線）：AGE動漫改讀 `/v2/catalog`、`/v2/update`、`/v2/rank`，首頁改為「目录」「一周更新」「排行榜 · 周榜／月榜／总榜」五段，分類與分頁同步改造；真實上游驗證五段筆數 10／24／50／50／50，446/446 unit tests、75/75 合約檢查通過，QuickJS 整合測試通過，Mi 8 實機畫面確認。青空目錄查詢補 `enabled=true`、`sortMode=latest`、`sortDesc=true`，首頁三分類獨立容錯，並將 HTTP timeoutMs 調為 8000 以在宿主 20 秒上限前回報上游超時；因 `api.sorani.cc`／`www.sorani.net` TCP 443 逾時，目前無法驗證列表成功。插件已部署至 Mi 8 `62e1d64c`、Y700 `HA2JDK5C` 與 TB372FC `HA1VQM1G`（75 插件、index 75 筆全部啟用）。
+ - 2027-01-02（v0.6.22 版本線）：修正宿主連續播放邏輯——完全播放一次後，下次再開從最開始（0 秒），片庫已播完項目顯示「从头开始」並清除續播進度；前端單元測試 13/13、瀏覽器實測 3 項通過。重新簽發正式 release APK `hghub-0.0.13-release.apk`（14,693,001 bytes，SHA-256 `DB82622FF7EABFE73DA6B562B976A30499BFF279FB8E34EB8F12FDA49D011C0F`）並部署至 Mi 8 `62e1d64c`、Y700 `HA2JDK5C`：兩台均保留 App 資料，插件中心顯示 75 個來源已啟用、v0.6.22。446/446 unit tests、75/75 合約檢查通過。詳見 `HOST-PATCH.md`。
 
 ## 文件
 
