@@ -139,12 +139,19 @@ export default function createPlugin(hg) {
     cancelled(hg, ctx);
     if (!authToken) await savedToken();
     const url = API + route + (values && Object.keys(values).length ? '?' + query(values) : '');
-    const response = await hg.http.fetch({
-      url, headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/', Origin: SITE, ...authHeaders() },
-      responseType: 'text', signal: ctx.signal, timeoutMs: 20000, maxBytes: maxBytes || 8 * 1024 * 1024, retry: 1,
-      credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
-    });
-    if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '青空介面暫時不可用', { retryable: response.status >= 500, details: { status: response.status } });
+    let response;
+    try {
+      response = await hg.http.fetch({
+        url, headers: { 'User-Agent': UA, Accept: 'application/json, text/plain, */*', 'Accept-Language': 'zh-CN,zh;q=0.9', Referer: SITE + '/', Origin: SITE, ...authHeaders() },
+        responseType: 'text', signal: ctx.signal, timeoutMs: 8000, maxBytes: maxBytes || 8 * 1024 * 1024, retry: 1,
+        credentials: 'omit', cache: { ttlSec: 300, staleIfErrorSec: 86400 }
+      });
+    } catch (error) {
+      cancelled(hg, ctx);
+      if (error?.code === 'CANCELLED') throw error;
+      pluginError(hg, 'UPSTREAM_ERROR', '青空次元伺服器目前無法連線（api.sorani.cc），請稍後重試', { retryable: true, details: { cause: firstText(error?.message, error) } });
+    }
+    if (!response.ok) pluginError(hg, 'UPSTREAM_ERROR', '青空介面暫時不可用（HTTP ' + response.status + '）', { retryable: response.status >= 500, details: { status: response.status } });
     let data;
     try { data = JSON.parse(text(response.data)); }
     catch { pluginError(hg, 'UPSTREAM_CHANGED', '青空介面沒有回傳合法 JSON'); }
@@ -157,7 +164,12 @@ export default function createPlugin(hg) {
     const route = keyword ? '/video/search' : '/video';
     const values = { page: String(page), size: String(PAGE_SIZE) };
     if (keyword) values.keyword = keyword;
-    else if (category) values.categoryId = category;
+    else {
+      if (category) values.categoryId = category;
+      values.enabled = 'true';
+      values.sortMode = 'latest';
+      values.sortDesc = 'true';
+    }
     const data = await api(route, values, ctx, keyword ? 16 * 1024 * 1024 : 8 * 1024 * 1024);
     const body = payload(data), rows = records(body);
     if (!rows || rows.length > 500) pluginError(hg, 'UPSTREAM_CHANGED', '青空目錄資料格式無效');
@@ -273,8 +285,13 @@ export default function createPlugin(hg) {
   return {
     home: {
       async getSections(params, ctx) {
+        const settled = await Promise.allSettled(CATEGORIES.map(category => catalog(1, category.id, '', ctx)));
         const items = [];
-        for (const category of CATEGORIES) items.push({ id: category.id, title: category.label, layout: 'row', imageAspect: 'portrait', items: (await catalog(1, category.id, '', ctx)).items });
+        for (let index = 0; index < settled.length; index++) {
+          const entry = settled[index];
+          if (entry.status === 'fulfilled') items.push({ id: CATEGORIES[index].id, title: CATEGORIES[index].label, layout: 'row', imageAspect: 'portrait', items: entry.value.items });
+        }
+        if (!items.length) throw settled.find(entry => entry.status === 'rejected').reason;
         return { items, next: null };
       }
     },

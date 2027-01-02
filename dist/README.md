@@ -9,8 +9,8 @@
 | 站源 | 插件 ID | 實際網址 | 已知限制 |
 | --- | --- | --- | --- |
 | 紅果 | `zhenguojian.hongguo` | hongguoduanju.com | CENC 加密片需宿主 `cenc` feature 與 host patch，否則插件保持停用。 |
-| 青空 | `zhenguojian.qingkong` | www.sorani.net（API api.sorani.cc） | 首次播放前必須在 WebView 完成登入（宿主需支援 `webview` 與 `localStorageKey`）。 |
-| AGE動漫 | `zhenguojian.agedm` | m.agedm.io（API api.agedm.io） | 第三方播放器頁只給明文 `Vurl`，需解析成原生 HLS。 |
+| 青空 | `zhenguojian.qingkong` | www.sorani.net（API api.sorani.cc） | 首次播放前必須在 WebView 完成登入（宿主需支援 `webview` 與 `localStorageKey`）。目錄查詢傳 `enabled=true`、`sortMode=latest`、`sortDesc=true`；首頁三分類各自容錯。上游主機連線逾時時回「青空次元伺服器目前無法連線（api.sorani.cc），請稍後重試」。 |
+| AGE動漫 | `zhenguojian.agedm` | m.agedm.io（API api.agedm.io） | 第三方播放器頁只給明文 `Vurl`，需解析成原生 HLS。首頁與分類讀 `/v2/catalog`（目录）、`/v2/update`（一周更新）、`/v2/rank`（排行榜：周榜／月榜／总榜）；排行榜封面以 Baidu gimg proxy 指向 `cdn.aqdstatic.com:966/age/covers/<id>.jpg`。 |
 | 51吃瓜 | `zhenguojian.cg51` | 51cg1.com | 分頁只能用站方 `rel=next`；自拼 `/category/<id>/page/N/` 會被站方回 HTTP 410。吃瓜榜單合集貼文的集數以內文貼文計。 |
 | 4kav | `zhenguojian.4kav` | 4k-av.com | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
 | 小蘋果 | `zhenguojian.apple` | c.xpgtv.net | 移植自 CoderL98/hghub-plugins；上游可達性見 `SOURCES.md`。 |
@@ -106,6 +106,7 @@
 - **CDN DNS 被劫持到回環位址**：花果的影片 CDN `cdn.yddsha2.com` 曾以系統 DNS、AliDNS、Cloudflare、doh.pub、8.8.8.8、1.1.1.1 都解析成 `127.0.0.1`，只有 114.114.114.114 回真實公網 IP。宿主 `network_policy.rs` 已加 DNS fallback（解析出回環／未指定位址時改問 114.114.114.114、223.5.5.5）；沒有這個 host patch 的宿主會顯示「連接失敗」。
 - **VIP 廣告佔位**：花果部分片的上游詳情只有一個「全集」，播放器指向同一支廣告 m3u8（路徑 `/share/<id>/0/…`）。這是上游行為；插件現在明確報「花果上游僅提供廣告，無法播放」，不播廣告。
 - **上游 403／522／302／改版**：部分站源被 Cloudflare 或站方限制，插件只能如實回錯。
+- **上游主機連線逾時（青空）**：2027-01-01 22:00–23:07 實測 `api.sorani.cc`、`www.sorani.net` 解析到 `189.24.119.119／189.24.119.120`，從 PC 與 Mi 8 對 TCP 443 皆逾時（curl exit 28、HTTP 000）；其他公開客戶端也使用同一組 API 網域。此為站方／網路可達性問題，插件只能如實回錯。
 - **已移除**：小紅影視（全站廣告閘門，純 HTTP 客戶端無法通過）、絕對影視（依指示刪除）。
 - **宿主前提**：CENC、WebView 登入、圖片 singleflight、取消熔斷的 patch 見 `HOST-PATCH.md`；未套用時相應能力不可用。
 
@@ -140,6 +141,20 @@
 manifest 預覽導入曾出現舊版殘留；直接導入單一 JS 較可靠。若更新後仍顯示舊版，依 `TROUBLESHOOTING.md` 覆蓋 app 內部 `hpp/<plugin-id>/plugin.js`。
 
 Android app-specific 路徑：`/sdcard/Android/data/com.hghub.player/files/hghub-hongguo/`。
+
+### Lenovo TB372FC 黑屏（DuraSpeed）
+
+TB372FC（Lenovo，Android 14，`HA1VQM1G`）解鎖後開啟 HGhub 只有黑屏時，先確認是否為系統 DuraSpeed 把 `com.hghub.player` 放進 suppress list，導致 WebView 的 `SandboxedProcessService` 無法啟動。2027-01-02 實機成功的處理序列：
+
+```powershell
+adb -s HA1VQM1G shell "dumpsys duraspeed addwhitelist com.hghub.player"
+adb -s HA1VQM1G shell "input keyevent KEYCODE_HOME"
+adb -s HA1VQM1G shell "monkey -p com.hghub.player -c android.intent.category.LAUNCHER 1"
+adb -s HA1VQM1G shell "am force-stop com.hghub.player"
+adb -s HA1VQM1G shell "monkey -p com.hghub.player -c android.intent.category.LAUNCHER 1"
+```
+
+`dumpsys duraspeed addwhitelist` 只寫入 system_server 記憶體（此機沒有 `/system/etc/duraspeed/configuration.xml`，也無 root），重開機後白名單會消失；若再次黑屏，重跑上述指令即可。完整根因、logcat 證據與限制見 `HOST-PATCH.md`。
 
 ## 驗證
 
@@ -200,6 +215,7 @@ npm run test:cenc-host
 - 2026-12-27（v0.6.22 版本線）：修正 Fyptt 播放串流 `format` 由無效的 `mp4` 改為 `progressive`（宿主 `media.playback` 只接受 `hls`／`progressive`／`dash`，無效流會被靜默丟棄，使用者端顯示「没有合法可播放流」）。305/305 unit tests、63/63 合約檢查；Mi 8 實機詳情→播放含音軌已驗收。改動見 `SOURCES.md`。
 - 2026-12-27 Wave 4／5（v0.6.22 版本線）：站源 63 → 75；新增 PopkonTV 短视频、91短劇、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、PopkonTV 錄播、CamwhoresBay 亞洲錄播、Stripchat 亞洲直播、CAM4、SOOP、XloveCam、SinParty。430/430 unit tests、75/75 合約檢查；宿主 fork 補 `transform.segment` 白名單並重建 APK，Mi 8 已裝 75 插件並完成五個直播源、91短劇、PopkonTV 短视频／錄播、肉視頻短劇、KoreanBJ 錄播、SOOP 錄播、CamwhoresBay 亞洲錄播、SOOP 短视频的實機播放驗收（詳見 `SOURCES.md` 與 `WAVE4-HANDOFF.md`）。
 - 2026-12-28 第二輪修復（v0.6.22 版本線）：新增「成人直播」分類（6 類、75 源：成人短片 15／成人AV 23／成人直播 5／成人動漫 5／劇集 25／動漫 2），直播源選中後直接顯示頻道；黃果AI、禁果短劇、黃豆、帝果移入成人短片；SOOP 短视频改用標題搜尋與 cursor 分頁；91視頻詳情補 `&c=1`、新片登入牆改回 `INTERACTION_REQUIRED`、舊片可播；RouVideo 在新 APK 可播。438/438 unit tests、75/75 合約檢查；最新宿主 APK 264,114,029 bytes（0.0.13）已安裝 Mi 8 並實機驗證，詳見 `SOURCES.md`、`HOST-PATCH.md` 與 `WAVE4-HANDOFF.md`。
+- 2027-01-01（v0.6.22 版本線）：AGE動漫改讀 `/v2/catalog`、`/v2/update`、`/v2/rank`，首頁改為「目录」「一周更新」「排行榜 · 周榜／月榜／总榜」五段，分類與分頁同步改造；真實上游驗證五段筆數 10／24／50／50／50，446/446 unit tests、75/75 合約檢查通過，QuickJS 整合測試通過，Mi 8 實機畫面確認。青空目錄查詢補 `enabled=true`、`sortMode=latest`、`sortDesc=true`，首頁三分類獨立容錯，並將 HTTP timeoutMs 調為 8000 以在宿主 20 秒上限前回報上游超時；因 `api.sorani.cc`／`www.sorani.net` TCP 443 逾時，目前無法驗證列表成功。插件已部署至 Mi 8 `62e1d64c`、Y700 `HA2JDK5C` 與 TB372FC `HA1VQM1G`（75 插件、index 75 筆全部啟用）。
 
 ## 文件
 

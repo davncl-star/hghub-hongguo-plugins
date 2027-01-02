@@ -47,8 +47,35 @@ test('catalog maps real-shaped records and returns a durable page cursor', async
   assert.equal(JSON.parse(first.next).page, 2);
   assert.match(requests[0].url, /categoryId=1/);
   assert.match(requests[0].url, /size=24/);
+  assert.match(requests[0].url, /enabled=true/);
+  assert.match(requests[0].url, /sortMode=latest/);
+  assert.match(requests[0].url, /sortDesc=true/);
   const next = await source.catalog.list({ categoryId: '1', cursor: first.next }, context());
   assert.match(requests[1].url, /page=2/);
+});
+
+test('home requests the latest list and keeps available sections when one category fails', async () => {
+  const { host, requests } = hostFor([
+    [/categoryId=1/, () => reply({ records: [drama], total: 100 })],
+    [/categoryId=2/, () => { throw new Error('upstream connect timeout'); }],
+    [/categoryId=5/, () => reply({ records: [second], total: 2 })]
+  ]);
+  const result = await plugin(host).home.getSections({}, context());
+  assert.deepEqual(result.items.map(section => section.id), ['1', '5']);
+  assert.equal(result.items[0].items[0].id, 'qingkong:4764');
+  assert.equal(result.items[1].items[0].id, 'qingkong:4765');
+  const first = requests.find(request => /categoryId=1/.test(request.url));
+  assert.match(first.url, /enabled=true/);
+  assert.match(first.url, /sortMode=latest/);
+  assert.match(first.url, /sortDesc=true/);
+});
+
+test('home reports a clear upstream error when Sorani is unreachable', async () => {
+  const { host } = hostFor([[/./, () => { throw new Error('connect timeout'); }]]);
+  await assert.rejects(
+    () => plugin(host).home.getSections({}, context()),
+    error => error.code === 'UPSTREAM_ERROR' && /無法連線/.test(error.message) && error.retryable === true
+  );
 });
 
 test('detail normalizes comma tags and object actors without object placeholders', async () => {

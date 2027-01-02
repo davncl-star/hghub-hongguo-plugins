@@ -13,12 +13,14 @@ export const meta = {
 const SITE = 'https://m.agedm.io';
 const API = 'https://api.agedm.io/v2/';
 const UA = 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+const COVER_PREFIX = 'https://gimg2.baidu.com/gimg/app=2001&n=0&g=0n&fmt=jpeg&src=https%3A%2F%2Fcdn.aqdstatic.com%3A966%2Fage%2Fcovers%2F';
 const CATEGORIES = [
-  { id: 'tv', label: 'TV番劇', query: 'TV' },
-  { id: 'ova', label: 'OVA', query: 'OVA' },
-  { id: 'theater', label: '劇場版', query: '剧场版' },
-  { id: 'all', label: '全部', query: '' }
+  { id: 'catalog', label: '目录' },
+  { id: 'update', label: '一周更新' },
+  { id: 'rank', label: '排行榜' }
 ];
+const RANK_LABELS = ['周榜', '月榜', '总榜'];
+const RANK_IDS = ['week', 'month', 'all'];
 
 function object(value) { return value && typeof value === 'object' && !Array.isArray(value) ? value : {}; }
 function list(value) { return Array.isArray(value) ? value : []; }
@@ -64,12 +66,14 @@ function mapDrama(row) {
     tags,
     category: firstText(data.type, data.plot) || '動漫'
   };
-  const cover = coverURL(firstText(data.cover, data.PicSmall));
+  const cover = coverURL(firstText(data.cover, data.PicSmall, COVER_PREFIX + encodeURIComponent(id) + '.jpg'));
   if (cover) item.cover = { url: cover, headers: { Referer: SITE + '/' } };
   if (data.status) item.status = /完结/.test(text(data.status)) ? 'finished' : 'ongoing';
   const year = integer(firstText(data.year));
   if (year >= 1900 && year <= 2200) item.year = year;
-  if (firstText(data.type)) item.badge = truncate(firstText(data.type), 8);
+  const rank = integer(data.NO);
+  const badge = firstText(rank ? 'TOP' + rank : '', data.type, data.NewTitle);
+  if (badge) item.badge = truncate(badge, 8);
   const episodeCount = integer(firstText(data.episode_cnt, data.totalEpisodeNum));
   if (episodeCount) item.episodeCount = episodeCount;
   return item;
@@ -93,35 +97,37 @@ export default function createPlugin(hg) {
     return data;
   }
 
-  async function categoryPage(entry, page, ctx) {
-    const route = entry.query ? 'search?query=' + encodeURIComponent(entry.query) + '&page=' + page : 'catalog?page=' + page;
-    const data = await api(route, ctx);
-    const rows = entry.query ? list(object(data.data).videos) : list(data.videos);
-    if (!rows.length) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分類為空');
+  function mappedRows(rows, label) {
+    if (!rows.length) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE ' + label + '為空');
     const items = [], seen = new Set();
     for (const row of rows) {
       const item = mapDrama(row);
-      if (!item) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分類包含無效劇集');
-      if (seen.has(item.id)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 分類包含重複劇集');
+      if (!item) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE ' + label + '包含無效劇集');
+      if (seen.has(item.id)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE ' + label + '包含重複劇集');
       seen.add(item.id); items.push(item);
     }
-    const total = integer(entry.query ? object(data.data).total : data.total);
-    return { items, hasMore: total > 0 ? page * 24 < total : rows.length >= 24 };
+    return items;
   }
 
   async function catalogPage(page, ctx) {
     const data = await api('catalog?page=' + page, ctx);
-    const rows = list(data.videos);
-    if (!rows.length) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 目錄為空');
-    const items = [], seen = new Set();
-    for (const row of rows) {
-      const item = mapDrama(row);
-      if (!item) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 目錄包含無效劇集');
-      if (seen.has(item.id)) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 目錄包含重複劇集');
-      seen.add(item.id); items.push(item);
-    }
+    const items = mappedRows(list(data.videos), '目錄');
     const total = integer(data.total);
-    return { items, hasMore: total > 0 ? page * 10 < total : rows.length >= 10 };
+    return { items, hasMore: total > 0 ? page * 10 < total : items.length >= 10 };
+  }
+
+  async function updatePage(page, ctx) {
+    const data = await api('update?page=' + page, ctx);
+    const items = mappedRows(list(data.videos), '更新');
+    const total = integer(data.total);
+    return { items, hasMore: total > 0 ? page * 24 < total : items.length >= 24 };
+  }
+
+  async function rankData(ctx) {
+    const data = await api('rank', ctx);
+    const groups = list(data.rank);
+    if (groups.length < 3) pluginError(hg, 'UPSTREAM_CHANGED', 'AGE 排行榜格式無效');
+    return RANK_LABELS.map((label, index) => mappedRows(list(groups[index]), '排行榜'));
   }
 
   async function detail(seriesID, ctx) {
@@ -224,19 +230,31 @@ export default function createPlugin(hg) {
   return {
     home: {
       async getSections(params, ctx) {
-        const data = await api('recommend', ctx);
-        const items = list(data.videos).map(mapDrama).filter(Boolean);
-        return { items: [{ id: 'recommend', title: 'AGE 推薦', layout: 'row', imageAspect: 'portrait', items }], next: null };
+        const section = (id, title, items) => ({ id, title, layout: 'row', imageAspect: 'portrait', items });
+        const tasks = [
+          catalogPage(1, ctx).then(result => [section('catalog', '目录', result.items)]),
+          updatePage(1, ctx).then(result => [section('update', '一周更新', result.items)]),
+          rankData(ctx).then(groups => groups.map((items, index) => section('rank-' + RANK_IDS[index], '排行榜 · ' + RANK_LABELS[index], items)))
+        ];
+        const settled = await Promise.allSettled(tasks);
+        const sections = settled.flatMap(entry => entry.status === 'fulfilled' ? entry.value : []);
+        if (!sections.length) throw settled.find(entry => entry.status === 'rejected').reason;
+        return { items: sections, next: null };
       }
     },
     catalog: {
       getCategories() { return CATEGORIES.map(entry => ({ id: entry.id, label: entry.label })); },
       async list({ categoryId, cursor }, ctx) {
-        const entry = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[CATEGORIES.length - 1];
+        const entry = CATEGORIES.find(item => item.id === categoryId) || CATEGORIES[0];
         let state = {};
         if (cursor) { try { state = JSON.parse(cursor); } catch { pluginError(hg, 'INVALID_ARGUMENT', '分頁游標無效'); } }
         const page = integer(state.page) || 1;
-        const result = await categoryPage(entry, page, ctx);
+        if (entry.id === 'rank') {
+          if (page > 1) return { items: [], next: null, total: 0 };
+          const groups = await rankData(ctx);
+          return { items: groups[0], next: null, total: groups[0].length };
+        }
+        const result = entry.id === 'update' ? await updatePage(page, ctx) : await catalogPage(page, ctx);
         return { items: result.items, next: result.hasMore ? JSON.stringify({ page: page + 1, categoryId: entry.id }) : null, total: result.items.length };
       }
     },
